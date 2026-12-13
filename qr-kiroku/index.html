@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbxiFcvKvjW61xiBnZGUDxmr9-XAsMitB1XnyBbKlvLg_cmNenfCthj6UL-I0sZe6ily/exec';</script>
+<script src="../gas-bridge.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+      :root { --primary: #007bff; --success: #28a745; --danger: #f44336; --bg: #f4f7f6; }
+      body { margin:0; padding:12px; font-family: 'Segoe UI', sans-serif; background: var(--bg); color: #333; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+      .container { max-width: 500px; margin: auto; width: 100%; display: flex; flex-direction: column; height: 100%; }
+      
+      .action-area { flex-shrink: 0; background: var(--bg); z-index: 10; padding-bottom: 10px; border-bottom: 2px solid #ddd; }
+      #workerName { width: 100%; height: 80px; font-size: 28px; font-weight: bold; border: 4px solid var(--primary); border-radius: 15px; text-align: center; margin-bottom: 10px; }
+      #startBtn { width: 100%; padding: 18px; font-size: 22px; font-weight: bold; border: none; border-radius: 12px; color: white; background: var(--primary); }
+      #reader { width:100%; margin-top: 10px; border-radius: 12px; overflow: hidden; display: none; border: 3px solid #333; }
+      #result { margin-top: 10px; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: bold; background: #fff; border: 1px solid #ddd; white-space: pre-wrap; line-height: 1.5; }
+      .success { border-color: var(--success) !important; background: #e8f5e9 !important; color: #1b5e20; text-align: center !important; font-size: 18px !important; }
+      .failure { border-color: var(--danger) !important; background: #ffebee !important; color: #b71c1c; }
+
+      .history-section { flex-grow: 1; overflow-y: auto; margin-top: 10px; padding-bottom: 20px; -webkit-overflow-scrolling: touch; }
+      .history-title { font-size: 14px; font-weight: bold; color: #777; margin-bottom: 8px; display: block; text-align: center; position: sticky; top: 0; background: var(--bg); padding: 5px 0; }
+      .card { background: white; border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 5px solid var(--success); }
+      .card-main-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+      .item-group { display: flex; align-items: center; gap: 4px; }
+      .card-label { font-size: 10px; color: #888; font-weight: bold; }
+      .card-name { font-size: 14px; font-weight: bold; }
+      .card-date { font-size: 12px; color: #555; }
+      .tag-container { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; padding-top: 5px; border-top: 1px solid #f8f8f8; }
+      .tag { background: #f1f3f5; color: #777; font-size: 9px; padding: 1px 6px; border-radius: 3px; }
+    </style>
+  <title>QR記録アプリ</title>
+</head>
+  <body>
+    <div class="container">
+      <div class="action-area">
+        <select id="workerName"><option value="">読込中...</option></select>
+        <button id="startBtn">スキャン開始 📷</button>
+        <div id="reader"></div>
+        <div id="result">準備完了</div>
+      </div>
+      <div class="history-section">
+        <span class="history-title">最近の履歴 (20件)</span>
+        <div id="historyContainer"></div>
+      </div>
+    </div>
+    <script>
+      const resultDiv = document.getElementById('result');
+      const workerSelect = document.getElementById('workerName');
+      const readerDiv = document.getElementById('reader');
+      const startBtn = document.getElementById('startBtn');
+      let html5Qrcode;
+
+      async function stopCam(){
+        if(html5Qrcode && html5Qrcode.isScanning) await html5Qrcode.stop();
+        readerDiv.style.display = 'none';
+      }
+
+      async function onScanSuccess(text){
+        
+        if(!text.includes(',')) {
+          resultDiv.className = 'failure';
+          resultDiv.textContent = '❌ 指定外のQRです\n(データ形式が正しくありません)';
+          return;
+        }
+        await stopCam();
+        resultDiv.className = ''; resultDiv.textContent = '⚙️ 送信中...';
+        google.script.run
+          .withSuccessHandler(() => {
+            resultDiv.className = 'success'; resultDiv.textContent = '✅ 記録完了';
+            updateHistory();
+            startBtn.style.display = 'block';
+            startBtn.textContent = '続けてスキャン 📷';
+          })
+          .withFailureHandler(err => {
+            resultDiv.className = 'failure';
+            resultDiv.textContent = err.message;
+            startBtn.style.display = 'block';
+            startBtn.textContent = 'やり直す 📷';
+          })
+          .recordQRCode(workerSelect.value, text.trim());
+      }
+
+      async function startCam(){
+        if(!workerSelect.value){ alert('作業者を選択してください'); return; }
+        if(!html5Qrcode) html5Qrcode = new Html5Qrcode("reader");
+        startBtn.style.display = 'none';
+        readerDiv.style.display = 'block';
+        resultDiv.className = ''; resultDiv.textContent = '📷 スキャン中...';
+        await html5Qrcode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onScanSuccess);
+      }
+
+      function updateHistory(){
+        google.script.run.withSuccessHandler(data => {
+          const container = document.getElementById('historyContainer');
+          container.innerHTML = data.length ? '' : '<div style="text-align:center;color:#999;font-size:12px;">履歴なし</div>';
+          data.forEach(line => {
+            const [date, name, details] = line.split('|');
+            const detailTags = details.split(':::').slice(0, 5).map(t => t ? `<span class="tag">${t}</span>` : '').join('');
+            container.innerHTML += `
+              <div class="card">
+                <div class="card-main-row">
+                  <div class="item-group"><span class="card-label">🧑‍🔧担当</span><span class="card-name">${name}</span></div>
+                  <div class="item-group"><span class="card-label">📅記録</span><span class="card-date">${date}</span></div>
+                </div>
+                <div class="tag-container">${detailTags}</div>
+              </div>`;
+          });
+        }).getRecentHistory();
+      }
+
+      google.script.run.withSuccessHandler(list => {
+        workerSelect.innerHTML = '<option value="">作業者を選択</option>';
+        list.forEach(n => { workerSelect.innerHTML += `<option value="${n}">${n}</option>`; });
+      }).getWorkerList();
+      updateHistory();
+      startBtn.onclick = startCam;
+    </script>
+  </body>
+</html>
