@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbw-nAjcWcQpu4sj4FMcX6GXSOPOFk-WjN8uW24dHXbiiJ-ICS2eSEnMYEIuY8M3ctqV/exec';</script>
+<script src="../gas-bridge.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #7494c0; margin: 0; padding: 0; }
+    .chat-container { display: flex; flex-direction: column; height: 100vh; max-width: 600px; margin: 0 auto; }
+    #chat-box { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+    .msg-group { max-width: 85%; display: flex; flex-direction: column; }
+    .msg { position: relative; padding: 8px 12px; border-radius: 12px; font-size: 15px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); word-wrap: break-word; }
+    .msg img { width: 100%; border-radius: 8px; margin-bottom: 5px; display: block; cursor: pointer; }
+    .sender-name { font-size: 10px; color: #fff; margin-bottom: 2px; }
+    .footer-info { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+    .time { font-size: 10px; color: #eee; }
+    
+    .me { align-self: flex-end; align-items: flex-end; }
+    .me .msg { background: #85e249; }
+    .other { align-self: flex-start; align-items: flex-start; }
+    .other .msg { background: #fff; }
+    
+    .input-area { background: #fff; padding: 10px; display: flex; align-items: center; gap: 5px; border-top: 1px solid #ddd; }
+    #text-input { flex: 1; min-width: 0; border: 1px solid #ddd; border-radius: 20px; padding: 8px 12px; font-size: 14px; outline: none; }
+    .btn-icon { background: none; border: none; font-size: 20px; cursor: pointer; padding: 5px; flex-shrink: 0; }
+    
+     
+    #lang-select { font-size: 18px; border-radius: 5px; padding: 2px; border: 1px solid #ccc; flex-shrink: 0; background: #f9f9f9; cursor: pointer; }
+    
+    .send-btn { color: #007bff; font-weight: bold; font-size: 14px; flex-shrink: 0; background: none; border: none; padding: 5px 10px; cursor: pointer; }
+
+    #camera-modal { display: none; position: fixed; inset: 0; background: #000; z-index: 1000; flex-direction: column; }
+    #video { flex: 1; width: 100%; object-fit: cover; }
+    .camera-ctrl { height: 100px; display: flex; justify-content: space-around; align-items: center; background: #000; }
+    .shutter { width: 65px; height: 65px; border-radius: 50%; border: 5px solid #fff; background: none; }
+  </style>
+<title>現場国旗翻訳チャット</title>
+</head>
+<body>
+<div class="chat-container">
+  <div id="chat-box"></div>
+  <div class="input-area">
+    <button class="btn-icon" onclick="openCamera()" title="カメラ">📷</button>
+    <button class="btn-icon" onclick="document.getElementById('file-input').click()" title="画像選択">🖼️</button>
+    <input type="file" id="file-input" accept="image/*" style="display:none;" onchange="uploadImage(this)">
+    <input type="text" id="text-input" placeholder="入力">
+    
+    <select id="lang-select" onchange="translateAll()">
+      <option value="ja">🇯🇵</option>
+      <option value="en">🇺🇸</option>
+      <option value="id">🇮🇩</option>
+      <option value="es">🇪🇸</option>
+      <option value="pt">🇵🇹</option>
+      <option value="vi">🇻🇳</option>
+    </select>
+    
+    <button class="send-btn" onclick="sendText()">送信</button>
+  </div>
+</div>
+
+<div id="camera-modal">
+  <video id="video" autoplay playsinline></video>
+  <div class="camera-ctrl">
+    <button style="color:#fff; border:none; background:none;" onclick="closeCamera()">戻る</button>
+    <button class="shutter" onclick="takePhoto()"></button>
+    <div style="width:60px;"></div>
+  </div>
+</div>
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script>
+  let MY_ID = localStorage.getItem('chat_uid') || Math.random().toString(36).substring(2, 10);
+  localStorage.setItem('chat_uid', MY_ID);
+  const MY_LABEL = "ゲスト(" + MY_ID.substring(0, 4) + ")";
+
+  
+  window.onload = () => { loadHistory(); setInterval(loadHistory, 5000); };
+
+  function loadHistory() {
+    google.script.run.withSuccessHandler(msgs => {
+      if (!msgs) return;
+      const chatBox = document.getElementById('chat-box');
+      const isBottom = chatBox.scrollHeight - chatBox.scrollTop <= chatBox.clientHeight + 100;
+      
+      chatBox.innerHTML = msgs.map((m, idx) => `
+        <div class="msg-group ${m.sender === MY_LABEL ? 'me' : 'other'}">
+          <div class="sender-name">${m.sender}</div>
+          <div class="msg">
+            ${m.url ? `<img src="${m.url}" onclick="window.open('${m.url}')">` : ''}
+            <div class="translatable" id="text-${idx}">${m.text || ''}</div>
+          </div>
+          <div class="footer-info"><span class="time">${m.time}</span></div>
+        </div>
+      `).join('');
+      
+      if (isBottom) chatBox.scrollTop = chatBox.scrollHeight;
+      
+      
+      const currentLang = document.getElementById('lang-select').value;
+      if (currentLang !== 'ja') translateAll();
+      
+    }).getMessages();
+  }
+
+  function translateAll() {
+    const lang = document.getElementById('lang-select').value;
+    const elements = document.getElementsByClassName('translatable');
+    
+    for (let el of elements) {
+      const originalText = el.innerText;
+      if (!originalText || originalText.includes("画像送信") || originalText.includes("写真送信")) continue;
+      
+      google.script.run.withSuccessHandler(translated => {
+        el.innerText = translated;
+      }).translateText(originalText, lang);
+    }
+  }
+
+  function sendText() {
+    const input = document.getElementById('text-input');
+    if (!input.value.trim()) return;
+    google.script.run.withSuccessHandler(loadHistory).sendMessage(null, input.value, MY_ID);
+    input.value = "";
+  }
+
+  function uploadImage(el) {
+    if (!el.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = (e) => google.script.run.withSuccessHandler(loadHistory).sendMessage(e.target.result, "🖼️ 画像送信", MY_ID);
+    reader.readAsDataURL(el.files[0]);
+  }
+
+  function openCamera() {
+    document.getElementById('camera-modal').style.display = 'flex';
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(s => document.getElementById('video').srcObject = s);
+  }
+
+  function closeCamera() {
+    document.getElementById('camera-modal').style.display = 'none';
+    const v = document.getElementById('video');
+    if(v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
+  }
+
+  function takePhoto() {
+    const v = document.getElementById('video');
+    const c = document.getElementById('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    closeCamera();
+    google.script.run.withSuccessHandler(loadHistory).sendMessage(c.toDataURL('image/jpeg', 0.8), "📸 写真送信", MY_ID);
+  }
+</script>
+</body>
+</html>
