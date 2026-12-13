@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycby9GnBtHnWw_atZ0h32pqPjgFW2B-tMRxmZdxkSYdErXJ6NZPcr_FXFIbNUA4_au4YujQ/exec';</script>
+<script src="../gas-bridge.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+      body { margin:10px; font-family:Arial,sans-serif; max-width:600px; margin:auto; background:#f4f7f9; }
+      h3 { text-align:center; color:#333; }
+      .input-group { margin-bottom:20px; background:#fff; padding:15px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+      label { font-weight:bold; display:block; margin-bottom:5px; }
+      #workerName { width:100%; padding:15px; font-size:24px; border:2px solid #007bff; border-radius:8px; }
+      #startBtn { display:block; width:100%; padding:20px; font-size:24px; font-weight:bold; border:none; border-radius:8px; cursor:pointer; background:#007bff; color:white; }
+      #reader { width:100%; margin:15px auto; display:none; border-radius:10px; overflow:hidden; }
+      #result { margin-top:15px; padding:20px; border:3px solid #ccc; border-radius:8px; font-size:18px; font-weight:bold; text-align:center; white-space:pre-wrap; background:#fff; }
+      .success { background-color:#e6ffe6!important; color:#008000; border-color:#008000!important; }
+      .failure { background-color:#ffe6e6!important; color:#cc0000; border-color:#cc0000!important; font-size: 14px!important; }
+      #historyList { padding:0; list-style:none; }
+      .history-card { background:#fff; border:1px solid #ddd; border-left:6px solid #ccc; margin-bottom:8px; padding:12px; border-radius:4px; box-shadow:0 1px 2px rgba(0,0,0,0.05); }
+      .status-blue { border-left-color:#007bff; color:#007bff; }
+      .status-orange { border-left-color:#ff8c00; color:#ff8c00; }
+      .status-green { border-left-color:#28a745; color:#28a745; }
+    </style>
+  <title>溶接QRコード履歴 記録アプリ</title>
+</head>
+  <body>
+    <h3>溶接QR記録アプリ</h3>
+    <div class="input-group">
+      <label>作業者名:</label>
+      <select id="workerName"><option value="">-- 選択 --</option></select>
+    </div>
+    <button id="startBtn">📷 スキャン開始</button>
+    <div id="reader"></div>
+    <div id="result">作業者を選択してスキャンを開始してください</div>
+    
+    <div id="lastScanned">
+      <strong>本日の作業履歴（最新順）</strong>
+      <ul id="historyList"><li>読み込み中...</li></ul>
+    </div>
+
+    <script>
+      const resultDiv = document.getElementById('result');
+      const startBtn = document.getElementById('startBtn');
+      const readerDiv = document.getElementById('reader');
+      const workerNameSelect = document.getElementById('workerName');
+      const historyList = document.getElementById('historyList');
+      let html5Qrcode;
+
+      function onScanSuccess(decodedText){
+        stopCamera();
+        const workerName = workerNameSelect.value;
+        
+        
+        const qrParts = decodedText.split(",");
+        const is3H = qrParts.length >= 6 && qrParts[5].includes("3H");
+
+        if (is3H) {
+          resultDiv.textContent = "⚙️ 照合中...";
+          
+          google.script.run
+            .withSuccessHandler(res => {
+              let dimension = "";
+              if (res.isDuplicate && res.dimension) {
+                
+                if (!confirm(`【3H確認】\n以前入力された寸法は「${res.dimension}mm」です。\nこのまま記録してよろしいですか？`)) {
+                  showStartButton('📷 スキャンをやり直す');
+                  return;
+                }
+                dimension = res.dimension;
+              } else {
+                
+                while (true) {
+                  const input = window.prompt("【3H:初回】図面を確認して全長寸法を入力してください（数字のみ）");
+                  if (input === null) { showStartButton('📷 スキャンをやり直す'); return; }
+                  if (input !== "" && !isNaN(input) && !/\s/.test(input)) {
+                    dimension = input;
+                    break;
+                  }
+                  alert("❌ 半角数字のみで入力してください。");
+                }
+              }
+              
+              executeRecord(workerName, decodedText, dimension);
+            })
+            .checkExistingDimension(decodedText); 
+        } else {
+          
+          executeRecord(workerName, decodedText, "");
+        }
+      }
+
+      
+      function executeRecord(workerName, decodedText, dimension) {
+        resultDiv.className = '';
+        resultDiv.textContent = '⚙️ 送信中...';
+        
+        google.script.run
+          .withSuccessHandler(msg => {
+            resultDiv.className = 'success';
+            resultDiv.textContent = msg;
+            if (navigator.vibrate) navigator.vibrate(200);
+            updateHistoryDisplayFromServer();
+            showStartButton('📷 次のスキャンを開始');
+          })
+          .withFailureHandler(error => {
+            const qr = decodedText.split(",");
+            resultDiv.className = 'failure';
+            let fullErrorMsg = (typeof error === 'object' && error.message) ? error.message : String(error);
+            let displayMsg = fullErrorMsg;
+            let statusHtml = '';
+
+            if (fullErrorMsg.includes("重複情報|")) {
+              const dataParts = fullErrorMsg.split("重複情報|")[1];
+              const s = dataParts.split(",");
+              displayMsg = "❌ 既に3回記録済みです。";
+              
+              statusHtml = `
+                <div style="margin-top:10px; text-align:left; font-weight:normal;">
+                  <div style="background:#fff; border:1px solid #ddd; border-left:6px solid #007bff; padding:8px; border-radius:4px; margin-bottom:5px;">
+                    <span style="font-weight:bold; color:#007bff;">🔵 仮付完了</span><br>
+                    <span style="font-size:11px; color:#666;">⌚ ${s[0]||"-"} / 👤 ${s[1]||"-"}</span>
+                  </div>
+                  <div style="background:#fff; border:1px solid #ddd; border-left:6px solid #ff8c00; padding:8px; border-radius:4px; margin-bottom:5px;">
+                    <span style="font-weight:bold; color:#ff8c00;">🟠 溶接完了</span><br>
+                    <span style="font-size:11px; color:#666;">⌚ ${s[2]||"-"} / 👤 ${s[3]||"-"}</span>
+                  </div>
+                  <div style="background:#fff; border:1px solid #ddd; border-left:6px solid #28a745; padding:8px; border-radius:4px; margin-bottom:5px;">
+                    <span style="font-weight:bold; color:#28a745;">🟢 検査完了</span><br>
+                    <span style="font-size:11px; color:#666;">⌚ ${s[4]||"-"} / 👤 ${s[5]||"-"}</span>
+                  </div>
+                </div>`;
+            }
+
+            resultDiv.innerHTML = `
+              <div style="font-size:20px; margin-bottom:5px;">⚠️ 記録できません</div>
+              <div style="font-weight:bold; color:#cc0000;">${displayMsg}</div>
+              ${statusHtml}
+              <div style="margin-top:10px; padding:8px; background:#f9f9f9; border-radius:5px; text-align:left; font-size:11px; color:#666; font-weight:normal; border:1px solid #eee;">
+                <strong>📦 スキャン内容 (H-M列)</strong><br>
+                🆔 品番: ${qr[0]||"-"} / 🔢 数量: ${qr[1]||"-"}<br>
+                📍 場所: ${qr[3]||"-"} / 📅 M 工程日: ${qr[4]||"-"}<br>
+                🏭 作成場所: ${qr[5]||"-"}
+              </div>
+            `;
+            
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 100]);
+            showStartButton('📷 再試行する');
+          })
+          .recordQRCode(workerName, decodedText, dimension);
+      }
+
+      function startCamera(){
+        if(!workerNameSelect.value){ alert("作業者を選択してください"); return; }
+        startBtn.style.display='none';
+        readerDiv.style.display='block';
+        resultDiv.textContent = "スキャン中...";
+        resultDiv.className = "";
+        
+        if (!html5Qrcode) { html5Qrcode = new Html5Qrcode("reader"); }
+        html5Qrcode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onScanSuccess)
+          .catch(err => {
+            resultDiv.textContent = "カメラ起動エラー: " + err;
+            showStartButton('📷 スキャン開始');
+          });
+      }
+
+      function stopCamera(){
+        if (html5Qrcode && html5Qrcode.isScanning) {
+          html5Qrcode.stop().catch(err => console.error(err));
+        }
+      }
+
+      function showStartButton(text){
+        startBtn.style.display='block';
+        startBtn.textContent = text;
+        readerDiv.style.display='none';
+      }
+
+      function updateHistoryDisplayFromServer(){
+        google.script.run.withSuccessHandler(function(history){
+          historyList.innerHTML = history.length ? '' : '<li>本日の記録はありません</li>';
+          history.forEach(item => {
+            const cols = item.split(" | ");
+            const li = document.createElement('li');
+            li.className = 'history-card';
+            if(cols[2].includes("次工程")) li.classList.add('status-blue');
+            if(cols[2].includes("検査待ち")) li.classList.add('status-orange');
+            if(cols[2].includes("完了")) li.classList.add('status-green');
+            
+            // 履歴に寸法を表示
+            const dimText = cols[8] ? `<span style="color:#d32f2f; font-weight:bold;"> 📏寸法:${cols[8]}mm</span>` : "";
+
+            li.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:bold; font-size:15px;">⚙️${cols[2]}</span>
+                <span style="font-size:12px; color:#333; background:#fff; border:1px solid #ddd; padding:3px 7px; border-radius:15px;">
+                  ⌚${cols[0]} / 👨‍🔧${cols[1]}
+                </span>
+              </div>
+              <div style="margin: 8px 0; font-size:15px; font-weight:bold;">
+                ${cols[3]}${dimText} <span style="font-weight:normal; font-size:13px; color:#666;">(${cols[4]}個)</span>
+              </div>
+              <div style="font-size:11px; color:#666; border-top:1px dashed #eee; padding-top:5px;">
+                📅 M 工程日:${cols[7]} / 📍${cols[6]}
+              </div>
+            `;
+            historyList.appendChild(li);
+          });
+        }).getRecentHistory();
+      }
+
+      google.script.run.withSuccessHandler(list => {
+        workerNameSelect.innerHTML = '<option value="">-- 選択 --</option>';
+        const savedWorker = localStorage.getItem('lastWorker');
+        list.forEach(n => {
+          const opt=document.createElement('option');
+          opt.value=opt.text=n;
+          if(n === savedWorker) opt.selected = true;
+          workerNameSelect.add(opt);
+        });
+      }).getWorkerList();
+
+      workerNameSelect.addEventListener('change', () => {
+        localStorage.setItem('lastWorker', workerNameSelect.value);
+      });
+      
+      updateHistoryDisplayFromServer();
+      startBtn.addEventListener('click', startCamera);
+    </script>
+  </body>
+</html>
