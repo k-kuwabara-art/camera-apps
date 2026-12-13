@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbw2dsPJyqNzC04wgmM5BRfg5WNJ-CflRLCRAuo_n_R5lgfNjeeh3zUZvmNvj-BfGwaSVw/exec';</script>
+<script src="../gas-bridge.js"></script>
+<meta charset="utf-8">
+<title>QR加工実績入力</title>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.6/dist/iife/reader/index.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"BIZ UDPGothic","Meiryo",sans-serif;background:#eef1f5;color:#111;font-size:17px}
+header{background:#1d2b44;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lb{font-size:13px;font-weight:700;color:#444;margin-bottom:4px}
+.lb i{font-style:normal;font-weight:400;color:#777;margin-left:4px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:56px;font-size:20px;font-weight:800;border:2px solid #9aa6b8;background:#fff;border-radius:10px;color:#333}
+.seg button.on{background:#1d6fe0;border-color:#1d6fe0;color:#fff}
+#stateSeg button[data-v="次工程待ち"].on{background:#f5b800;border-color:#f5b800;color:#3a2a00}
+#kindSeg{gap:6px}
+#kindSeg button{font-size:17px;padding:0 2px}
+ 
+body{--k:#1d6fe0}
+body[data-kind="ベンダー"]{--k:#138a52}
+body[data-kind="シャーリング"]{--k:#c2410c}
+#kindSeg button.on{background:var(--k);border-color:var(--k)}
+#form{border-top:8px solid var(--k)}
+.kindBar{margin:-4px 0 10px;padding:8px 12px;border-radius:8px;background:var(--k);color:#fff;font-size:20px;font-weight:800}
+.kindBar small{font-size:13px;font-weight:400;margin-left:6px}
+#saveBtn{background:var(--k)}
+ 
+#saveBtn.wait{background:#c3c9d2;color:#f4f6f9}
+.saveHint{margin-top:6px;font-size:15px;font-weight:700;color:#b42318;text-align:right}
+.saveHint:empty{display:none}
+ 
+.nextUp{outline:4px solid var(--k);outline-offset:3px;border-radius:10px}
+ 
+.locked{opacity:.4;pointer-events:none}
+.lockTip{margin-top:10px;padding:10px 12px;border-radius:8px;background:#fff4d6;color:#7a4b00;font-weight:700;font-size:15px}
+input,select{width:100%;min-height:48px;font-size:18px;padding:6px 10px;border:2px solid #9aa6b8;border-radius:8px;background:#fff}
+input:focus{outline:none;border-color:#1d6fe0}
+.btn{width:100%;min-height:56px;font-size:20px;font-weight:800;border:0;border-radius:10px;background:#1d6fe0;color:#fff}
+.btn.sub{background:#5b6b82}
+.btn.go{background:#f07c00;min-height:64px;font-size:22px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;margin-top:8px}
+.row>div{flex:1;min-width:0}
+.fld{margin-top:12px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.pick:empty{display:none}
+.pick button{flex:1 1 calc(33.3% - 6px);min-height:48px;font-size:17px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:8px;color:#333;padding:2px 4px;word-break:break-all}
+.pick button.on{background:#1d6fe0;border-color:#1d6fe0;color:#fff}
+.pick button.oth{color:#5b6b82;border-style:dashed}
+.pick button.oth.on{color:#fff;border-style:solid}
+.pick small{display:block;font-size:11px;font-weight:400}
+#camBox{margin-top:8px;display:none}
+.camView{position:relative}
+ 
+#video{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none}
+#camPrev{width:100%;display:block;border-radius:8px;background:#000}
+.camView::before{content:"";position:absolute;left:3%;right:3%;top:35%;height:30%;border:2px dashed rgba(255,255,255,.7);border-radius:6px;pointer-events:none}
+.camView::after{content:"";position:absolute;left:3%;right:3%;top:50%;border-top:2px solid rgba(255,60,60,.9);pointer-events:none}
+.camTools{display:flex;gap:6px;margin-top:6px}
+.camTools button{flex:1;min-height:44px;font-size:15px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:8px;color:#333;display:none}
+.camTools button.on{background:#ffd84d;border-color:#e0b000}
+.camTip{font-size:13px;color:#555;margin-top:4px}
+.fixed{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fixed:empty{display:none}
+.fixed button{display:inline-flex;align-items:baseline;gap:6px;min-height:40px;padding:4px 10px;border:1px solid #c9d3e0;background:#f3f6fa;border-radius:8px;color:#111;font-size:17px;font-weight:800}
+.fixed button small{font-size:11px;font-weight:400;color:#667}
+.fixedTip{font-size:12px;color:#777;margin-top:4px}
+.hist li.dayh{display:flex;align-items:baseline;gap:8px;margin:8px 0 0;padding:4px 2px;border:0;border-bottom:2px solid #1d2b44;border-radius:0;background:none;font-weight:800;font-size:15px;color:#1d2b44}
+.hist li.dayh:first-child{margin-top:0}
+.dayh small{font-weight:400;color:#666;font-size:12px}
+#form{display:none}
+.code{font-family:"BIZ UDGothic",monospace;font-size:22px;font-weight:800;word-break:break-all}
+.btn.manBtn{min-height:48px;font-size:16px;background:#fff;color:#33415c;border:2px dashed #7d8aa0}
+.qty input{font-size:30px;font-weight:800;text-align:center}
+ 
+.qtyBox{margin-top:12px;padding:10px;border-radius:10px;border:3px solid #f5b800;background:#fff8dc}
+.qtyBox .row{margin-top:6px}
+.qtyBox input{border-color:#f5b800;background:#fffdf0}
+.qtyWarn{font-size:15px;font-weight:700;color:#7a4b00;line-height:1.4}
+.qtyWarn small{font-weight:400}
+.qtyOk{width:100%;margin-top:8px;min-height:52px;font-size:17px;font-weight:800;border:0;border-radius:10px;background:#f5b800;color:#3a2a00}
+.qtyOk small{font-weight:400;font-size:12px}
+.qtyDone{display:none;margin-top:6px;font-size:16px;font-weight:800;color:#145a23}
+.qtyBox.ok{border-color:#2e9e4f;background:#e9f8ee}
+.qtyBox.ok input{border-color:#2e9e4f;background:#fff}
+.qtyBox.ok .qtyWarn,.qtyBox.ok .qtyOk{display:none}
+.qtyBox.ok .qtyDone{display:block}
+#msg{position:sticky;top:0;z-index:5;padding:12px;border-radius:8px;margin-bottom:12px;font-weight:700;display:none}
+#msg.ok{background:#d8f5dd;color:#145a23;display:block}
+#msg.ng{background:#fde0e0;color:#a10f0f;display:block}
+#msg.info{background:#e3ecfb;color:#1d3f7a;display:block}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hist li{border:1px solid #dde2e8;border-left:6px solid #1d6fe0;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;background:#fff}
+.hist li.wait{border-left-color:#f0a000}
+.hist li.new{background:#fff6dc;border-color:#f0c040;border-left-color:#f07c00}
+.hist li.empty{border:0;color:#777;padding:4px 2px;background:none}
+.hc-top{display:flex;align-items:flex-start;gap:8px}
+.hc-code{flex:1;min-width:0;font-family:"BIZ UDGothic",monospace;font-size:16px;font-weight:800;word-break:break-all}
+.badge{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#d8f5dd;color:#145a23}
+.badge.wait{background:#fff0cc;color:#8a5a00}
+.hc-main{display:flex;align-items:center;gap:14px;margin-top:6px;font-size:17px;font-weight:800}
+.hc-sub{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;color:#555;font-size:13px}
+.ic{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.ic svg,.badge svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hc-main .ic svg{width:18px;height:18px;color:#1d6fe0}
+.undo{margin-top:8px;min-height:44px;font-size:15px;padding:0 14px;border:2px solid #c0392b;color:#c0392b;background:#fff;border-radius:8px;font-weight:700}
+ 
+.histHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.histHead .lb{flex:1;margin:0}
+.modeBtn{min-height:36px;padding:0 12px;font-size:14px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:8px;color:#333}
+.modeBtn.on{background:#7a1f1f;border-color:#7a1f1f;color:#fff}
+.editBanner{display:none;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:#fde0e0;color:#7a1f1f;font-weight:700;font-size:14px}
+.hc-edit{display:flex;gap:8px;margin-top:8px}
+.hc-edit button{flex:1;min-height:40px;font-size:15px;font-weight:700;border-radius:8px;border:2px solid #1d6fe0;background:#fff;color:#1d6fe0}
+.hc-edit button.del{border-color:#c0392b;color:#c0392b}
+.editBg{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
+.editBox{max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:14px}
+.editBox h2{margin:0 0 6px;font-size:18px}
+.editBox .sub{font-size:13px;color:#666;margin-bottom:6px}
+ 
+.helpBtn{min-height:40px;padding:0 12px;font-size:15px;font-weight:800;border:2px solid #fff;border-radius:20px;background:transparent;color:#fff}
+.helpList{margin:10px 0 0;padding-left:22px;font-size:15px;line-height:1.5}
+.helpList li{margin-bottom:8px}
+.helpList small{display:block;color:#667}
+.tourBlock{display:none;position:fixed;inset:0;z-index:40}
+.tourSpot{display:none;position:fixed;z-index:41;border:3px solid #ffd84d;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);transition:all .45s ease;pointer-events:none}
+.tourFinger{display:none;position:fixed;z-index:43;font-size:44px;line-height:1;transition:left .6s ease,top .6s ease,transform .15s;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.tourFinger.tap{transform:scale(.75)}
+.tourCap{display:none;position:fixed;left:8px;right:8px;z-index:44;max-width:620px;margin:0 auto;background:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.tourCap .tStep{font-size:12px;font-weight:700;color:#7a1f1f}
+.tourCap .tJa{font-size:18px;font-weight:800;line-height:1.45;margin-top:2px}
+.tourCap .tId{font-size:13px;color:#555;margin-top:4px}
+.tourCap .tBar{height:4px;background:#e1e5ea;border-radius:2px;margin-top:8px;overflow:hidden}
+.tourCap .tBar i{display:block;height:100%;width:0;background:#1d6fe0}
+.tourCap .tBtns{display:flex;gap:6px;margin-top:8px}
+.tourCap .tBtns button{flex:1;min-height:42px;font-size:15px;font-weight:700;border:2px solid #9aa6b8;border-radius:8px;background:#fff;color:#333}
+</style>
+</head>
+<body>
+<header><h1>QR加工実績入力</h1><button type="button" class="helpBtn" id="helpBtn">❓ 使い方</button></header>
+<main>
+  <div id="msg"></div>
+
+  <div class="card">
+    <div class="lb">作業者名<i>Nama pekerja</i></div>
+    <select id="worker"><option value="">読込中…</option></select>
+    <div class="lb" style="margin-top:10px">作業分類<i>Jenis kerja</i></div>
+    <div class="seg" id="kindSeg">
+      <button data-v="プレス">プレス<br><small>Press</small></button>
+      <button data-v="ベンダー">ベンダー<br><small>Bender</small></button>
+      <button data-v="シャーリング">シャーリング<br><small>Shearing</small></button>
+    </div>
+    <div class="lockTip" id="lockTip">↑ 先に作業者名と作業分類を選んでください<br><small>Pilih nama dan jenis kerja dulu</small></div>
+  </div>
+
+  <div class="card" id="scanCard">
+    <div class="lb">QR・バーコードを読む<i>Scan QR / Barcode</i></div>
+    <input id="scan" placeholder="スキャナーで読む / ここに貼る" autocomplete="off">
+    <div class="row"><div><button class="btn sub" id="camBtn">📷 カメラで読む <small>Kamera</small></button></div></div>
+    <div class="row"><div><button class="btn sub manBtn" id="manBtn">✏ 手入力（QR・バーコードが無いとき） <small>Input manual</small></button></div></div>
+    <div class="camTip" id="camEng"></div>
+    <div id="camBox">
+      <div class="camView"><video id="video" playsinline muted></video><canvas id="camPrev" width="640" height="360"></canvas></div>
+      <div class="camTools"><button type="button" id="zoomBtn">🔍 ズーム 1倍</button><button type="button" id="torchBtn">💡 ライト</button></div>
+      <div class="camTip">バーコードは横向きにして、点線の枠に端から端まで入れる。近づけすぎるとピンボケで読めない。15〜20cm 離してズームを使う / Barcode horizontal di dalam kotak, jarak 15-20cm + zoom</div>
+    </div>
+  </div>
+
+  <div class="card" id="form">
+    <div class="kindBar" id="kindBar"></div>
+    <div class="lb">品名【バーコード】</div>
+    <div class="code" id="fCode"></div>
+    <div class="fixed" id="fixed"></div>
+    <div class="fixedTip" id="fixedTip">↑ QR で決まった項目。直すときはタップ / Ketuk untuk ubah</div>
+    <div class="fld"><div class="lb">後工程<i>Proses berikut</i></div><div class="pick"></div><input id="fAto"></div>
+    <div class="fld"><div class="lb">材質<i>Bahan</i></div><div class="pick"></div><input id="fMat"></div>
+    <div class="fld"><div class="lb">板厚<i>Ketebalan</i></div><div class="pick"></div><input id="fT" inputmode="decimal"></div>
+    <div id="rowHW"><div class="qtyBox" id="hwBox">
+      <div class="lb">縦・横<i>Ukuran</i></div>
+      <div class="qtyWarn">⚠ この寸法は QR の値（参考）です。<b>必ず実物を測って</b>、違えば直してください<br><small>Ukuran dari QR hanya referensi. Ukur barangnya dulu!</small></div>
+      <div class="fld"><div class="lb">縦<i>vertikal</i></div><div class="pick"></div><input id="fH" inputmode="decimal"></div>
+      <div class="fld"><div class="lb">横<i>Horizontal</i></div><div class="pick"></div><input id="fW" inputmode="decimal"></div>
+      <button type="button" class="qtyOk" id="hwOk">✔ 測った。この寸法で合っている<br><small>Sudah diukur, ukuran benar</small></button>
+      <div class="qtyDone">✔ 寸法確認済み / Sudah dicek</div>
+    </div></div>
+    <div id="rowHin">
+      <div class="fld"><div class="lb">品名</div><div class="pick"></div><input id="fHin"></div>
+    </div>
+    <div class="qtyBox" id="qtyBox">
+      <div class="lb">数量<i>Kuantitas</i></div>
+      <div class="qtyWarn" id="qtyWarn">⚠ この数は QR の数（参考）です。<b>必ず実物を数えて</b>、違えば直してください<br><small>Angka dari QR hanya referensi. Hitung barangnya dulu!</small></div>
+      <div class="row qty"><div><input id="fQty" inputmode="numeric"></div></div>
+      <button type="button" class="qtyOk" id="qtyOk">✔ 数えた。この数で合っている<br><small>Sudah dihitung, jumlah benar</small></button>
+      <div class="qtyDone" id="qtyDone">✔ 実数確認済み / Sudah dicek</div>
+    </div>
+    <div class="lb" style="margin-top:10px">状態<i>Status</i></div>
+    <div class="seg" id="stateSeg">
+      <button data-v="完成品">完成品<br><small>Selesai</small></button>
+      <button data-v="次工程待ち">次工程待ち<br><small>Tunggu proses</small></button>
+    </div>
+    <div class="row"><div><div class="lb">備考<i>Catatan</i></div><input id="fBiko"></div></div>
+    <div class="row">
+      <div style="flex:0 0 32%"><button class="btn sub" id="clearBtn">やり直し<br><small>Ulang</small></button></div>
+      <div><button class="btn go wait" id="saveBtn">登録する <small>Simpan</small></button></div>
+    </div>
+    <div class="saveHint" id="saveHint"></div>
+  </div>
+
+  <div class="card">
+    <div class="histHead"><div class="lb">直近の登録<i>Riwayat</i></div><button type="button" class="modeBtn" id="modeBtn">🔒 編集モード</button></div>
+    <div class="editBanner" id="editBanner">編集モード中：修正・削除ができます。終わったら「編集モード終了」を押してください</div>
+    <ul class="hist" id="hist"><li>読込中…</li></ul>
+  </div>
+</main>
+
+
+<div class="editBg" id="editBg"><div class="editBox">
+  <h2>履歴の修正</h2>
+  <div class="lb">品名【バーコード】</div><input id="eCode">
+  <div class="sub" id="eTs"></div>
+  <div class="row"><div><div class="lb">後工程</div><input id="eAto" list="dlAto"></div></div>
+  <div class="row">
+    <div><div class="lb">材質</div><input id="eMat" list="dlMat"></div>
+    <div><div class="lb">板厚</div><input id="eT" list="dlT" inputmode="decimal"></div>
+  </div>
+  <div class="row" id="eRowHW">
+    <div><div class="lb">縦</div><input id="eH" inputmode="decimal"></div>
+    <div><div class="lb">横</div><input id="eW" inputmode="decimal"></div>
+  </div>
+  <div class="row" id="eRowHin"><div><div class="lb">品名</div><input id="eHin"></div></div>
+  <div class="row">
+    <div><div class="lb">数量</div><input id="eQty" inputmode="numeric"></div>
+    <div><div class="lb">状態</div><select id="eState"><option>完成品</option><option>次工程待ち</option></select></div>
+  </div>
+  <div class="row"><div><div class="lb">作業者名</div><select id="eWorker"></select></div></div>
+  <div class="row"><div><div class="lb">備考</div><input id="eBiko"></div></div>
+  <div class="row">
+    <div style="flex:0 0 32%"><button class="btn sub" id="eCancel">やめる</button></div>
+    <div><button class="btn" id="eSave">修正を保存</button></div>
+  </div>
+  <datalist id="dlAto"></datalist><datalist id="dlMat"></datalist><datalist id="dlT"></datalist>
+</div></div>
+
+
+<div class="editBg" id="helpBg"><div class="editBox">
+  <h2>使い方 / Cara pakai</h2>
+  <button class="btn go" id="tourStart">▶ 実際の画面で動かして説明<br><small>Lihat demo (otomatis)</small></button>
+  <div class="sub" style="margin-top:6px">デモ中は登録されません。いつでも「終了」で止められます / Demo tidak menyimpan data</div>
+  <ol class="helpList" id="helpList"></ol>
+  <button class="btn sub" id="helpClose">閉じる / Tutup</button>
+</div></div>
+
+<div class="tourBlock" id="tourBlock"></div>
+<div class="tourSpot" id="tourSpot"></div>
+<div class="tourFinger" id="tourFinger">👆</div>
+<div class="tourCap" id="tourCap">
+  <div class="tStep" id="tStep"></div>
+  <div class="tJa" id="tJa"></div>
+  <div class="tId" id="tId"></div>
+  <div class="tBar"><i id="tBar"></i></div>
+  <div class="tBtns"><button id="tPause">⏸ 止める</button><button id="tNext">次へ ▶</button><button id="tEnd">✕ 終了</button></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
+const KINDS = ['プレス', 'ベンダー', 'シャーリング'];
+const FIELDS = { ato: 'fAto', mat: 'fMat', t: 'fT', h: 'fH', w: 'fW', hinmei: 'fHin' };   
+const KIND_LABEL = { 'プレス': 'Press', 'ベンダー': 'Bender', 'シャーリング': 'Shearing' };
+let kind = '';         
+let state = '';        
+let demo = null;       
+let cur = null;        
+let lastSaved = null;  
+let lastScanText = '';
+let choices = {};     
+let usual = {};       
+let kindByWorker = {}; 
+try { kindByWorker = JSON.parse(store.get('qr.kindByWorker') || '{}') || {}; } catch(e){}
+
+function run(fn, ...args){
+  if (demo) return demoRun(fn, args);   
+  return new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[fn](...args));
+}
+function msg(text, cls){ const m = $('msg'); m.textContent = text; m.className = cls || ''; if (cls === 'ok') setTimeout(() => { if (m.textContent === text) m.className = ''; }, 4000); }
+function esc(s){ return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const z2h = s => String(s).replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+
+function setSeg(id, v){ document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); updateSave(); }
+
+function saveLabel(){ return esc(kind) + 'で登録する <small>Simpan</small>'; }
+function applyKind(){
+  setSeg('kindSeg', kind);
+  document.body.dataset.kind = kind;
+  $('kindBar').innerHTML = kind ? esc(kind) + '<small>' + KIND_LABEL[kind] + '</small>' : '';
+  if (!$('saveBtn').disabled) $('saveBtn').innerHTML = saveLabel();
+  $('rowHW').style.display = kind === 'シャーリング' ? '' : 'none';
+  $('rowHin').style.display = kind === 'シャーリング' ? 'none' : '';
+  renderPicks();
+  applyLock();
+}
+function ready(){ return !!($('worker').value && kind); }
+
+function applyLock(){
+  const ok = ready(), was = $('scanCard').classList.contains('locked');
+  $('scanCard').classList.toggle('locked', !ok);
+  if (ok && was) setTimeout(() => $('scan').focus(), 0);   
+  $('scan').disabled = !ok;
+  $('camBtn').disabled = !ok;
+  $('lockTip').style.display = ok ? 'none' : '';
+  if (!ok){ if (camOn) stopCam(); if (cur) clearForm(); }
+  updateSave();
+}
+
+function fillWorkers(){
+  const list = [];
+  KINDS.forEach(k => { if (choices[k]) choices[k].worker.list.forEach(n => { if (!list.includes(n)) list.push(n); }); });
+  if (!list.length) return;
+  const keep = $('worker').value;
+  $('worker').innerHTML = '<option value="">選択してください / Pilih</option>' + list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('worker').value = list.includes(keep) ? keep : '';
+}
+// いつもの作業分類：この端末で最後に選んだもの → 無ければシートの記録でいちばん多いもの
+function usualKind(w){
+  if (kindByWorker[w] && KINDS.includes(kindByWorker[w])) return kindByWorker[w];
+  const u = usual[w];
+  if (!u) return '';
+  return KINDS.filter(k => u[k]).sort((a, b) => u[b] - u[a])[0] || '';
+}
+function setKind(k){
+  if (!k || k === kind) return;
+  kind = k; store.set('qr.kind', kind); applyKind(); loadHist();
+}
+$('kindSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  setKind(b.dataset.v);
+  const w = $('worker').value.trim();
+  if (w){ kindByWorker[w] = kind; store.set('qr.kindByWorker', JSON.stringify(kindByWorker)); }
+};
+$('stateSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; state = b.dataset.v; setSeg('stateSeg', state); goNext('state'); };
+$('worker').onchange = () => {
+  const w = $('worker').value.trim();
+  store.set('qr.worker', w);
+  const k = usualKind(w);
+  if (k && k !== kind){ setKind(k); msg('作業分類を「' + k + '」にしました / Jenis kerja: ' + KIND_LABEL[k], 'info'); }
+  applyLock();
+};
+
+function unusualKind(w){
+  const u = usual[w];
+  if (!u) return '';
+  const total = KINDS.reduce((a, k) => a + (u[k] || 0), 0);
+  if (total < 5 || (u[kind] || 0) / total >= 0.1) return '';
+  return usualKind(w);
+}
+
+
+
+
+function same(a, b){
+  a = String(a).trim(); b = String(b).trim();
+  if (a === b) return true;
+  return /^\d+(\.\d+)?$/.test(a) && /^\d+(\.\d+)?$/.test(b) && parseFloat(a) === parseFloat(b);   
+}
+function renderPick(k){
+  const inp = $(FIELDS[k]), fld = inp.closest('.fld'), box = fld.querySelector('.pick');
+  fld.style.display = inp.dataset.fixed === '1' ? 'none' : '';   
+  const list = choices[kind] ? choices[kind][k].list : [];
+  if (!list.length){ box.innerHTML = ''; inp.style.display = ''; return; }
+  const v = inp.value.trim(), hit = v ? list.find(x => same(x, v)) : undefined;
+  if (hit !== undefined) inp.value = hit;
+  const free = inp.dataset.free === '1' || (v !== '' && hit === undefined);
+  box.innerHTML = list.map(x => `<button type="button" data-v="${esc(x)}" class="${!free && hit === x ? 'on' : ''}">${esc(x)}</button>`).join('')
+    + `<button type="button" class="oth${free ? ' on' : ''}" data-o="1">その他<small>Lainnya</small></button>`;
+  inp.style.display = free ? '' : 'none';
+}
+function renderPicks(){ Object.keys(FIELDS).forEach(renderPick); renderFixed(); }
+// QR で決まった項目（今の作業分類で使う項目だけ）
+const LABELS = { ato: '後工程', mat: '材質', t: '板厚', h: '縦', w: '横', hinmei: '品名' };
+function usesField(k){ return kind === 'シャーリング' ? k !== 'hinmei' : k !== 'h' && k !== 'w'; }
+function renderFixed(){
+  const ks = Object.keys(FIELDS).filter(k => usesField(k) && $(FIELDS[k]).dataset.fixed === '1');
+  $('fixed').innerHTML = ks.map(k => `<button type="button" data-k="${k}"><small>${LABELS[k]}</small>${esc($(FIELDS[k]).value)}</button>`).join('');
+  $('fixedTip').style.display = ks.length ? '' : 'none';
+}
+$('fixed').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const inp = $(FIELDS[b.dataset.k]);
+  delete inp.dataset.fixed;
+  renderPicks();
+  inp.closest('.fld').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('form').addEventListener('click', e => {
+  const b = e.target.closest('.pick button');
+  if (!b) return;
+  const inp = b.closest('.fld').querySelector('input');
+  const k = Object.keys(FIELDS).find(k => FIELDS[k] === inp.id);
+  if (b.dataset.o){ inp.dataset.free = '1'; renderPick(k); inp.focus(); return; }
+  inp.value = b.dataset.v; delete inp.dataset.free; renderPick(k);
+  goNext(inp.id);
+});
+
+
+
+
+function steps(){ return ['fAto', 'fMat', 'fT'].concat(kind === 'シャーリング' ? ['fH', 'fW', 'hwOk'] : ['fHin'], ['fQty', 'qtyOk', 'state']); }
+function needs(s){
+  if (s === 'state') return !state;
+  if (s === 'qtyOk') return !qtyChecked;
+  if (s === 'hwOk') return !hwChecked;
+  if (s === 'fQty') return !/^\d+(\.\d+)?$/.test(z2h($(s).value.trim()));
+  return $(s).dataset.fixed !== '1' && !$(s).value.trim();
+}
+function flash(el){
+  el.classList.remove('nextUp'); void el.offsetWidth; el.classList.add('nextUp');
+  setTimeout(() => el.classList.remove('nextUp'), 1600);
+}
+function focusStep(s){
+  let box = s === 'state' ? $('stateSeg') : $(s);
+  if (/^f/.test(s)){
+    if (box.style.display === 'none') box = box.closest('.fld').querySelector('.pick');   
+    else { box.focus({ preventScroll: true }); if (s === 'fQty') box.select(); }
+  }
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  flash(box);
+}
+function goNext(from){
+  if (tour) return;   
+  const list = steps(), i = list.indexOf(from);
+  const s = list.slice(i + 1).concat(list.slice(0, i + 1)).find(needs);
+  if (s) focusStep(s);
+  else { $('saveBtn').scrollIntoView({ behavior: 'smooth', block: 'center' }); flash($('saveBtn')); }
+}
+$('form').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  e.target.blur();
+  goNext(e.target.id === 'fBiko' ? 'state' : e.target.id);
+});
+document.querySelectorAll('#form input').forEach(i => i.enterKeyHint = 'next');   
+
+
+
+
+
+
+function parseScan(s){
+  
+  s = String(s).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ').trim();
+  if (!s) return null;
+  const p = s.split(',').map(x => x.trim());
+  const name = p[0].replace(/^\*|\*$/g, '').trim();
+  
+  const m = name.match(/^([A-Za-z]*)\s*([\d.]+)\s*[X×]\s*([\d.]+)\s*[X×]\s*([\d.]+)(?:\s*-\s*(.+))?$/i);
+  const num = v => /^\d+(\.\d+)?$/.test(String(v || '').trim()) ? String(v).trim() : '';   
+  const isDate = v => /^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}$/.test(String(v || '').trim());
+  
+  const genpin = p.length >= 6 && isDate(p[4]) && !(num(p[2]) && num(p[3]));
+  const old = p.length >= 6 && !genpin;            
+  const hw = old ? [p[2], p[3]] : genpin ? [] : (p[2] || '').split('/');
+  const ato = p.length >= 5 ? p[p.length - 1] : '';  
+  
+  const due = genpin || old ? p[4] : p[3];
+  const biko = isDate(due) ? (genpin ? 'M工程日 ' : '納期 ') + due : '';
+  return {
+    raw: s, code: name, biko,
+    qty: p[1] || '',
+    h: num((hw[0] || '').trim() || (m ? m[3] : '')),
+    w: num((hw[1] || '').trim() || (m ? m[4] : '')),
+    ato: isDate(ato) ? '' : ato,   
+    
+    valid: !!m || genpin,
+    mat: m ? m[1].toUpperCase() : '',
+    t: m ? m[2] : '',
+    hinmei: m && m[5] ? m[5].replace(/\s+/g, '') : name
+  };
+}
+
+let qtyChecked = false;
+function setQtyChecked(v){ qtyChecked = v; $('qtyBox').classList.toggle('ok', v); updateSave(); }
+$('qtyOk').onclick = () => {
+  if (!/^\d+(\.\d+)?$/.test(z2h($('fQty').value.trim()))){ msg('数量を入れてください / Isi jumlah', 'ng'); $('fQty').focus(); return; }
+  setQtyChecked(true);
+  goNext('qtyOk');
+};
+$('fQty').addEventListener('input', () => setQtyChecked(/^\d+(\.\d+)?$/.test(z2h($('fQty').value.trim()))));
+
+let hwChecked = false;
+const hwValid = () => ['fH', 'fW'].every(id => /^\d+(\.\d+)?$/.test(z2h($(id).value.trim())));
+function setHwChecked(v){ hwChecked = v; $('hwBox').classList.toggle('ok', v); updateSave(); }
+$('hwOk').onclick = () => {
+  if (!hwValid()){ msg('縦・横を数字で入れてください / Isi ukuran', 'ng'); return; }
+  setHwChecked(true);
+  goNext('hwOk');
+};
+['fH', 'fW'].forEach(id => $(id).addEventListener('input', () => setHwChecked(hwValid())));
+
+$('hwBox').addEventListener('click', e => { if (e.target.closest('.pick button[data-v]')) setTimeout(() => setHwChecked(hwValid()), 0); });
+function showForm(r){
+  cur = r;
+  $('fCode').textContent = r.code; $('fAto').value = r.ato;
+  $('qtyWarn').innerHTML = r.manual ? QTY_WARN_MAN : QTY_WARN;
+  $('fMat').value = r.mat; $('fT').value = r.t; $('fH').value = r.h; $('fW').value = r.w;
+  $('fHin').value = r.hinmei; $('fQty').value = r.qty; $('fBiko').value = r.biko;
+  setQtyChecked(false);   
+  
+  
+  Object.values(FIELDS).forEach(id => { const inp = $(id); delete inp.dataset.free; if (inp.value.trim() && id !== 'fH' && id !== 'fW') inp.dataset.fixed = '1'; else delete inp.dataset.fixed; });
+  setHwChecked(false);
+  renderPicks();
+  state = ''; setSeg('stateSeg', state);   
+  $('form').style.display = 'block';
+  $('form').scrollIntoView({ behavior: 'smooth' });
+  if (r.manual) setTimeout(() => goNext(), 300);   
+}
+const QTY_WARN = $('qtyWarn').innerHTML;
+const QTY_WARN_MAN = '⚠ <b>実物を数えて</b>数を入れてください<br><small>Hitung barangnya, lalu isi jumlah</small>';
+
+$('manBtn').onclick = () => {
+  if (!ready()){ msg('先に作業者名と作業分類を選んでください / Pilih nama dan jenis kerja dulu', 'ng'); return; }
+  if (camOn) stopCam();
+  msg(kind === 'シャーリング' ? '手入力：材質・板厚・縦・横を入れてください / Isi bahan, tebal, ukuran' : '手入力：品名を入れてください / Ketik nama barang', 'info');
+  showForm({ manual: true, raw: '', code: 'バーコード無し', ato: '', mat: '', t: '', h: '', w: '', hinmei: '', qty: '', biko: '' });
+};
+function onScan(text){
+  if (!ready()){ msg('先に作業者名と作業分類を選んでください / Pilih nama dan jenis kerja dulu', 'ng'); $('scan').value = ''; return; }
+  const r = parseScan(text);
+  if (!r){ return; }
+  if (!r.valid){
+    msg('加工指示書の QR・バーコードではありません / Bukan QR instruksi kerja: ' + r.code.slice(0, 40), 'ng');
+    if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+    $('scan').value = '';
+    return;
+  }
+  if (lastSaved && r.raw === lastScanText && !confirm('さっき登録したのと同じQRです。もう一度登録しますか？\nQR sama dengan sebelumnya. Lanjut?')) { $('scan').value = ''; return; }
+  msg('読み取りました: ' + r.code, 'info');
+  showForm(r);
+  $('scan').value = '';
+}
+$('scan').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); onScan($('scan').value); } });
+
+
+
+
+
+
+const CAM_FORMATS = ['qr_code', 'code_39', 'code_128', 'itf', 'codabar'];
+const WASM_FORMATS = ['QRCode', 'Code39', 'Code128', 'ITF', 'Codabar'];
+const HI_RES = { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 } };   
+const CAM_SAME = 2;   
+let camOn = false, stream = null, track = null, detector = null, zx = null, zx1 = null, wasmOk = false, camTurn = 0, zoomStep = 0, zoomSteps = [], torchOn = false;
+let camCand = null, camBad = '';   
+const camCanvas = document.createElement('canvas');
+function camBtnLabel(on){ $('camBtn').innerHTML = on ? '■ カメラを止める' : '📷 カメラで読む <small>Kamera</small>'; }
+function camHit(text){
+  if (!camOn) return;
+  stopCam();
+  if (navigator.vibrate) navigator.vibrate(80);
+  onScan(text);
+}
+$('camBtn').onclick = async () => {
+  if (camOn){ stopCam(); return; }
+  camOn = true; camBtnLabel(true);
+  camCand = null; camBad = '';
+  try {
+    await setupDecoder();
+    stream = await navigator.mediaDevices.getUserMedia({ video: HI_RES, audio: false });
+    track = stream.getVideoTracks()[0];
+    setupCamTools();
+    const v = $('video'); v.srcObject = stream; $('camBox').style.display = 'block';
+    await v.play();
+    camTick();
+    camPreview();
+  } catch(e){
+    stopCam();
+    msg('カメラが使えません: ' + (e.message || e), 'ng');
+  }
+};
+
+async function prepWasm(){
+  if (wasmOk || !window.ZXingWASM) return wasmOk;
+  try { await ZXingWASM.prepareZXingModule({ fireImmediately: true }); wasmOk = true; } catch(e){}
+  return wasmOk;
+}
+async function setupDecoder(){
+  detector = null;
+  await prepWasm();
+  if ('BarcodeDetector' in window){
+    try {
+      const fmts = (await BarcodeDetector.getSupportedFormats()).filter(f => CAM_FORMATS.includes(f));
+      if (fmts.includes('qr_code') && fmts.includes('code_39') && fmts.includes('code_128')) detector = new BarcodeDetector({ formats: fmts });
+    } catch(e){}
+  }
+  if (wasmOk || detector || zx) return;
+  if (!window.ZXing) throw new Error('カメラ読取の部品を読めませんでした（ネット接続を確認）');
+  const Z = ZXing, hints = new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.ITF, Z.BarcodeFormat.CODABAR]);
+  hints.set(Z.DecodeHintType.TRY_HARDER, true);
+  zx = new Z.MultiFormatReader();
+  zx.setHints(hints);
+  
+  const hints1 = new Map(hints);
+  hints1.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.ITF, Z.BarcodeFormat.CODABAR]);
+  zx1 = new Z.MultiFormatReader();
+  zx1.setHints(hints1);
+}
+
+function grab(v, sx, sy, sw, sh, dw){
+  const dh = Math.round(sh * dw / sw);
+  camCanvas.width = dw; camCanvas.height = dh;
+  camCanvas.getContext('2d', { willReadFrequently: true }).drawImage(v, sx, sy, sw, sh, 0, 0, dw, dh);
+  return camCanvas;
+}
+
+async function decodeCanvas(c, mode){
+  
+  if (wasmOk && !(detector && mode === 1)){
+    const img = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+    const r = await ZXingWASM.readBarcodes(img, {
+      formats: WASM_FORMATS, tryHarder: true, tryRotate: mode === 1, tryInvert: false,
+      binarizer: mode === 2 ? 'GlobalHistogram' : 'LocalAverage',   
+      tryCode39ExtendedMode: false, maxNumberOfSymbols: 1
+    });
+    return r.length ? { text: r[0].text, qr: r[0].format === 'QRCode' } : null;
+  }
+  if (detector){
+    const r = await detector.detect(c);
+    return r.length ? { text: r[0].rawValue, qr: r[0].format === 'qr_code' } : null;
+  }
+  try {
+    const Z = ZXing, src = new Z.HTMLCanvasElementLuminanceSource(c);
+    
+    const bin = mode === 2 ? new Z.GlobalHistogramBinarizer(src) : new Z.HybridBinarizer(src);
+    const res = (mode === 1 ? zx : zx1).decodeWithState(new Z.BinaryBitmap(bin));
+    return { text: res.getText(), qr: res.getBarcodeFormat() === Z.BarcodeFormat.QR_CODE };
+  } catch(e){ return null; }
+  finally { if (zx) zx.reset(); if (zx1) zx1.reset(); }
+}
+
+function camAccept(r){
+  const p = parseScan(r.text);
+  if (!p || !p.valid){
+    
+    if (r.qr && r.text !== camBad){ camBad = r.text; msg('加工指示書の QR ではありません / Bukan QR instruksi kerja: ' + r.text.slice(0, 40), 'ng'); }
+    return false;
+  }
+  if (r.qr) return true;
+  const now = Date.now();
+  if (camCand && camCand.text === r.text && now - camCand.t < 3000) camCand.n++;
+  else camCand = { text: r.text, n: 1 };
+  camCand.t = now;
+  if (camCand.n < CAM_SAME){ msg('読取中… そのまま動かさないで（' + camCand.n + '/' + CAM_SAME + '）/ Tahan', 'info'); return false; }
+  return true;
+}
+async function camTick(){
+  if (!camOn || !stream) return;
+  const v = $('video'), w = v.videoWidth, h = v.videoHeight;
+  if (v.readyState >= 2 && w){
+    camTurn = (camTurn + 1) % 4;
+    
+    
+    
+    let c;
+    if (camTurn === 1) c = grab(v, 0, 0, w, h, Math.min(w, wasmOk ? 1920 : 1000));
+    else if (camTurn === 3){ const sx = Math.round(w * 0.15), sw = w - sx * 2; c = grab(v, sx, Math.round(h * 0.4), sw, Math.round(h * 0.2), Math.min(Math.round(sw * 1.6), 2600)); }
+    else c = grab(v, 0, Math.round(h * 0.35), w, Math.round(h * 0.3), w);
+    let r = null;
+    try { r = await decodeCanvas(c, camTurn); } catch(e){}
+    if (r && camAccept(r)){ camHit(r.text); return; }
+  }
+  setTimeout(camTick, 40);
+}
+
+function setupCamTools(){
+  const cap = track.getCapabilities ? track.getCapabilities() : {};
+  if (cap.focusMode && cap.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  zoomSteps = cap.zoom ? [1, 1.5, 2, 3].filter(z => z >= cap.zoom.min && z <= cap.zoom.max) : [];
+  zoomStep = 0; torchOn = false;
+  $('zoomBtn').style.display = zoomSteps.length > 1 ? 'block' : 'none';
+  $('zoomBtn').textContent = '🔍 ズーム 1倍';
+  $('zoomBtn').classList.remove('on');
+  $('torchBtn').style.display = cap.torch ? 'block' : 'none';
+  $('torchBtn').classList.remove('on');
+}
+$('zoomBtn').onclick = () => {
+  if (!track || !zoomSteps.length) return;
+  zoomStep = (zoomStep + 1) % zoomSteps.length;
+  const z = zoomSteps[zoomStep];
+  track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+  $('zoomBtn').textContent = '🔍 ズーム ' + z + '倍';
+  $('zoomBtn').classList.toggle('on', z > 1);
+};
+$('torchBtn').onclick = () => {
+  if (!track) return;
+  torchOn = !torchOn;
+  track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(() => {});
+  $('torchBtn').classList.toggle('on', torchOn);
+};
+
+let prevAt = 0;
+function camPreview(t){
+  if (!camOn || !stream) return;
+  const v = $('video');
+  if (v.readyState >= 2 && v.videoWidth && !(t - prevAt < 66)){
+    prevAt = t;
+    const p = $('camPrev'), pw = 640, ph = Math.round(v.videoHeight * pw / v.videoWidth);
+    if (p.width !== pw || p.height !== ph){ p.width = pw; p.height = ph; }
+    p.getContext('2d').drawImage(v, 0, 0, pw, ph);
+  }
+  requestAnimationFrame(camPreview);
+}
+function stopCam(){
+  camOn = false; camBtnLabel(false);
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  track = null;
+  $('camBox').style.display = 'none';
+}
+
+function clearForm(){ cur = null; $('form').style.display = 'none'; $('scan').focus(); }
+$('clearBtn').onclick = clearForm;
+
+function formRec(){
+  const val = id => z2h($(id).value.trim());
+  return { kind, ato: val('fAto'), code: cur ? cur.code : '', mat: val('fMat'), t: val('fT'),
+    h: val('fH'), w: val('fW'), hinmei: kind !== 'シャーリング' ? val('fHin') : '', qty: val('fQty'), worker: $('worker').value.trim(), state, biko: $('fBiko').value.trim() };
+}
+
+function missingList(rec){
+  const miss = [], isNum = v => /^\d+(\.\d+)?$/.test(v);
+  if (!rec.worker) miss.push(['作業者名', '作業者名']);
+  if (!rec.code) miss.push(['品名', '品名']);
+  if (cur && cur.manual){   
+    if (kind === 'シャーリング'){
+      if (!rec.mat) miss.push(['材質', '材質']);
+      if (!rec.t) miss.push(['板厚', '板厚']);
+    } else if (!rec.hinmei) miss.push(['品名', '品名（手入力のときは必ず書く）']);
+  }
+  if (!rec.ato) miss.push(['後工程', '後工程']);
+  if (!isNum(rec.qty)) miss.push(['数量', '数量']);
+  else if (!qtyChecked) miss.push(['数量の確認', '数量の実数確認（数えてから「✔ 数えた」を押すか、数を直す）']);
+  if (kind === 'シャーリング'){   
+    if (!isNum(rec.h)) miss.push(['縦', '縦']);
+    if (!isNum(rec.w)) miss.push(['横', '横']);
+    if (isNum(rec.h) && isNum(rec.w) && !hwChecked) miss.push(['縦・横の確認', '縦・横の実物確認（測ってから「✔ 測った」を押すか、寸法を直す）']);
+  }
+  if (!rec.state) miss.push(['状態', '状態（完成品／次工程待ち）']);
+  return miss;
+}
+
+function updateSave(){
+  if (!$('saveHint')) return;
+  const miss = missingList(formRec());
+  $('saveBtn').classList.toggle('wait', miss.length > 0);
+  $('saveHint').textContent = miss.length ? 'あと：' + miss.map(m => m[0]).join('・') : '';
+}
+$('form').addEventListener('input', updateSave);
+$('form').addEventListener('click', () => setTimeout(updateSave, 0));   
+
+$('saveBtn').onclick = async () => {
+  const rec = formRec(), worker = rec.worker;
+  const miss = missingList(rec);
+  if (miss.length){ msg('未入力: ' + miss.map(m => m[1]).join('・'), 'ng'); return; }
+  const usualK = unusualKind(worker);
+  if (usualK && !confirm(worker + ' さんはいつも「' + usualK + '」です。\n「' + kind + '」で登録しますか？\n\nBiasanya ' + KIND_LABEL[usualK] + '. Simpan sebagai ' + KIND_LABEL[kind] + '?')) return;
+  store.set('qr.worker', worker);
+  $('saveBtn').disabled = true; $('saveBtn').textContent = '登録中…';
+  try {
+    const res = await run('qrSaveRecord', rec);
+    lastSaved = { kind, row: res.row, code: rec.code, worker, ts: res.ts };
+    lastScanText = cur.raw;
+    msg('登録しました（' + kind + '）: ' + rec.code + '　' + rec.qty + '個  ✔ Tersimpan', 'ok');
+    state = ''; setSeg('stateSeg', state);
+    clearForm();
+    loadHist();
+  } catch(e){
+    msg('登録できませんでした: ' + (e.message || e) + '（入力はそのまま残っています）', 'ng');
+  } finally {
+    $('saveBtn').disabled = false; $('saveBtn').innerHTML = saveLabel();
+  }
+};
+
+
+const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+const ICON = {
+  qty: svg('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'),
+  ato: svg('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+  time: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  size: svg('<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h3M4 14h3M9 4v3M14 4v3"/>'),
+  tag: svg('<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
+  done: svg('<path d="M5 12l5 5 9-10"/>'),
+  wait: svg('<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>')
+};
+// 「2026/11/02 17:30:20」→「11/02 17:30」
+const shortTs = s => { const m = String(s).match(/^\d{4}\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')} ${m[3].padStart(2, '0')}:${m[4]}` : s; };
+function histCard(r, isNew){
+  const wait = r.state === '次工程待ち';
+  const extra = kind === 'シャーリング' ? (r.hw ? `<span class="ic">${ICON.size}${esc(r.hw)}</span>` : '')
+    : (r.hinmei && r.hinmei !== r.code ? `<span class="ic">${ICON.tag}${esc(r.hinmei)}</span>` : '');
+  return `<li class="${isNew ? 'new' : wait ? 'wait' : ''}">
+    <div class="hc-top"><div class="hc-code">${esc(r.code)}</div>
+      <span class="badge${wait ? ' wait' : ''}">${wait ? ICON.wait : ICON.done}${esc(r.state)}</span></div>
+    <div class="hc-main"><span class="ic">${ICON.qty}${esc(r.qty)}個</span><span class="ic">${ICON.ato}${esc(r.ato)}</span></div>
+    <div class="hc-sub"><span class="ic">${ICON.user}${esc(r.worker)}</span><span class="ic">${ICON.time}${esc(shortTs(r.ts))}</span>${extra}</div>
+    ${isNew && !editPass ? '<button class="undo" id="undoBtn">この登録を取り消す / Batal</button>' : ''}
+    ${editPass ? `<div class="hc-edit"><button type="button" data-act="edit" data-row="${r.row}">✏ 修正</button><button type="button" class="del" data-act="del" data-row="${r.row}">🗑 削除</button></div>` : ''}</li>`;
+}
+// 日付の見出し「11/02（月）今日　12件・3,450個」
+function dayHead(day, rows){
+  const m = String(day).match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+  let label = day;
+  if (m){
+    const d = new Date(+m[1], m[2] - 1, +m[3]), now = new Date();
+    const today = d.toDateString() === now.toDateString();
+    label = `${m[2].padStart(2, '0')}/${m[3].padStart(2, '0')}（${'日月火水木金土'[d.getDay()]}）${today ? ' 今日' : ''}`;
+  }
+  const sum = rows.reduce((a, r) => a + (parseFloat(String(r.qty).replace(/,/g, '')) || 0), 0);
+  return `<li class="dayh">${esc(label)}<small>${rows.length}件・${sum.toLocaleString()}個</small></li>`;
+}
+async function loadHist(){
+  if (!kind){ $('hist').innerHTML = '<li class="empty">作業分類を選ぶと表示します</li>'; return; }
+  try {
+    const list = await run('qrGetRecent', kind);
+    histRows = list;
+    const days = [];
+    list.forEach(r => { let g = days.find(d => d.day === r.day); if (!g) days.push(g = { day: r.day, rows: [] }); g.rows.push(r); });
+    $('hist').innerHTML = list.length ? days.map(g => dayHead(g.day, g.rows) + g.rows.map(r => {
+      const isNew = lastSaved && lastSaved.kind === kind && lastSaved.row === r.row && lastSaved.code === r.code;
+      return histCard(r, isNew);
+    }).join('')).join('') : '<li class="empty">まだありません</li>';
+    if ($('undoBtn')) $('undoBtn').onclick = undo;
+  } catch(e){ $('hist').innerHTML = '<li class="empty">履歴を読めませんでした: ' + esc(e.message || e) + '</li>'; }
+}
+async function undo(){
+  if (!lastSaved || !confirm('今の登録を取り消しますか？\nBatalkan data ini?\n' + lastSaved.code)) return;
+  $('undoBtn').disabled = true;
+  try {
+    await run('qrUndoRecord', lastSaved.kind, lastSaved.row, lastSaved.code, lastSaved.worker, lastSaved.ts);
+    msg('取り消しました: ' + lastSaved.code, 'ok');
+    lastSaved = null; lastScanText = '';
+    loadHist();
+  } catch(e){ msg('取消できませんでした: ' + (e.message || e), 'ng'); $('undoBtn').disabled = false; }
+}
+
+// ---- 履歴の編集モード ----
+// パスワードはサーバーで確かめる。合っていれば、この画面を閉じるか「編集モード終了」を押すまで修正・削除ができる
+let editPass = '', histRows = [], editing = null;
+$('modeBtn').onclick = async () => {
+  if (editPass){ setEditMode(''); return; }
+  const p = prompt('編集モードのパスワードを入れてください / Password');
+  if (p === null) return;
+  try { await run('qrCheckPass', p); setEditMode(p); msg('編集モードにしました', 'info'); }
+  catch(e){ msg(e.message || String(e), 'ng'); }
+};
+function setEditMode(p){
+  editPass = p;
+  $('modeBtn').textContent = p ? '🔓 編集モード終了' : '🔒 編集モード';
+  $('modeBtn').classList.toggle('on', !!p);
+  $('editBanner').style.display = p ? 'block' : 'none';
+  loadHist();
+}
+$('hist').addEventListener('click', e => {
+  const b = e.target.closest('.hc-edit button');
+  if (!b || !editPass) return;
+  const r = histRows.find(x => x.row === +b.dataset.row);
+  if (!r) return;
+  if (b.dataset.act === 'edit') openEdit(r); else deleteRow(r);
+});
+function fillList(id, list){ $(id).innerHTML = list.map(v => `<option value="${esc(v)}">`).join(''); }
+function openEdit(r){
+  editing = r;
+  const c = choices[kind] || {};
+  fillList('dlAto', c.ato ? c.ato.list : []); fillList('dlMat', c.mat ? c.mat.list : []); fillList('dlT', c.t ? c.t.list : []);
+  const ws = [];
+  KINDS.forEach(k => { if (choices[k]) choices[k].worker.list.forEach(n => { if (!ws.includes(n)) ws.push(n); }); });
+  if (r.worker && !ws.includes(r.worker)) ws.unshift(r.worker);
+  $('eWorker').innerHTML = ws.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('eCode').value = r.code; $('eTs').textContent = kind + '　' + r.ts;
+  $('eAto').value = r.ato; $('eMat').value = r.mat; $('eT').value = r.t; $('eH').value = r.h; $('eW').value = r.w;
+  $('eHin').value = r.hinmei; $('eQty').value = String(r.qty).replace(/,/g, ''); $('eState').value = r.state || '完成品';
+  $('eWorker').value = r.worker; $('eBiko').value = r.biko;
+  $('eRowHW').style.display = kind === 'シャーリング' ? '' : 'none';
+  $('eRowHin').style.display = kind === 'シャーリング' ? 'none' : '';
+  $('editBg').style.display = 'block';
+}
+function closeEdit(){ editing = null; $('editBg').style.display = 'none'; }
+$('eCancel').onclick = closeEdit;
+$('eSave').onclick = async () => {
+  const r = editing;
+  if (!r) return;
+  const val = id => z2h($(id).value.trim());
+  const rec = { code: $('eCode').value.trim(), ato: val('eAto'), mat: val('eMat'), t: val('eT'), h: val('eH'), w: val('eW'), hinmei: val('eHin'),
+    qty: val('eQty'), state: $('eState').value, worker: $('eWorker').value, biko: $('eBiko').value.trim() };
+  const miss = [], num = /^\d+(\.\d+)?$/;
+  if (!rec.code) miss.push('品名【バーコード】');
+  if (!rec.ato) miss.push('後工程');
+  if (!num.test(rec.qty)) miss.push('数量');
+  if (kind === 'シャーリング'){ if (!num.test(rec.h)) miss.push('縦'); if (!num.test(rec.w)) miss.push('横'); }
+  if (miss.length){ alert('未入力・数字でない: ' + miss.join('・')); return; }
+  $('eSave').disabled = true;
+  try {
+    await run('qrUpdateRecord', editPass, kind, r.row, r.code, r.ts, rec);
+    msg('修正しました: ' + r.code, 'ok');
+    closeEdit(); loadHist();
+  } catch(e){ alert('修正できませんでした: ' + (e.message || e)); }
+  finally { $('eSave').disabled = false; }
+};
+async function deleteRow(r){
+  if (!confirm('この履歴を削除しますか？（元に戻せません）\n\n' + r.code + '　' + r.qty + '個\n' + r.ts + '　' + r.worker)) return;
+  try {
+    await run('qrDeleteRecord', editPass, kind, r.row, r.code, r.ts);
+    if (lastSaved && lastSaved.kind === kind && lastSaved.row === r.row) lastSaved = null;
+    msg('削除しました: ' + r.code, 'ok');
+    loadHist();
+  } catch(e){ msg('削除できませんでした: ' + (e.message || e), 'ng'); loadHist(); }
+}
+
+// ---- 使い方（ヘルプ）と、実際の画面を自動で動かして見せるデモ ----
+// デモ中は run() がサーバーに送らず、ここの作り物の履歴を返す（シートには何も書かない）
+const ymd = d => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+function demoRun(fn, args){
+  return new Promise((ok, ng) => setTimeout(() => {
+    if (!demo) return ng(new Error('デモを終了しました'));
+    if (fn === 'qrGetRecent') return ok(demo.hist.slice());
+    if (fn === 'qrSaveRecord'){
+      const r = args[0], ts = ymd(new Date()) + ' ' + new Date().toTimeString().slice(0, 8);
+      demo.hist.unshift({ row: 999999, day: ymd(new Date()), ts, code: r.code, ato: r.ato, qty: r.qty, hw: r.h ? r.h + '×' + r.w : '',
+        hinmei: r.hinmei, worker: r.worker, state: r.state, mat: r.mat, t: r.t, h: r.h, w: r.w, biko: r.biko });
+      return ok({ row: 999999, ts });
+    }
+    if (fn === 'qrUndoRecord'){ demo.hist.shift(); return ok(true); }
+    ng(new Error('デモ中は使えません'));
+  }, 250));
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 指マークを動かして押す（fn があればそれを実行、無ければその要素を押す）
+async function tap(sel, fn){
+  const el = document.querySelector(sel);
+  if (!tour || !el) return;
+  const r = el.getBoundingClientRect(), f = $('tourFinger');
+  f.style.left = (r.left + r.width / 2 - 12) + 'px'; f.style.top = (r.top + r.height / 2 - 6) + 'px';
+  await sleep(700);
+  if (!tour) return;
+  f.classList.add('tap'); await sleep(160); f.classList.remove('tap');
+  if (fn) fn(); else el.click();
+  await sleep(350);
+}
+const TOUR = [
+  { el: 'header', ja: 'QR加工実績入力の使い方を、実際の画面で説明します（デモなので登録はされません）。', id: 'Cara pakai aplikasi ini (demo, data tidak disimpan).' },
+  { el: '#worker', ja: '① まず自分の名前を選びます。いつもの作業分類が自動で選ばれます。', id: '① Pilih nama Anda. Jenis kerja dipilih otomatis.',
+    act: () => tap('#worker', () => { $('worker').value = demo.worker; $('worker').onchange(); }) },
+  { el: '#kindSeg', ja: '② 作業分類を確認します。違うときは押して変えます。分類ごとに色が変わります（プレス＝青・ベンダー＝緑・シャーリング＝橙）。', id: '② Cek jenis kerja. Warna berbeda per jenis.',
+    act: () => tap('#kindSeg button[data-v="シャーリング"]', () => setKind('シャーリング')) },
+  { el: '#scanCard', ja: '③ 加工指示書の QR を読みます。スキャナーで読むか、「カメラで読む」を押して点線の枠に入れます。QR・バーコードが無いときは「✏ 手入力」を押します（品名【バーコード】は「バーコード無し」。プレス・ベンダーは品名、シャーリングは材質・板厚・縦・横を入れます）。', id: '③ Scan QR instruksi kerja (scanner atau kamera). Tanpa QR: Input manual.',
+    act: async () => { await tap('#camBtn', () => {}); if (tour) onScan(demo.qr); } },
+  { el: '#fixed', ja: '④ QR で決まった項目は小さく表示されます。違うときはタップすると直せます。', id: '④ Data dari QR tampil kecil. Ketuk untuk mengubah.' },
+  { el: '#hwBox', ja: '⑤ シャーリングは縦・横を必ず実物で測ります。合っていれば「✔ 測った」、違えば数字を直します。', id: '⑤ Ukur barangnya. Benar → tekan ✔, salah → ubah angka.',
+    act: () => tap('#hwOk') },
+  { el: '#qtyBox', ja: '⑥ 数量は QR の数（参考）です。必ず実物を数えて、違えば直します（直すと緑になります）。', id: '⑥ Hitung barangnya. Jika beda, ubah angkanya.',
+    act: () => tap('#fQty', () => { $('fQty').value = String(Math.max(1, (parseFloat($('fQty').value) || 10) - 2)); $('fQty').dispatchEvent(new Event('input')); }) },
+  { el: '#stateSeg', ja: '⑦ 状態（完成品／次工程待ち）を毎回選びます。「次工程待ち」は黄色になります。', id: '⑦ Pilih status setiap kali.',
+    act: () => tap('#stateSeg button[data-v="次工程待ち"]') },
+  { el: '#fBiko', ja: '⑧ 備考には納期が自動で入ります。必要なら書き足します。', id: '⑧ Tanggal kirim masuk otomatis ke catatan.' },
+  { el: '#saveBtn', ja: '⑨ 最後に「〇〇で登録する」を押します。ボタンの色と作業分類をもう一度確認してください。', id: '⑨ Cek jenis kerja, lalu tekan Simpan.',
+    act: async () => { await tap('#saveBtn'); await sleep(700); } },
+  { el: '#hist', ja: '⑩ 登録すると下の履歴に出ます。間違えたら、すぐ「この登録を取り消す」で取り消せます。', id: '⑩ Data muncul di riwayat. Salah → tekan Batal.' },
+  { el: '#modeBtn', ja: '⑪ あとで直すときは「編集モード」（パスワードが必要）で修正・削除します。', id: '⑪ Untuk mengubah nanti: mode edit (perlu password).' },
+  { el: '#msg', pre: true, ja: '⑫ 加工指示書・現品票以外の QR は読めません。このように赤い表示が出ます。', id: '⑫ QR lain tidak bisa dibaca (muncul pesan merah).',
+    act: async () => { onScan('4901234567894'); await sleep(300); } },   // 例は商品の JAN コード（GAS は文字列中のスラッシュ2つ以降を消すので URL は書かない）
+  { el: 'header', ja: '以上です。わからないときは右上の「❓ 使い方」でもう一度見られます。', id: 'Selesai. Tekan ❓ untuk melihat lagi.' }
+];
+let tour = null;   // デモ中だけ { paused, skip, saved }
+function placeTour(el){
+  const sp = $('tourSpot'), cap = $('tourCap');
+  if (!el){ sp.style.display = 'none'; return; }
+  const r = el.getBoundingClientRect(), pad = 6;
+  Object.assign(sp.style, { display: 'block', left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+  // 説明は、光らせた場所と重ならない側（上か下）に出す
+  if (r.top + r.height / 2 > innerHeight / 2){ cap.style.top = '8px'; cap.style.bottom = ''; } else { cap.style.bottom = '8px'; cap.style.top = ''; }
+}
+function tourWait(ms){
+  return new Promise(res => {
+    let left = ms;
+    const tick = () => {
+      if (!tour) return res();
+      if (tour.skip){ tour.skip = false; return res(); }
+      if (!tour.paused) left -= 100;
+      $('tBar').style.width = Math.min(100, (1 - left / ms) * 100) + '%';
+      if (left <= 0) return res();
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+async function runStep(s, i){
+  $('tStep').textContent = (i + 1) + ' / ' + TOUR.length;
+  $('tJa').textContent = s.ja; $('tId').textContent = s.id; $('tBar').style.width = '0';
+  $('tourFinger').style.display = s.act ? 'block' : 'none';
+  if (s.pre && s.act) await s.act();
+  const el = () => document.querySelector(s.el);
+  if (el()) el().scrollIntoView({ block: 'center', behavior: 'smooth' });
+  await sleep(550);
+  if (!tour) return;
+  placeTour(el());
+  await tourWait(1600);
+  if (!tour) return;
+  if (!s.pre && s.act){ await s.act(); if (!tour) return; await sleep(300); if (el()) el().scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(450); placeTour(el()); }
+  await tourWait(Math.max(3500, s.ja.length * 90));
+}
+async function startTour(){
+  $('helpBg').style.display = 'none';
+  if (tour) return;
+  if (camOn) stopCam();
+  // 今の画面を覚えておく（終わったら元に戻す）。いつもと違う分類の確認なども出さない
+  tour = { paused: false, skip: false, saved: { worker: $('worker').value, kind, lastSaved, lastScanText, usual, choices, confirm: window.confirm, editPass } };
+  if (!KINDS.some(k => choices[k])){
+    const L = a => ({ list: a, other: false });
+    const c = { worker: L(['デモ']), ato: L(['本社', '3工場']), mat: L(['P', 'PM']), t: L(['3.2', '4.5', '6']), h: L([]), w: L([]), hinmei: L([]) };
+    choices = { 'プレス': c, 'ベンダー': c, 'シャーリング': c };
+  }
+  fillWorkers();
+  const workerList = [...$('worker').options].map(o => o.value).filter(Boolean);
+  const w = workerList[0] || 'デモ', ato = (choices['シャーリング'] && choices['シャーリング'].ato.list[0]) || '本社';
+  const due = new Date(); due.setDate(due.getDate() + 3);
+  const t = ymd(new Date());
+  demo = { worker: w, qr: `P3.2X43X186.5-D010,442,43/186.5,${ymd(due)},${ato}`, hist: [
+    { row: 999990, day: t, ts: t + ' 08:35:12', code: 'P4.5X90X135-AF166', ato, qty: '120', hw: '90×135', hinmei: '', worker: w, state: '完成品', mat: 'P', t: '4.5', h: '90', w: '135', biko: '' },
+    { row: 999989, day: t, ts: t + ' 08:10:40', code: 'P6X45X100-AE028', ato, qty: '300', hw: '45×100', hinmei: '', worker: w, state: '次工程待ち', mat: 'P', t: '6', h: '45', w: '100', biko: '' }] };
+  window.confirm = () => true; usual = {}; editPass = ''; lastSaved = null; lastScanText = '';
+  clearForm(); $('worker').value = ''; kind = ''; state = ''; setSeg('stateSeg', ''); applyKind(); loadHist(); msg('');
+  ['tourBlock', 'tourCap'].forEach(id => $(id).style.display = 'block');
+  $('tPause').textContent = '⏸ 止める';
+  for (let i = 0; i < TOUR.length && tour; i++) await runStep(TOUR[i], i);
+  endTour();
+}
+function endTour(){
+  if (!tour) return;
+  const s = tour.saved;
+  tour = null; demo = null;
+  ['tourBlock', 'tourCap', 'tourSpot', 'tourFinger'].forEach(id => $(id).style.display = 'none');
+  window.confirm = s.confirm; usual = s.usual; choices = s.choices; editPass = s.editPass;
+  clearForm(); fillWorkers(); $('worker').value = s.worker; kind = s.kind; state = ''; setSeg('stateSeg', '');
+  lastSaved = s.lastSaved; lastScanText = s.lastScanText;
+  applyKind(); loadHist(); msg(''); window.scrollTo(0, 0);
+}
+$('tPause').onclick = () => { if (!tour) return; tour.paused = !tour.paused; $('tPause').textContent = tour.paused ? '▶ 続ける' : '⏸ 止める'; };
+$('tNext').onclick = () => { if (tour){ tour.paused = false; $('tPause').textContent = '⏸ 止める'; tour.skip = true; } };
+$('tEnd').onclick = endTour;
+window.addEventListener('scroll', () => { if (tour){ const s = TOUR.find(x => x.ja === $('tJa').textContent); if (s) placeTour(document.querySelector(s.el)); } }, { passive: true });
+$('helpBtn').onclick = () => {
+  $('helpList').innerHTML = TOUR.slice(1, -1).map(s => `<li>${esc(s.ja.replace(/^[①-⑳]\s*/, ''))}<small>${esc(s.id.replace(/^[①-⑳]\s*/, ''))}</small></li>`).join('');
+  $('helpBg').style.display = 'block';
+};
+$('helpClose').onclick = () => { $('helpBg').style.display = 'none'; };
+$('tourStart').onclick = startTour;
+
+applyKind(); setSeg('stateSeg', state);
+// カメラ読取の高速モードを先に読み込んでおく（カメラを押したときにすぐ読めるように）
+setTimeout(() => prepWasm().then(ok => { if (ok) $('camEng').textContent = '📷 カメラ読取：高速モード'; }), 1500);
+run('qrGetInit').then(d => {
+  choices = d.choices; usual = d.usual || {};
+  fillWorkers(); renderPicks();
+}).catch(e => { $('worker').innerHTML = '<option value="">読込失敗</option>'; msg('フォームの選択肢を読めませんでした: ' + (e.message || e), 'ng'); });
+loadHist();
+$('scan').focus();
+</script>
+</body>
+</html>
