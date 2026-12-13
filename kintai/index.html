@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html>
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbwPdH6OIFNq6DVCzdKcRuV_uA5MCr2uYV8GR9PdAG96gCbbc0HxEpAY6Wfmt7-3SFyq/exec';</script>
+<script src="../gas-bridge.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+       
+      body { font-family: sans-serif; margin: 15px; background-color: #f4f4f9; }
+     
+       
+      #loading-overlay {
+        display: none;  
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.85);  
+        z-index: 20000;  
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+      }
+      .spinner {
+        width: 50px;
+        height: 50px;
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+       
+
+
+       
+      .telop-container { background: #333; color: #fff; overflow: hidden; position: relative; height: 35px; margin: -15px -15px 15px -15px; border-bottom: 2px solid #007bff; display: flex; align-items: center; }
+      .telop-inner { width: 100%; overflow: hidden; }
+      .telop-text { white-space: nowrap; font-size: 0.95em; font-weight: bold; line-height: 35px; display: inline-block; padding-left: 100%; animation: telop-scroll 25s linear infinite; animation-play-state: paused; }
+      @keyframes telop-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+
+       
+      .manual-trigger { position: absolute; top: 10px; left: 10px; background: #fff; border: 2px solid #007bff; border-radius: 5px; padding: 5px 10px; font-size: 14px; cursor: pointer; z-index: 100; font-weight: bold; color: #007bff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+     
+       
+      .admin-trigger { position: absolute; top: 10px; right: 10px; background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.1; z-index: 100; }
+
+
+       
+      .lang-switch { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; justify-content: center; margin-top: 30px; }
+      .lang-btn { flex: 1; min-width: 65px; padding: 10px 5px; border: 2px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; font-size: 0.85em; }
+      .lang-active { border: 4px solid #007bff !important; background: #e7f1ff; font-weight: bold; }
+
+
+       
+      .mode-switch { display: flex; gap: 10px; margin-bottom: 20px; }
+      .mode-btn { flex: 1; padding: 15px 5px; border: 4px solid transparent; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.9em; color: white; opacity: 0.5; }
+      #btn-normal { background-color: #28a745; }
+      #btn-holiday { background-color: #fd7e14; }
+      #btn-paid { background-color: #6f42c1; }
+      #btn-history { background-color: #17a2b8; }
+      .mode-active { opacity: 1.0 !important; border-color: #333 !important; transform: scale(1.02); }
+
+
+       
+      .input-group { background: #fff; padding: 15px; border-radius: 12px; border: 1px solid #ddd; margin-bottom: 15px; }
+      label { display: block; font-weight: bold; margin-bottom: 5px; color: #555; }
+      textarea, input[type="date"], input[type="month"], input[type="time"] { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px; }
+
+
+       
+      .id-input-container { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 10px; }
+      .id-box { width: 65px; padding: 12px 5px; text-align: center; border-radius: 8px; border: 1px solid #ccc; font-size: 18px; text-transform: uppercase; }
+      .id-box-num { width: 85px; }
+      #search-area { display: none; text-align: center; background: #fff; padding: 15px; border-radius: 12px; border: 2px solid #17a2b8; margin-bottom: 20px; }
+      #search-btn { background: #17a2b8; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; margin-top: 10px; }
+
+
+       
+      #start-btn { display: block; width: 85%; max-width: 320px; margin: 20px auto; padding: 25px; font-size: 1.4em; font-weight: bold; color: #fff; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+      #reader { width: 95%; max-width: 400px; margin: 15px auto; border: 4px solid #007bff; border-radius: 12px; overflow: hidden; background-color: #000; }
+     
+       
+      #result {
+        margin: 15px 0;
+        border-radius: 15px;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #ddd;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        min-height: 140px;  
+      }
+      .status-header {
+        padding: 10px;
+        color: white;
+        font-weight: bold;
+        font-size: 1.2em;
+        text-align: center;
+      }
+      .status-body {
+        padding: 20px;
+        text-align: center;
+        transition: background-color 0.3s;  
+      }
+      .status-time {
+        font-size: 2.5em;  
+        font-weight: bold;
+        display: block;
+        color: white;
+        line-height: 1;
+        margin-bottom: 10px;
+      }
+      .status-label {
+        font-size: 1.3em;
+        font-weight: bold;
+        color: white;
+      }
+       
+        .status-bg-in { background-color: #6c757d !important; }
+        .status-body-in { background-color: #007bff; }  
+
+
+       
+        .status-bg-out { background-color: #6c757d !important; }
+        .status-body-out { background-color: #dc3545; }  
+
+
+       
+        .status-bg-paid { background-color: #6c757d !important; }
+        .status-body-paid { background-color: #6f42c1; }  
+
+
+       
+        .status-bg-err { background-color: #6c757d !important; }
+        .status-body-err { background-color: #f8f9fa; }  
+
+
+       
+        .status-bg-late {background-color: #6c757d !important;}
+        .status-body-late {background-color: #FFEC50;}
+       
+
+
+       
+      .alert-forget { color: #dc3545; background-color: #fff1f1; border: 2px solid #dc3545; padding: 10px 5px; margin-bottom: 10px; border-radius: 8px; font-weight: bold; }
+      .notice { font-size: 0.85em; color: #444; font-weight: bold; margin-top: 10px; display: block; background: #fff3cd; padding: 8px; border-radius: 5px; }
+
+
+       
+      #summary-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #343a40; color: white; padding: 12px; border-radius: 12px; margin-bottom: 20px; text-align: center; }
+      .summary-value { font-size: 1.1em; font-weight: bold; font-family: monospace; display: block; }
+
+
+       
+      .history-card { background: #fff; border-radius: 10px; padding: 12px 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: grid; grid-template-columns: 40px 1fr 80px; align-items: center; gap: 8px; border-left: 8px solid #ccc; position: relative; }
+      .card-in { border-left-color: #007bff; }
+      .card-out { border-left-color: #dc3545; }
+
+
+       
+      .mod-tag { background: #007bff; color: white; font-size: 10px; padding: 2px 5px; border-radius: 4px; margin-left: 8px; vertical-align: middle; display: inline-block; font-weight: normal; }
+
+
+       
+      .critical-lock { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #dc3545; color: white; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; box-sizing: border-box; }
+
+
+       
+      #modal, #manual-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:10001; justify-content:center; align-items:center; }
+      .modal-content { background:white; padding:20px; border-radius:15px; width:90%; max-width:420px; max-height: 90vh; overflow-y: auto; box-sizing: border-box;}
+     
+       
+      .manual-body { font-size: 0.85em; line-height: 1.5; color: #333; }
+      .manual-body h4 { margin: 12px 0 5px 0; color: #007bff; border-bottom: 1px solid #007bff; }
+      .manual-body b { color: #d9534f; }
+    </style>
+  <title>勤怠管理システム</title>
+</head>
+  <body onload="onLoadAction()">
+   
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <h2 id="loading-text">打刻処理中しばらくお待ちください⏳</h2>
+    </div>
+<style>
+      .request-btn-container { text-align: center; margin: 10px 0 20px 0; }
+      .btn-to-request { 
+        width: 100%; padding: 18px; font-size: 1.1em; font-weight: bold; 
+        color: white; background-color: #2563eb; border: none; 
+        border-radius: 12px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: transform 0.1s;
+      }
+      .btn-to-request:active { transform: scale(0.98); background-color: #1d4ed8; }
+    </style>
+
+    <div class="request-btn-container">
+      <button id="btn-request" onclick="goToRequestApp()" class="btn-to-request">
+        🌙 <span id="txt-request">残業・休日出勤の申請</span>
+      </button>
+    </div>
+
+    <script>
+      
+      const OVERTIME_APP_URL = "https://script.google.com/macros/s/AKfycbzoP4flDsmkXntvYOZs5Anf13a4IMfQK0sqk8De5Tg3FO_h0e_TrPF9OHWnRvwma1nsTQ/exec";
+
+      function goToRequestApp() {
+        window.top.location.href = OVERTIME_APP_URL;
+      }
+
+      
+      (function() {
+        const originalSetLang = window.setLang;
+        window.setLang = function(code) {
+          if (typeof originalSetLang === 'function') originalSetLang(code);
+          
+          const translations = {
+            jp: "残業・休日出勤の申請",
+            id: "Pengajuan Lembur",
+            pt: "Solicitação de Hora Extra",
+            es: "Solicitud de Horas Extras"
+          };
+          const label = document.getElementById("txt-request");
+          if (label) label.textContent = translations[code] || translations.jp;
+        };
+      })();
+    </script>
+
+    <button id="manual-btn" class="manual-trigger" onclick="openManual()">説明書📄</button>
+    <button class="admin-trigger" onclick="askAdmin()">⚙️</button>
+
+
+    <div class="telop-container">
+      <div class="telop-inner">
+        <div class="telop-text" id="telop-display"></div>
+      </div>
+    </div>
+   
+    <div class="lang-switch">
+      <button id="l-jp" class="lang-btn lang-active" onclick="setLang('jp')">🇯🇵 日本語</button>
+      <button id="l-id" class="lang-btn" onclick="setLang('id')">🇮🇩 Indo</button>
+      <button id="l-pt" class="lang-btn" onclick="setLang('pt')">🇵🇹 Port</button>
+      <button id="l-es" class="lang-btn" onclick="setLang('es')">🇪🇸 Espa</button>
+    </div>
+
+
+    <div class="mode-switch">
+      <button id="btn-normal" class="mode-btn mode-active" onclick="switchMode('normal')">通常打刻</button>
+      <button id="btn-holiday" class="mode-btn" onclick="switchMode('holiday')">休日出勤</button>
+      <button id="btn-paid" class="mode-btn" onclick="switchMode('paid')">有休申請</button>
+      <button id="btn-history" class="mode-btn" style="background-color:#17a2b8;" onclick="switchMode('history')">履歴確認</button>
+    </div>
+
+
+    <div id="paid-form" class="input-group" style="display:none;">
+      <label id="paid-label">有休取得日：</label>
+      <input type="date" id="paid-date">
+    </div>
+
+
+    <div id="comment-group" class="input-group">
+      <label id="comment-label">備考（任意）：</label>
+      <textarea id="comment" rows="2" placeholder="理由を入力"></textarea>
+    </div>
+
+
+    <div id="search-area">
+      <label id="search-title">社員IDを入力</label>
+      <div class="id-input-container">
+        <input type="text" id="id-p1" maxlength="2" placeholder="AA" class="id-box" oninput="moveFocus(this, 'id-p2')">
+        <span>-</span>
+        <input type="text" id="id-p2" maxlength="2" placeholder="BB" class="id-box" oninput="moveFocus(this, 'id-p3')">
+        <span>-</span>
+        <input type="number" id="id-p3" pattern="\d*" placeholder="0000" class="id-box id-box-num" oninput="if(this.value.length&gt;4)this.value=this.value.slice(0,4)">
+      </div>
+      <button id="search-btn" onclick="executeSearch()">履歴を表示 🔎</button>
+    </div>
+
+
+    <button id="start-btn" onclick="checkLocationAndStart()">スキャン開始</button>
+    <h2 id="employee-name" style="text-align:center; color:#007bff;"></h2>
+    <div id="reader"></div>
+    <div id="result">ボタンを押してください🔘</div>
+
+
+    <div id="history-section">
+      <div id="month-selector" style="text-align:center; margin-bottom:10px; background:#eee; padding:10px; border-radius:10px;">
+        <label>📅 表示月を選択</label>
+        <input type="month" id="target-month" onchange="updateHistoryView()">
+      </div>
+      <div id="summary-panel">
+        <div><span id="label-work">勤務</span><br><span id="total-work" class="summary-value">00:00</span></div>
+        <div><span id="label-over">残業</span><br><span id="total-over" class="summary-value">00:00</span></div>
+        <div><span id="label-total">総労働</span><br><span id="total-all" class="summary-value">00:00</span></div>
+        <div style="background:#6f42c1; border-radius:8px;"><span id="label-paid-remain">有休残</span><br><span id="paid-remain-count" class="summary-value">0.0</span>日</div>
+      </div>
+      <div id="history-container"></div>
+    </div>
+
+
+    <div id="manual-modal">
+      <div class="modal-content">
+        <h3 id="manual-title"></h3>
+        <div id="manual-content" class="manual-body"></div>
+        <button onclick="document.getElementById('manual-modal').style.display='none'" style="width:100%; padding:12px; margin-top:15px; background:#007bff; color:#fff; border:none; border-radius:8px; font-weight:bold;">OK</button>
+      </div>
+    </div>
+
+
+    <div id="modal">
+      <div class="modal-content">
+        <h3>データ詳細修正</h3>
+        <input type="hidden" id="edit-date">
+        <input type="hidden" id="edit-id">
+        <label>区分</label>
+        <select id="edit-status" style="width:100%; padding:10px; margin-bottom:10px;">
+          <option value="出勤">出勤</option>
+          <option value="退勤">退勤</option>
+          <option value="遅刻">遅刻</option>
+          <option value="再退勤">再退勤</option>
+          <option value="有休">有休</option>
+          <option value="打刻忘れ">打刻忘れ</option>
+          <option value="休日出勤">休日出勤</option>
+          <option value="休日退勤">休日退勤</option>
+        </select>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div><label><small>出勤</small></label><input type="time" id="edit-s"></div>
+          <div><label><small>退勤</small></label><input type="time" id="edit-e"></div>
+          <div><label><small>再出勤</small></label><input type="time" id="edit-rs"></div>
+          <div><label><small>再退勤</small></label><input type="time" id="edit-re"></div>
+        </div>
+        <hr>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:5px;">
+          <div><label><small>勤務時間</small></label><input type="time" id="edit-work" onchange="snapTo30(this)"></div>
+          <div><label><small>残業時間</small></label><input type="time" id="edit-over" onchange="snapTo30(this)"></div>
+          <div><label><small>総労働</small></label><input type="time" id="edit-all" onchange="snapTo30(this)"></div>
+        </div>
+       <label>備考</label>
+<textarea id="edit-m" rows="2" placeholder="修正理由などを入力"></textarea>
+
+<div style="margin-top:10px; padding:10px; background:#fff3cd; border-radius:5px; border:1px solid #ffeeba;">
+  <label style="color:#856404; font-weight:bold; display:block; margin-bottom:5px;">管理者名 (必須)</label>
+  <input type="text" id="edit-admin-name" placeholder="あなたの名前を入力" style="width:100%; padding:8px; border:1px solid #ced4da; border-radius:4px; box-sizing:border-box;">
+</div>
+
+<div style="display:flex; gap:10px; margin-top:15px;">
+  <button type="button" onclick="document.getElementById('modal').style.display='none'" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:5px; background:white; cursor:pointer;">閉じる</button>
+  <button type="button" id="admin-save-btn" onclick="saveAdminEdit()" style="flex:1; padding:10px; background:#28a745; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">保存</button>
+</div>
+      </div>
+    </div>
+
+
+    <script>
+      let currentMode = 'normal', currentLang = 'jp', cameraStarted = false, detectedLocation = "", lastHistoryData = [], isAdmin = false, currentEmpId = "";
+      const html5QrCode = new Html5Qrcode("reader");
+     
+      const locations = [
+        { name: "本社工場", lat: 34.81290, lng: 136.48106, range: 0.05 },
+        { name: "菰野工場", lat: 35.0403300, lng: 136.5250008, range: 0.1 },
+        { name: "明和工場", lat: 34.5422, lng: 136.6341, range: 0.1 },
+         { name: "菰野", lat: 35.03811, lng: 136.52510, range: 0.1 },
+        { name: "4工場", lat: 34.81244, lng: 136.47998, range: 0.05 },
+       
+        { name: "第2工場", lat: 34.8500, lng: 136.4600, range: 0.1 }
+      ];
+
+
+     const ui = {
+        jp: { 
+          normal: "通常打刻", holiday: "休日出勤", paid: "有休申請", history: "履歴確認", scan: "スキャン開始", note: "備考（任意）：", note_req: "備考（必須）：", paid_date: "有休取得日：", processing: "打刻処理中しばらくお待ちください⏳", notice: "⚠️履歴に間違いがあれば管理者に報告してください", forget: "警告⚠️打刻忘れがあります。", work: "勤務", over: "残業", total: "総労働", paid_remain: "有休残", gps_err: "GPSエラー", area_err: "⚠️登録された工場の外です", search_ph: "社員IDを入力", req_err: "有休申請には理由の入力が必要です。", manual: "説明書📄",
+          overtimeRequest: "残業・休日出勤の申請" 
+        },
+        id: { 
+          normal: "Normal", holiday: "Lembur", paid: "Cuti", history: "Riwayat", scan: "Scan", note: "Catatan:", note_req: "Catatan (Wajib):", paid_date: "Tanggal:", processing: "Memproses⏳", notice: "⚠️Periksa riwayat", forget: "Peringatan⚠️Lupa absen‼️", work: "Kerja", over: "Lembur", total: "Total", paid_remain: "Sisa Cuti", gps_err: "GPS Error", area_err: "⚠️Bukan di pabrik", search_ph: "ID Karyawan", req_err: "Alasan harus diisi untuk cuti.", manual: "Manual📄",
+          overtimeRequest: "Pengajuan Lembur" 
+        },
+        pt: { 
+          normal: "Normal", holiday: "Feriado", paid: "Licença", history: "Histórico", scan: "Scan", note: "Nota:", note_req: "Nota (Obrigatório):", paid_date: "Data:", processing: "Processando⏳", notice: "⚠️Verifique o histórico", forget: "Aviso⚠️Esqueceu o punto‼️", work: "Serviço", over: "Extra", total: "Total", paid_remain: "Saldo", gps_err: "GPS Erro", area_err: "⚠️Fora da fábrica", search_ph: "Digite o ID", req_err: "Motivo obrigatório para licença.", manual: "Manual📄",
+          overtimeRequest: "Solicitação de Hora Extra" 
+        },
+        es: { 
+          normal: "Normal", holiday: "Feriado", paid: "Vacaciones", history: "Historial", scan: "Escanear", note: "Nota:", note_req: "Nota (Obligatorio):", paid_date: "Fecha:", processing: "Procesando⏳", notice: "⚠️Revise su historial", forget: "Aviso⚠️Falta registro anterior‼️", work: "Trabajo", over: "Extra", total: "Total", paid_remain: "Vac. Rest.", gps_err: "Error de GPS", area_err: "⚠️Fuera de la fábrica", search_ph: "Ingrese ID", req_err: "Debe ingresar el motivo de las vacaciones.", manual: "Manual📄",
+          overtimeRequest: "Solicitud de Horas Extras" 
+        }
+      };
+
+
+      const manualContent = {
+        jp: {
+          title: "【詳細】アプリの使い方",
+          body: "<h4>1. 通常打刻（緑色）</h4>いつもの出勤・退勤に使います。1回目で「出勤」、2回目で「退勤」になります。中抜けして戻った場合は「再出勤」「再退勤」として自動記録されます。<br><h4>2. 休日出勤（オレンジ色）</h4>土日など、会社のカレンダーで<b>休日の日</b>に働く場合に使います。深夜手当や休日手当の計算対象になります。<br><h4>3. 有休申請（紫色）</h4>休みを取る時に使います。カレンダーで日付を選び、<b>備考欄に理由（例：私用、通院）を必ず入力</b>してからスキャンしてください。<br><h4>4. 履歴確認（水色）</h4>自分のIDを入力すると、今月の勤務時間や残業代の目安、有休の残り日数を確認できます。<br><br><b>⚠️システムロックについて:</b><br>「退勤を忘れたまま2日が過ぎた」場合、画面が赤くなり打刻できなくなります。すぐに管理者に連絡して修正してもらってください。"
+        },
+        id: {
+          title: "【Detail】Cara Penggunaan",
+          body: "<h4>1. Normal (Hijau)</h4>Digunakan untuk absen masuk dan pulang harian. Scan ke-1 = Masuk, Scan ke-2 = Pulang. Jika keluar sebentar dan kembali, akan tercatat otomatis sebagai 'Masuk Kembali'.<br><h4>2. Lembur / Hari Libur (Oranye)</h4>Gunakan saat bekerja di <b>hari libur</b> (Sabtu/Minggu). Ini akan dihitung sebagai upah lembur hari libur.<br><h4>3. Cuti (Ungu)</h4>Gunakan saat mengambil cuti. Pilih tanggal di kalender, dan <b>wajib isi alasan di kolom catatan</b> (contoh: urusan keluarga, sakit) sebelum scan.<br><h4>4. Riwayat (Biru Muda)</h4>Masukkan ID Anda untuk melihat jam kerja, lembur, dan sisa hari cuti Anda bulan ini.<br><br><b>⚠️Sistem Terkunci:</b><br>Jika Anda 'Lupa Absen' lebih dari 2 hari, layar akan menjadi merah dan Anda tidak bisa absen. Segera lapor ke admin untuk memperbaikinya."
+        },
+        pt: {
+          title: "【Detalhes】Como Usar",
+          body: "<h4>1. Normal (Verde)</h4>Use para entrada e saída diária. 1ª leitura = Entrada, 2ª leitura = Saída. Se sair e voltar, será gravado como 'Reentrada' automaticamente.<br><h4>2. Feriado (Laranja)</h4>Use ao trabalhar em <b>dias de folga</b> (Sábado/Domingo). Isso será calculado como horas extras de feriado.<br><h4>3. Licença / Férias (Roxo)</h4>Use ao tirar folga. Escolha a data no calendário e <b>insira obrigatoriamente o motivo na nota</b> (ex: assunto particular, médico) antes de ler o QR.<br><h4>4. Histórico (Azul)</h4>Insira seu ID para conferir suas horas de trabalho, extras e saldo de dias de licença deste mês.<br><br><b>⚠️Bloqueio do Sistema:</b><br>Se você esquecer de bater o punto por más de 2 dias, a tela ficará vermelha e o bloqueio será ativado. Avise o administrador imediatamente."
+        },
+        es: {
+          title: "【Detalles】Manual de Uso",
+          body: "<h4>1. Normal (Verde)</h4>Uso para entrada y salida diaria. 1er escaneo = Entrada, 2do escaneo = Salida. Si sale y regresa, se registrará como 'Reentrada' automáticamente.<br><h4>2. Feriado (Naranja)</h4>Úselo cuando trabaje en <b>días de descanso</b>. Esto se calculará como pago de horas extras de feriado.<br><h4>3. Vacaciones (Morado)</h4>Uso para solicitar descanso. Elija la fecha y <b>es obligatorios escribir el motivo en la nota</b> (ej: asuntos personales, médico) antes de escanear.<br><h4>4. Historial (Celeste)</h4>Ingrese su ID para ver sus horas de trabajo, extras y días de vacaciones restantes.<br><br><b>⚠️Bloqueo del Sistema:</b><br>Si olvida registrarse por más de 2 días, la pantalla se pondrá roja y no podrá marcar. Avise al administrador para corregirlo."
+        }
+      };
+
+
+      const lockMsg = {
+        jp: { title: "システムロック", main: "2日以上前の打刻忘れがあります。", sub: "管理者に報告して修正するまで打刻できません。" },
+        id: { title: "SISTEM TERKUNCI", main: "Ada absen yang lupa lebih dari 2 hari.", sub: "Lapor ke admin untuk memperbaiki data agar bisa absen lagi." },
+        pt: { title: "SISTEMA BLOQUEADO", main: "Esquecimento de ponto há mais de 2 dias.", sub: "Avise o admin para corrigir los dados e liberar o acesso." },
+        es: { title: "SISTEMA BLOQUEADO", main: "Falta de registro por más de 2 días.", sub: "Avise al admin para corregir sus datos y poder registrarse." }
+      };
+
+
+      function openManual() {
+  
+  const target = manualContent[currentLang] || manualContent['jp'];
+ 
+  
+  document.getElementById('manual-title').innerText = target.title;
+  document.getElementById('manual-content').innerHTML = target.body;
+ 
+  
+  document.getElementById('manual-modal').style.display = 'flex';
+}
+
+
+      function snapTo30(input) {
+        if (!input.value) return;
+        let [h, m] = input.value.split(':').map(Number);
+        if (m > 0 && m <= 15) m = 0;
+        else if (m > 15 && m <= 45) m = 30;
+        else if (m > 45) { m = 0; h++; }
+        if (h >= 24) h = 0;
+        input.value = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+      }
+
+
+      function onLoadAction() { initMonthPicker(); updateUI(); loadTelop(); }
+
+
+
+
+function initMonthPicker() {
+  const now = new Date();
+  const year = now.getFullYear();
+  let month = now.getMonth() + 1; 
+  const date = now.getDate();
+
+  
+  
+  if (date >= 26) {
+    month += 1;
+  }
+
+  
+  let displayYear = year;
+  let displayMonth = month;
+  if (month > 12) {
+    displayYear += 1;
+    displayMonth = 1;
+  }
+
+  
+  const mStr = displayMonth.toString().padStart(2, '0');
+  
+  const target = document.getElementById('target-month');
+  if (target) {
+    
+    target.value = `${displayYear}-${mStr}`;
+  }
+}
+
+
+      function moveFocus(c, next) { if (c.value.length >= 2) document.getElementById(next).focus(); }
+     
+      function setLang(l) {
+        currentLang = l;
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('lang-active'));
+        document.getElementById('l-' + l).classList.add('lang-active');
+        updateUI();
+      }
+
+
+      function switchMode(m) {
+        currentMode = m;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('mode-active'));
+        document.getElementById('btn-' + m).classList.add('mode-active');
+        document.getElementById('paid-form').style.display = (m === 'paid') ? 'block' : 'none';
+        if (m === 'history') {
+          document.getElementById('start-btn').style.display = 'none';
+          document.getElementById('search-area').style.display = 'block';
+          document.getElementById('comment-group').style.display = 'none';
+        } else {
+          document.getElementById('start-btn').style.display = 'block';
+          document.getElementById('search-area').style.display = 'none';
+          document.getElementById('comment-group').style.display = 'block';
+        }
+        updateUI();
+      }
+
+
+      function updateUI() {
+        const d = ui[currentLang];
+        if (!d) return; 
+
+        
+        const safeSet = (id, text) => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = text;
+        };
+
+        
+        safeSet('manual-btn', d.manual);
+        safeSet('btn-normal', d.normal);
+        safeSet('btn-holiday', d.holiday);
+        safeSet('btn-paid', d.paid);
+        safeSet('btn-history', d.history);
+        safeSet('paid-label', d.paid_date);
+        safeSet('label-work', d.work);
+        safeSet('label-over', d.over);
+        safeSet('label-total', d.total);
+        safeSet('label-paid-remain', d.paid_remain);
+        safeSet('search-title', d.search_ph);
+
+        
+        safeSet('txt-request', d.overtimeRequest || "残業・休日出勤の申請");
+
+        
+        const cl = document.getElementById('comment-label');
+        if (cl) cl.innerText = (currentMode === 'paid') ? d.note_req : d.note;
+
+        
+        const b = document.getElementById('start-btn');
+        if (b) {
+          let modeLabel = (currentMode === 'normal') ? d.normal : (currentMode === 'holiday') ? d.holiday : d.paid;
+          b.innerText = modeLabel + " " + d.scan;
+          b.style.backgroundColor = (currentMode === 'normal') ? "#28a745" : (currentMode === 'holiday') ? "#fd7e14" : (currentMode === 'paid') ? "#6f42c1" : "#17a2b8";
+        }
+      }
+
+
+      function loadTelop() {
+        google.script.run.withSuccessHandler(d => {
+          document.getElementById('telop-display').innerText = d.text;
+          document.getElementById('telop-display').style.animationPlayState = 'running';
+        }).getTelopData();
+      }
+
+
+      function checkLocationAndStart() {
+  
+  speak("");
+
+  
+  if (currentMode === 'paid' && !document.getElementById("comment").value.trim()) {
+    alert(ui[currentLang].req_err);
+    return;
+  }
+
+  
+  if (typeof isAdmin !== 'undefined' && isAdmin) {
+    detectedLocation = "管理者操作(GPS-OFF)";
+    initializeCamera();
+    return; 
+  }
+
+  
+  if (!navigator.geolocation) { alert(ui[currentLang].gps_err); return; }
+  navigator.geolocation.getCurrentPosition(p => {
+    const found = locations.find(l => getDistance(p.coords.latitude, p.coords.longitude, l.lat, l.lng) <= l.range);
+    if (found) {
+      detectedLocation = found.name;
+      initializeCamera();
+    } else {
+      alert(ui[currentLang].area_err);
+    }
+  }, () => { alert(ui[currentLang].gps_err); }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+
+      function getDistance(la1, lo1, la2, lo2) {
+        const R = 6371;
+        const dLa = (la2-la1)*Math.PI/180;
+        const dLo = (lo2-lo1)*Math.PI/180;
+        const a = Math.sin(dLa/2)**2 + Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+        return R*2*Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+
+      function initializeCamera() {
+        if (cameraStarted) return;
+        html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onScanSuccess).then(() => {
+          cameraStarted = true;
+          document.getElementById('start-btn').style.display = 'none';
+        });
+      }
+
+
+      function onScanSuccess(t) {
+        
+        const overlay = document.getElementById('loading-overlay');
+        document.getElementById('loading-text').innerText = ui[currentLang].processing;
+        overlay.style.display = 'flex';
+
+
+        
+        html5QrCode.stop().then(() => {
+          cameraStarted = false;
+          document.getElementById('start-btn').style.display = 'block';
+          updateUI();
+        });
+
+
+        const id = t.trim(), r = document.getElementById("result");
+        currentEmpId = id;
+       
+        
+        google.script.run.withSuccessHandler(n => {
+          if (!n) {
+            overlay.style.display = 'none';
+            r.innerHTML = `<div class="status-header status-bg-err">ERROR</div><div class="status-body">⚠️ ID未登録</div>`;
+            return;
+          }
+          document.getElementById("employee-name").innerText = n + " さん";
+         
+          
+          google.script.run.withSuccessHandler(res => {
+            overlay.style.display = 'none';
+
+
+            if (res.status === "CRITICAL_LOCK") {
+              triggerCriticalLock();
+            } else if (res.status === "エラー") {
+              
+              const errMap = {
+                "ALREADY_EXISTS": { jp: "既に有休申請済みです", id: "Sudah diajukan", pt: "Já foi solicitado", es: "Ya solicitado" },
+                "DEFAULT": { jp: res.message || "エラーが発生しました", id: "Terjadi kesalahan", pt: "Ocurreu um erro", es: "Ocurrió un error" }
+              };
+              const errKey = res.message === "ALREADY_EXISTS" ? "ALREADY_EXISTS" : "DEFAULT";
+              const errorText = errMap[errKey][currentLang] || errMap[errKey]['jp'];
+
+
+              r.innerHTML = `<div class="status-header status-bg-err">ERROR</div><div class="status-body status-body-err">⚠️ ${errorText}</div>`;
+              speak(errorText);
+            } else {
+              
+              const messages = {
+                jp: { morning: "おはようございます", after: "お疲れ様でした", paid: "有休を申請しました", holiday: "休日出勤、お疲れ様です", bday: "お誕生日おめでとうございます" },
+                id: { morning: "Selamat pagi", after: "Terima kasih", paid: "Cuti diajukan", holiday: "Lembur hari libur", bday: "Selamat ulang tahun" },
+                pt: { morning: "Bom dia", after: "Bom trabalho", paid: "Licença solicitada", holiday: "Trabalho feriado", bday: "Feliz aniversário" },
+                es: { morning: "Buenos días", after: "Buen trabajo", paid: "Vacaciones solicitadas", holiday: "Trabajo feriado", bday: "¡Feliz cumpleaños!" }
+              };
+              const msg = messages[currentLang] || messages['jp'];
+
+
+              
+              const now = new Date();
+              const todayMD = ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
+              const birthMD = String(id).slice(-4); 
+              let birthdayNote = "";
+              let addBdayVoice = "";
+
+
+              if (todayMD === birthMD) {
+                const bdayTitle = { jp: "🎂 お誕生日おめでとう！", id: "🎂 Selamat ulang tahun!", pt: "🎂 Feliz aniversário!", es: "🎂 ¡Feliz cumpleaños!" };
+                birthdayNote = `<div style="color: #ff4081; font-weight: bold; margin-top: 5px; animation: pop 0.5s ease;">${bdayTitle[currentLang] || bdayTitle['jp']}</div>`;
+                triggerConfetti(); // 紙吹雪を飛ばす
+                addBdayVoice = "。" + msg.bday; 
+              }
+
+
+              
+              let bgColorClass = "status-bg-err", bodyBgClass = "status-body-err", icon = "❓", greeting = "完了しました";
+              if (res.status.includes("出勤") || res.status === "遅刻") { bgColorClass = "status-bg-in"; bodyBgClass = "status-body-in"; icon = "🌅"; greeting = msg.morning; }
+              else if (res.status.includes("退勤")) { bgColorClass = "status-bg-out"; bodyBgClass = "status-body-out"; icon = "🏠"; greeting = msg.after; }
+              else if (res.status === "有休") { bgColorClass = "status-bg-paid"; bodyBgClass = "status-body-paid"; icon = "🏖️"; greeting = msg.paid; }
+              else if (res.status === "休日出勤") { bgColorClass = "status-bg-in"; bodyBgClass = "status-body-in"; icon = "🏢"; greeting = msg.holiday; }
+
+              
+
+
+              
+              speak(greeting + addBdayVoice);
+
+
+              let timeVal = res.status === "有休" ? res.date : res.time;
+              let forgetAlert = res.needsAlert ? `<div class="alert-forget">${ui[currentLang].forget}</div>` : "";
+              // --- 画面表示の更新 ---
+              r.innerHTML = `
+                <div class="status-header ${bgColorClass}">${ui[currentLang].success || 'OK'}</div>
+                <div class="status-body ${bodyBgClass}" style="display: flex; align-items: center; justify-content: space-around; padding: 20px; position: relative;">
+                 
+                  <div class="status-icon" style="font-size: 4.5em; flex: 1; text-align: center; position: relative; animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                    ${icon}
+                    <span style="position: absolute; top: -5px; right: 0px; font-size: 0.4em; animation: wave 1s infinite;">📢</span>
+                  </div>
+
+
+                  <div class="status-info" style="flex: 2; background: white; padding: 15px; border-radius: 15px; border: 2px solid #eee; position: relative; display: flex; flex-direction: column; align-items: flex-end; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                    <div style="position: absolute; left: -10px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 10px solid white;"></div>
+                   
+                    ${forgetAlert}
+                    <span class="status-time" style="font-size: 2.5em; font-weight: 800; color: #333; line-height: 1;">${timeVal}</span>
+                    <span class="status-label" style="font-size: 1.1em; font-weight: bold; color: #555; margin: 5px 0;">${res.status} ✅</span>
+                    <div style="font-size: 0.85em; color: #007bff; font-weight: bold; background: #e7f1ff; padding: 2px 8px; border-radius: 4px;">「${greeting}」</div>
+                  </div>
+                </div>
+                <span class="notice" style="display: block; text-align: center; font-size: 0.8em; color: #888; padding: 5px;">${ui[currentLang].notice}</span>
+              `;
+              
+              setTimeout(() => {
+                google.script.run.withSuccessHandler(h => {
+                  lastHistoryData = h;
+                  displayHistoryCards(h);
+                }).getAttendanceHistory(id);
+              }, 500);
+            }
+
+
+          }).recordAttendance({
+            id: id,
+            comment: document.getElementById("comment").value,
+            mode: currentMode,
+            date: document.getElementById('paid-date').value,
+            locationName: detectedLocation
+          });
+        }).getEmployeeName(id);
+      }
+
+
+      function triggerCriticalLock() {
+        const msg = lockMsg[currentLang];
+        document.body.innerHTML = `
+          <div class="critical-lock">
+            <h1>${msg.title}</h1>
+            <p>${msg.main}</p>
+            <div class="sub-msg">${msg.sub}</div>
+            <button onclick="location.reload()" style="margin-top:40px; padding:15px 30px; border-radius:10px; border:none; background:white; color:#dc3545; font-weight:bold;">再読み込み</button>
+          </div>`;
+      }
+
+
+      function executeSearch() {
+        const p1 = document.getElementById('id-p1').value.toUpperCase();
+        const p2 = document.getElementById('id-p2').value.toUpperCase();
+        const p3 = document.getElementById('id-p3').value;
+        if(!p1 || !p2 || !p3) return;
+        currentEmpId = `${p1}-${p2}-${p3.padStart(4, '0')}`;
+        google.script.run.withSuccessHandler(n => {
+          document.getElementById("employee-name").innerText = (n && n !== currentEmpId) ? n + " さん" : "未登録";
+          google.script.run.withSuccessHandler(h => { lastHistoryData = h; displayHistoryCards(h); }).getAttendanceHistory(currentEmpId);
+        }).getEmployeeName(currentEmpId);
+      }
+
+
+      function askAdmin() {
+        const p = prompt("Password:");
+        if(p === "1234") { isAdmin = true; alert("管理者モードON"); updateHistoryView(); }
+      }
+
+
+      function updateHistoryView() { displayHistoryCards(lastHistoryData); }
+
+
+      function displayHistoryCards(d) {
+        const c = document.getElementById('history-container');
+        c.innerHTML = '';
+        const BASE_PAID_DAYS = 5.0;
+        let usedPaidInYear = 0, sw = 0, so = 0, sa = 0;
+        const now = new Date();
+       
+        let fS = (now.getMonth()===11 && now.getDate()>=26) ? new Date(now.getFullYear(),11,26) : new Date(now.getFullYear()-1,11,26);
+        let fE = new Date(fS.getFullYear()+1,11,25);
+       
+        const [pY, pM] = document.getElementById('target-month').value.split('-').map(Number);
+        const dS = new Date(pY, pM-2, 26), dE = new Date(pY, pM-1, 25); dS.setHours(0,0,0,0); dE.setHours(23,59,59,999);
+
+
+        d.forEach(row => {
+          const status = String(row[7]).trim();
+          const rd = new Date(row[0].replace(/-/g, '/')); rd.setHours(0,0,0,0);
+         
+          if (status === "有休" && rd >= fS && rd <= fE) usedPaidInYear++;
+         
+          if (rd >= dS && rd <= dE) {
+            sw += tToM(row[8]); so += tToM(row[9]); sa += tToM(row[10]);
+            let i = "❓", cl = "card-out", tr = "";
+           
+            if (status.includes("出勤") || status === "遅刻") { i = "🌅"; cl = "card-in"; tr = `⌚ ${row[3]} ～`; }
+            else if (status.includes("退勤")) {
+              i = "🏠"; cl = "card-out";
+              tr = status.includes("再退勤") ? `⌚ ${row[3]}～${row[4]} / ${row[5]}～${row[6]}` : `⌚ ${row[3]} ～ ${row[4]}`;
+            }
+            else if (status === "有休") { i = "🏖️"; cl = "card-in"; tr = "⌚ 終日"; }
+            else if (status === "打刻忘れ") { i = "⚠️"; cl = "card-out"; tr = `⌚ ${row[3]} ～`; }
+           
+            let modTag = (String(row[11]).includes("管理者修正")) ? `<span class="mod-tag">修正済</span>` : "";
+            let editBtn = isAdmin ? `<button onclick="openEdit('${row[0]}','${row[1]}','${status}','${row[3]}','${row[4]}','${row[5]}','${row[6]}','${row[8]}','${row[9]}','${row[10]}','${row[11]}')" style="position:absolute; bottom:5px; right:5px; font-size:10px; background:#ddd; border:1px solid #999; border-radius:3px;">編集</button>` : '';
+           
+            c.innerHTML += `<div class="history-card ${cl}"><div style="font-size:1.4em; text-align:center;">${i}</div><div><small>${row[0]}</small><br><b>${status}</b>${modTag}<br><small style="color:#666;">${tr}</small></div><div style="text-align:right;"><small>${ui[currentLang].over}</small><br><b>${row[9]||'0:00'}</b><br><small>合計</small><br><b>${row[10]||'--'}</b>${editBtn}</div></div>`;
+          }
+        });
+        document.getElementById('total-work').innerText = mToT(sw);
+        document.getElementById('total-over').innerText = mToT(so);
+        document.getElementById('total-all').innerText = mToT(sa);
+        document.getElementById('paid-remain-count').innerText = (BASE_PAID_DAYS - usedPaidInYear).toFixed(1);
+      }
+
+
+      function openEdit(date, id, st, s, e, rs, re, w, o, a, m) {
+        document.getElementById('edit-date').value = date; document.getElementById('edit-id').value = id;
+        document.getElementById('edit-status').value = st;
+        document.getElementById('edit-s').value = fmtTime(s); document.getElementById('edit-e').value = fmtTime(e);
+        document.getElementById('edit-rs').value = fmtTime(rs); document.getElementById('edit-re').value = fmtTime(re);
+        document.getElementById('edit-work').value = fmtTime(w); document.getElementById('edit-over').value = fmtTime(o);
+        document.getElementById('edit-all').value = fmtTime(a); document.getElementById('edit-m').value = m || "";
+        document.getElementById('modal').style.display = 'flex';
+      }
+
+
+      function fmtTime(t) { if(!t || !t.includes(':')) return ""; let p = t.split(':'); return p[0].padStart(2,'0')+":"+p[1].padStart(2,'0'); }
+
+
+      function saveAdminEdit() {
+  const workInput = document.getElementById('edit-work'),
+        overInput = document.getElementById('edit-over'),
+        allInput = document.getElementById('edit-all'),
+        saveBtn = document.getElementById('admin-save-btn'),
+        adminInput = document.getElementById('edit-admin-name'); // ★追加
+
+  snapTo30(workInput); snapTo30(overInput); snapTo30(allInput);
+
+  if (workInput.value > "08:00") { 
+    alert("勤務時間は最大8:00までです。"); 
+    workInput.value = "08:00"; 
+    return; 
+  }
+
+  // ★管理者名の必須チェック
+  if (!adminInput.value || adminInput.value.trim() === "") {
+    alert("【必須】管理者名を入力してください。");
+    adminInput.focus();
+    return;
+  }
+
+  const d = { 
+    date: document.getElementById('edit-date').value, 
+    id: document.getElementById('edit-id').value, 
+    st: document.getElementById('edit-status').value, 
+    s: document.getElementById('edit-s').value, 
+    e: document.getElementById('edit-e').value, 
+    rs: document.getElementById('edit-rs').value, 
+    re: document.getElementById('edit-re').value, 
+    w: workInput.value, 
+    o: overInput.value, 
+    a: allInput.value, 
+    m: document.getElementById('edit-m').value,
+    admin: adminInput.value // ★追加
+  };
+
+  saveBtn.disabled = true; 
+  saveBtn.innerText = "更新中...";
+
+  // GASの adminUpdateRecord を呼び出し（最後に d.admin を追加）
+  google.script.run.withSuccessHandler((success) => {
+    if(success) {
+      document.getElementById('modal').style.display = 'none';
+      saveBtn.disabled = false;
+      saveBtn.innerText = "保存";
+      // 管理者名入力をリセット
+      adminInput.value = ""; 
+
+      setTimeout(() => {
+        executeSearch(); // 履歴を再検索して表示を更新
+        google.script.run.withSuccessHandler(res => {
+          if (res) {
+            const r = document.getElementById("result");
+            r.innerHTML = `<div style="padding:5px;">${res[7]==="有休"?res[0]:(res[6]||res[4]||res[3])} ${res[7]} ✅</div><span class="notice">${ui[currentLang].notice}</span>`;
+          }
+        }).getLatestRecord(d.id);
+      }, 500);
+    }
+  }).adminUpdateRecord(d.date, d.id, d.st, d.s, d.e, d.rs, d.re, d.w, d.o, d.a, d.m, d.admin); // ★最後に d.admin を追加
+}
+
+
+      function tToM(s) { if (!s || !s.includes(':')) return 0; const [h, m] = s.split(':').map(Number); return (h * 60) + m; }
+      function mToT(m) { return `${Math.floor(m/60).toString().padStart(2,'0')}:${(m%60).toString().padStart(2,'0')}`; }
+      // ...（既存の他の関数、mToT や openManual などがここにある）...
+
+
+      function openManual() {
+        // 既存のコード
+      }
+// --- 取説ボタンの機能（消えていた場合はこれで復活します） ---
+      function openManual() {
+        // 今選ばれている言語（jp, id, pt, es）を取得
+        const lang = currentLang;
+       
+        // さっき作った manualContent から、その言語の説明書を取ってくる
+        const content = manualContent[lang] || manualContent['jp'];
+       
+        // 画面の「窓」にタイトルと中身を流し込む
+        document.getElementById('manual-title').innerText = content.title;
+        document.getElementById('manual-content').innerHTML = content.body;
+       
+        // 最後に、隠れている「窓（モーダル）」を表示する！
+        document.getElementById('manual-modal').style.display = 'flex';
+      }
+
+
+      // --- ここから下のアニメーション設定はそのまま残す ---
+      (function() {
+        const style = document.createElement('style');
+        style.innerHTML = `
+          @keyframes wave { 0% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(1.3) rotate(-10deg); opacity: 0.7; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+          @keyframes pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        `;
+        document.head.appendChild(style);
+      })();
+      // 音声を出す関数（iPhone/iOS対応版にアップグレード）
+      function speak(text) {
+        if ('speechSynthesis' in window) {
+          // iPhone対策：進行中の音声を一度キャンセルして詰まりを解消
+          window.speechSynthesis.cancel();
+
+
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ja-JP';
+          u.rate = 1.2;
+          u.volume = 1.0; // 音量をしっかり出す
+          window.speechSynthesis.speak(u);
+        }
+      }
+ // 紙吹雪を飛ばす
+  function triggerConfetti() {
+    if (!document.getElementById('confetti-style')) {
+      const style = document.createElement('style');
+      style.id = 'confetti-style';
+      style.innerHTML = `
+        #confetti-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 10000; }
+        .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; animation: confetti-fall 4s ease-out forwards; }
+        @keyframes confetti-fall {
+          0% { opacity: 0; transform: translateY(-10vh) rotate(0deg) scale(0.5); }
+          10% { opacity: 1; }
+          100% { opacity: 0; transform: translateY(110vh) rotate(720deg) scale(1.2); }
+        }
+        @keyframes pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes wave { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.3) rotate(-10deg); } }
+      `;
+      document.head.appendChild(style);
+    }
+    const container = document.createElement('div');
+    container.id = 'confetti-container';
+    document.body.appendChild(container);
+    const colors = ['#fce18a', '#ff726d', '#b48df0', '#83d7ff', '#7be9ee'];
+    for (let i = 0; i < 500; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.animationDelay = Math.random() * 2 + 's';
+      c.style.animationDuration = (5 + Math.random() * 2) + 's';
+      container.appendChild(c);
+    }
+    setTimeout(() => container.remove(), 7000);
+  }
+
+
+  // 取説を開く
+  function openManual() {
+    const content = manualContent[currentLang] || manualContent['jp'];
+    document.getElementById('manual-title').innerText = content.title;
+    document.getElementById('manual-content').innerHTML = content.body;
+    document.getElementById('manual-modal').style.display = 'flex';
+  }
+
+
+  // ---------------------------------------------------------
+  // 3. 打刻実行・判定メイン処理
+  // ---------------------------------------------------------
+  function onScanSuccess(t) {
+    const overlay = document.getElementById('loading-overlay');
+    document.getElementById('loading-text').innerText = ui[currentLang].processing;
+    overlay.style.display = 'flex';
+
+
+    // カメラ停止
+    html5QrCode.stop().then(() => {
+      cameraStarted = false;
+      document.getElementById('start-btn').style.display = 'block';
+      updateUI();
+    });
+
+
+    const id = t.trim(), r = document.getElementById("result");
+    currentEmpId = id;
+   
+    // 社員名取得
+    google.script.run.withSuccessHandler(n => {
+      if (!n) {
+        overlay.style.display = 'none';
+        r.innerHTML = `<div class="status-header status-bg-err">ERROR</div><div class="status-body">⚠️ ID未登録</div>`;
+        return;
+      }
+      document.getElementById("employee-name").innerText = n + " さん";
+     
+      // 打刻処理
+      google.script.run.withSuccessHandler(res => {
+        overlay.style.display = 'none';
+
+
+        if (res.status === "CRITICAL_LOCK") {
+          triggerCriticalLock();
+        } else if (res.status === "エラー") {
+          const errMap = {
+            "ALREADY_EXISTS": { jp: "既に有休申請済みです", id: "Sudah diajukan", pt: "Já foi solicitado", es: "Ya solicitado" },
+            "DEFAULT": { jp: res.message || "エラーが発生しました", id: "Terjadi kesalahan", pt: "Ocorreu um erro", es: "Ocurrió un error" }
+          };
+          const errKey = res.message === "ALREADY_EXISTS" ? "ALREADY_EXISTS" : "DEFAULT";
+          const errorText = errMap[errKey][currentLang] || errMap[errKey]['jp'];
+          r.innerHTML = `<div class="status-header status-bg-err">ERROR</div><div class="status-body status-body-err">⚠️ ${errorText}</div>`;
+          speak(errorText);
+        } else {
+          // 成功時メッセージ設定
+          const messages = {
+            jp: { morning: "おはようございます", after: "お疲れ様でした", paid: "有休を申請しました", holiday: "休日出勤、お疲れ様です", bday: "Happy Birthday!" },
+            id: { morning: "Selamat pagi", after: "Terima kasih", paid: "Cuti diajukan", holiday: "Lembur hari libur", bday: "Selamat ulang tahun" },
+            pt: { morning: "Bom dia", after: "Bom trabalho", paid: "Licença solicitada", holiday: "Trabalho feriado", bday: "Feliz aniversário" },
+            es: { morning: "Buenos días", after: "Buen trabajo", paid: "Vacaciones solicitadas", holiday: "Trabajo feriado", bday: "¡Feliz cumpleaños!" }
+          };
+          const msg = messages[currentLang] || messages['jp'];
+
+
+          // 誕生日判定（ID下4桁）
+          const now = new Date();
+          const todayMD = ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
+          const birthMD = String(id).slice(-4);
+          let birthdayNote = "";
+          let bdayVoice = "";
+
+
+          if (todayMD === birthMD) {
+            const bdayT = { jp: "🎂 Happy Birthday🎉🎉🎉！", id: "🎂 Selamat ulang tahun🎉🎉🎉!", pt: "🎂 Feliz aniversário🎉🎉🎉!", es: "🎂 ¡Feliz cumpleaños🎉🎉🎉!" };
+            birthdayNote = `<div style="color: #ff4081; font-weight: bold; margin-top: 5px; animation: pop 0.5s ease;">${bdayT[currentLang] || bdayT['jp']}</div>`;
+            triggerConfetti();
+            bdayVoice = "。" + msg.bday;
+          }
+
+
+          // UI表示設定
+          let bg = "status-bg-err", icon = "❓", greeting = "完了";
+          if (res.status.includes("出勤") || res.status === "遅刻") { bg = "status-bg-in"; icon = "🌅"; greeting = msg.morning; }
+          else if (res.status.includes("退勤")) { bg = "status-bg-out"; icon = "🏠"; greeting = msg.after; }
+          else if (res.status === "有休") { bg = "status-bg-paid"; icon = "🏖️"; greeting = msg.paid; }
+          else if (res.status === "休日出勤") { bg = "status-bg-in"; icon = "🏢"; greeting = msg.holiday; }
+
+
+          speak(greeting + bdayVoice);
+
+
+          let timeVal = res.status === "有休" ? res.date : res.time;
+          let forgetAlert = res.needsAlert ? `<div class="alert-forget">${ui[currentLang].forget}</div>` : "";
+
+
+          r.innerHTML = `
+            <div class="status-header ${bg}">${ui[currentLang].success || 'OK'}</div>
+            <div class="status-body" style="display: flex; align-items: center; justify-content: space-around; padding: 20px;">
+              <div style="font-size: 4.5em; flex: 1; text-align: center; animation: pop 0.5s forwards;">${icon}</div>
+              <div style="flex: 2; background: white; padding: 15px; border-radius: 15px; border: 2px solid #eee; display: flex; flex-direction: column; align-items: flex-end;">
+                ${forgetAlert}
+                <span style="font-size: 2.5em; font-weight: 800; color: #333;">${timeVal}</span>
+                <span style="font-size: 1.1em; font-weight: bold; color: #555;">${res.status} ✅</span>
+                ${birthdayNote}
+              </div>
+            </div>
+          `;
+
+
+          setTimeout(() => {
+            google.script.run.withSuccessHandler(h => { lastHistoryData = h; displayHistoryCards(h); }).getAttendanceHistory(id);
+          }, 500);
+        }
+      }).recordAttendance({
+        id: id, comment: document.getElementById("comment").value, mode: currentMode, date: document.getElementById('paid-date').value, locationName: detectedLocation
+      });
+    }).getEmployeeName(id);
+  }  
+  
+  // --- 引数（パラメータ）拡張バージョン ---
+      window.addEventListener('load', function() {
+        const originRunner = google.script.run;
+        google.script.run = new Proxy(originRunner, {
+          get: function(target, prop) {
+            if (prop === 'withSuccessHandler') {
+              return function(callback) {
+                return target.withSuccessHandler(function(res) {
+                  callback(res);
+                  
+                  // GAS側で作った完成済みURL（nextAppUrl）があるかチェック
+                  if (res && res.nextAppUrl && res.overtime && res.overtime !== "0:00" && res.overtime !== "") {
+                    setTimeout(() => {
+                      // メッセージを表示して、OKならURLをそのまま開く
+                      if (confirm(res.name + " さん、お疲れ様でした。\n残業が " + res.overtime + " あります。申請画面を開きますか？")) {
+                          // iPhoneのポップアップブロックを回避し、画面全体を切り替える
+                          window.top.location.href = res.nextAppUrl;
+                      }
+                    }, 1200);
+                  }
+                });
+              };
+            }
+            return target[prop];
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
+
