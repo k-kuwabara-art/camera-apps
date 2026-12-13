@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbx3_3h-3cCKrP2Z7ptqiUaFTMgVL_wE9NgP0V6b7f6LthGlCcPx0PGCo82M9QB0F5b1/exec';</script>
+<script src="../gas-bridge.js"></script>
+
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+<title>作業履歴記録</title>
+
+<style>
+
+:root{--bg:#0e0f13;--card:#1a1c23;--line:#2a2d38;--tx:#f2f4f8;--sub:#9aa1b2;--pri:#3b82f6;--ok:#22c55e;--ng:#ef4444;--warn:#f59e0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f3f5f9;--card:#fff;--line:#dde1ea;--tx:#151821;--sub:#5d6475}}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+
+body{margin:0 auto;max-width:560px;background:var(--bg);color:var(--tx);font-family:-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;padding:16px 16px calc(170px + env(safe-area-inset-bottom,0px))}
+
+button{font-family:inherit}
+
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+
+.top h1{font-size:18px;margin:0}.top small{color:var(--sub);font-size:12px}
+
+.who{position:relative;display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--card);border:2px solid var(--ng)}
+
+.who.on{border-color:var(--ok)}
+
+.av{width:52px;height:52px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0}
+
+.who.on .av{background:var(--ok);color:#fff}
+
+.who small{display:block;color:var(--sub);font-size:12px}
+
+.who b{font-size:24px;display:block;word-break:break-all}
+
+.who select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:18px}
+
+.who .chev{margin-left:auto;color:var(--sub);font-size:20px}
+
+.who.lock{opacity:.6;pointer-events:none}
+
+#st{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:16px;font-weight:600;word-break:break-all}
+
+#st.loading{color:var(--warn)}#st.success{background:var(--ok);color:#fff;border-color:transparent}#st.error{background:var(--ng);color:#fff;border-color:transparent}
+
+.hh{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;font-weight:700;margin:20px 2px 10px}
+
+#hl{display:flex;flex-direction:column;gap:10px}
+
+.card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+
+.card.new{animation:pop 1s}
+
+@keyframes pop{from{background:rgba(34,197,94,.35);transform:scale(1.02)}to{background:var(--card);transform:none}}
+
+.card .m{flex:1;min-width:0}
+
+.code{font-size:20px;font-weight:700;letter-spacing:.5px;word-break:break-all}
+
+.meta{margin-top:4px;font-size:13px;color:var(--sub)}
+
+.meta i{font-style:normal;background:var(--line);color:var(--tx);padding:2px 8px;border-radius:99px;margin-left:6px}
+
+.del{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ng);font-size:18px;flex-shrink:0}
+
+.empty{text-align:center;color:var(--sub);padding:30px}
+
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+
+.bar>div{max-width:560px;margin:0 auto}
+
+#go{width:100%;height:68px;border:0;border-radius:18px;background:var(--pri);color:#fff;font-size:22px;font-weight:800}
+
+#go:disabled{background:var(--line);color:var(--sub)}
+
+#go:active{transform:scale(.98)}
+
+.sub{display:flex;gap:10px;margin-top:10px}
+
+.sub>*{flex:1;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+
+.sw{width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;transition:.2s;flex-shrink:0}
+
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+
+#ct:checked+.sw{background:var(--ok)}#ct:checked+.sw:after{left:21px}
+
+#ct{display:none}
+
+.sheet{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);align-items:flex-end}
+
+.sheet.show{display:flex}
+
+.sheet>div{width:100%;max-width:560px;margin:0 auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+
+.sheet h2{margin:0 0 12px;font-size:18px}
+
+#mi{width:100%;height:64px;border-radius:14px;border:2px solid var(--pri);background:var(--bg);color:var(--tx);font-size:26px;text-align:center}
+
+.sheet .r{display:flex;gap:10px;margin-top:12px}
+
+.sheet .r button{height:56px;border-radius:14px;border:0;font-size:18px;font-weight:700}
+
+#ms{flex:2;background:var(--ok);color:#fff}#mx{flex:1;background:var(--line);color:var(--tx)}
+
+#sc{display:none;position:fixed;inset:0;z-index:30;background:#000;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));color:#fff}
+
+#sc.show{display:flex}
+
+#sc .w{align-self:center;padding:8px 18px;border-radius:99px;background:var(--ok);font-weight:700;font-size:18px}
+
+#sbox{position:relative;flex:1;margin:10px 0;border-radius:20px;border:4px solid var(--pri);display:flex;align-items:center;justify-content:center;color:#666}
+
+#sbox.hit{border-color:var(--ok)}
+
+#sbox:after{content:"";position:absolute;top:50%;left:6%;width:88%;height:3px;background:#ff375f;box-shadow:0 0 14px #ff375f}
+
+#sl{text-align:center;font-size:22px;font-weight:800;color:var(--ok);min-height:30px}
+
+#si{text-align:center;color:var(--warn);font-size:14px;margin:4px 0 8px}
+
+#sim,#end{height:56px;border:0;border-radius:14px;font-size:18px;font-weight:700;color:#fff;margin-top:8px}
+
+#sim{background:#333}#end{background:var(--ng);height:64px}
+
+#undo{display:none;position:fixed;left:16px;right:16px;bottom:calc(158px + env(safe-area-inset-bottom,0px));z-index:15;max-width:528px;margin:0 auto;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:16px;background:#2b2f3a;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+
+#undo.show{display:flex;animation:up .2s}
+
+@keyframes up{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+
+#undo-t{flex:1;font-size:15px;font-weight:600;word-break:break-all}
+
+#undo-b{height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--pri);color:#fff;font-size:16px;font-weight:800;flex-shrink:0}
+
+#undo-b:disabled{opacity:.5}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="top"><h1>📦 作業記録スキャナー</h1><small id="mode"></small></div>
+
+
+
+<div class="who" id="who">
+
+  <div class="av" id="av">?</div>
+
+  <div><small>担当者</small><b id="wn">未選択（タップして選ぶ）</b></div>
+
+  <span class="chev">▾</span>
+
+  <select id="ws"><option value="">読込中...</option></select>
+
+</div>
+
+
+
+<div id="st">読み込み中...</div>
+
+
+
+<div class="hh"><span>🕒 最近の履歴</span><span id="cnt"></span></div>
+
+<div id="hl"></div>
+
+
+
+<div class="bar"><div>
+
+  <button id="go" disabled>📷 スキャン開始</button>
+
+  <div class="sub">
+
+    <label><input type="checkbox" id="ct"><span class="sw"></span>連続モード</label>
+
+    <button id="mb">⌨️ 手入力</button>
+
+  </div>
+
+</div></div>
+
+
+
+<div id="undo"><span id="undo-t"></span><button id="undo-b">↩ 元に戻す</button></div>
+
+
+
+<div class="sheet" id="sheet"><div>
+
+  <h2>バーコード番号を手入力</h2>
+
+  <input id="mi" placeholder="番号を入力" autocomplete="off" inputmode="text">
+
+  <div class="r"><button id="mx">閉じる</button><button id="ms">記録する</button></div>
+
+</div></div>
+
+
+
+<div id="sc">
+
+  <div class="w" id="swho"></div>
+
+  <div id="sbox"><span>（カメラ映像）</span></div>
+
+  <div id="sl"></div><div id="si"></div>
+
+  <button id="sim">🎲 読み取りをシミュレート</button>
+
+  <button id="end">✕ 終了して戻る</button>
+
+</div>
+
+
+
+<script>
+
+const REAL = typeof google !== 'undefined' && google.script && google.script.run;
+
+const $ = i => document.getElementById(i);
+
+const ws=$('ws'), go=$('go'), st=$('st'), hl=$('hl'), ct=$('ct'), mi=$('mi'), sheet=$('sheet');
+
+const ORIGIN = location.origin, LIMIT = 20;
+
+let hist=[], busy=false, lastSent={code:'',at:0}, scanWin=null, ctx=null, cnt=0, simOpen=false;
+
+
+
+ 
+
+const DB=[["4901234567894","田中",5],["A1002300","佐藤",12],["B7742100","鈴木",30]].map(r=>({id:Date.now()-r[2]*60000,code:r[0],worker:r[1]}));
+
+const fmt=r=>{const d=new Date(r.id),p=n=>String(n).padStart(2,'0');return{id:r.id,code:r.code,worker:r.worker,date:(d.getMonth()+1)+'/'+d.getDate(),time:p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}};
+
+const MOCK={
+
+  getInitData:()=>({workers:['田中','佐藤','鈴木'],history:DB.slice().reverse().map(fmt)}),
+
+  getRecentHistory:()=>DB.slice().reverse().slice(0,LIMIT).map(fmt),
+
+  recordData:(c,w)=>{const r={id:Date.now(),code:c,worker:w};DB.push(r);return{msg:'記録完了: '+c,item:fmt(r)}},
+
+  restoreRecord:(id,c,w)=>{DB.push({id:id,code:c,worker:w});DB.sort((a,b)=>a.id-b.id);return true},
+
+  deleteRecord:(id,c,w)=>{const i=DB.findIndex(r=>r.id===id&&r.code===c&&r.worker===w);if(i<0)return false;DB.splice(i,1);return true}
+
+};
+
+function rpc(name,args,ok,ng){
+
+  if(REAL){google.script.run.withSuccessHandler(ok).withFailureHandler(ng||(()=>{}))[name](...args);return}
+
+  setTimeout(()=>{try{ok(MOCK[name](...args))}catch(e){(ng||(()=>{}))(e)}},300);
+
+}
+
+
+
+ 
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const setSt=(t,c)=>{st.className=c||'';st.textContent=t};
+
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+const clean=s=>{if(!s)return'';let v=String(s).replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));if(v.indexOf('01;')===0)v=v.replace('01;','');return v.replace(/[^0-9a-zA-Z]/g,'')};
+
+function beep(ok){
+
+  try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
+
+    const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=ok?1200:300;
+
+    g.gain.setValueAtTime(.25,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15);
+
+    o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.15)}catch(e){}
+
+  try{navigator.vibrate&&navigator.vibrate(ok?60:[80,60,80])}catch(e){}
+
+}
+
+
+
+ 
+
+function refreshWho(){
+
+  const v=ws.value, w=$('who');
+
+  w.classList.toggle('on',!!v);
+
+  $('wn').textContent=v||'未選択（タップして選ぶ）';
+
+  $('av').textContent=v?v.charAt(0):'?';
+
+  go.disabled=!v;
+
+  setSt(v?'「スキャン開始」を押してください':'担当者を選択してください');
+
+}
+
+ws.onchange=()=>{lsSet('worker',ws.value);refreshWho()};
+
+
+
+ 
+
+function render(nid){
+
+  $('cnt').textContent=hist.length+'件';
+
+  if(!hist.length){hl.innerHTML='<div class="empty">履歴はまだありません</div>';return}
+
+  hl.innerHTML=hist.map(i=>`<div class="card ${i.id===nid?'new':''}"><div class="m"><div class="code">${esc(i.code)}</div><div class="meta">${esc(i.date)} ${esc(i.time)}<i>👤 ${esc(i.worker)}</i></div></div><button class="del" data-id="${i.id}" aria-label="削除">🗑</button></div>`).join('');
+
+}
+
+function refresh(nid){rpc('getRecentHistory',[],d=>{hist=d;render(nid)})}
+
+hl.addEventListener('click',e=>{
+
+  const b=e.target.closest('.del');if(!b)return;
+
+  const it=hist.find(h=>h.id===Number(b.dataset.id));
+
+  if(!it||!confirm('「'+it.code+'」の記録を削除しますか？'))return;
+
+  b.disabled=true;
+
+  rpc('deleteRecord',[it.id,it.code,it.worker],ok=>{
+
+    if(ok){hist=hist.filter(h=>h!==it);render();setSt('削除しました');showUndo(it)}
+
+    else{setSt('削除対象が見つかりませんでした','error');refresh()}
+
+  },err=>{b.disabled=false;setSt('削除エラー: '+(err.message||err),'error')});
+
+});
+
+
+
+ 
+
+let undoTimer=null;
+
+function hideUndo(){$('undo').classList.remove('show');clearTimeout(undoTimer)}
+
+function showUndo(it){
+
+  $('undo-t').textContent='「'+it.code+'」を削除しました';
+
+  const u=$('undo-b');u.disabled=false;
+
+  u.onclick=()=>{u.disabled=true;
+
+    rpc('restoreRecord',[it.id,it.code,it.worker],ok=>{
+
+      hideUndo();
+
+      if(ok){setSt('✅ 元に戻しました: '+it.code,'success');refresh(it.id)}
+
+      else setSt('元に戻せませんでした','error');
+
+    },err=>{u.disabled=false;setSt('復元エラー: '+(err.message||err),'error')});
+
+  };
+
+  $('undo').classList.add('show');clearTimeout(undoTimer);undoTimer=setTimeout(hideUndo,8000);
+
+}
+
+
+
+ 
+
+function send(raw,manual){
+
+  const c=clean(raw);if(!c)return;
+
+  if(busy){setSt('送信中です。少しお待ちください','loading');return}
+
+  const n=Date.now();
+
+  if(!manual&&c===lastSent.code&&n-lastSent.at<3000)return;
+
+  busy=true;lastSent={code:c,at:n};setSt('送信中: '+c,'loading');
+
+  rpc('recordData',[c,ws.value],r=>{
+
+    busy=false;beep(true);setSt('✅ '+r.msg,'success');
+
+    hist.unshift(r.item);hist=hist.slice(0,LIMIT);render(r.item.id);
+
+    if(manual){closeSheet();window.scrollTo({top:0,behavior:'smooth'})}
+
+    refresh(r.item.id);
+
+  },err=>{busy=false;lastSent={code:'',at:0};beep(false);setSt('❌ 記録失敗: '+(err.message||err),'error')});
+
+}
+
+
+
+ 
+
+function closeSheet(){sheet.classList.remove('show');mi.value=''}
+
+$('mb').onclick=()=>{if(!ws.value){setSt('先に担当者を選択してください','error');return}sheet.classList.add('show');setTimeout(()=>mi.focus(),50)};
+
+mi.oninput=()=>{mi.value=clean(mi.value)};
+
+mi.onkeydown=e=>{if(e.key==='Enter')$('ms').click()};
+
+$('ms').onclick=()=>{if(mi.value)send(mi.value,true)};
+
+$('mx').onclick=closeSheet;
+
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+
+
+
+ 
+
+const SCAN_HTML=`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>スキャン中</title><style>
+
+html,body{height:100%}body{margin:0;padding:12px;background:#000;color:#fff;font-family:-apple-system,sans-serif;text-align:center;display:flex;flex-direction:column;overflow:hidden}
+
+#who{align-self:center;padding:8px 18px;border-radius:99px;background:#22c55e;font-weight:700;font-size:18px;max-width:100%;word-break:break-all}
+
+#box{position:relative;flex:1;min-height:0;margin:10px 0;border-radius:20px;overflow:hidden;background:#111;border:4px solid #3b82f6;transition:border-color .15s}
+
+#box.ok{border-color:#22c55e}video{width:100%;height:100%;object-fit:cover}
+
+#band{position:absolute;left:5%;width:90%;top:32.5%;height:35%;border:2px dashed rgba(255,255,255,.55);border-radius:10px;pointer-events:none}
+
+#line{position:absolute;top:50%;left:6%;width:88%;height:3px;background:#ff375f;box-shadow:0 0 14px #ff375f}
+
+#flash{position:absolute;inset:0;background:rgba(34,197,94,.45);opacity:0;pointer-events:none;transition:opacity .25s}#flash.on{opacity:1;transition:none}
+
+#last{font-size:22px;font-weight:800;color:#22c55e;min-height:30px;word-break:break-all}#info{font-size:14px;color:#f59e0b;margin:4px 0 8px;min-height:20px}
+
+#torch{display:none;position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;border:1px solid #666;border-radius:12px;padding:12px 16px;font-size:16px}
+
+#end{height:64px;border:0;border-radius:14px;background:#ef4444;color:#fff;font-size:18px;font-weight:700}
+
+</style></head><body>
+
+<div id="who"></div>
+
+<div id="box"><video id="v" playsinline muted autoplay></video><div id="band"></div><div id="line"></div><div id="flash"></div><button id="torch">🔦 ライト</button></div>
+
+<div id="last"></div><div id="info">カメラを準備中...</div><button id="end">✕ 終了して戻る</button>
+
+<script>
+
+(function(){
+
+var CONT=__CONT__,ORIGIN="__ORIGIN__",WORKER=__WORKER__,CONFIRM=2,WIN=1500,COOL=1200,SAME=3000;
+
+var $=function(i){return document.getElementById(i)},video=$('v'),info=$('info'),box=$('box');
+
+var running=true,stream=null,cand='',candAt=0,hits=0,last='',lastAt=0,coolUntil=0,count=0;
+
+$('who').textContent='👤 担当者:'+WORKER;
+
+function clean(s){if(!s)return'';s=String(s).replace(/[０-９Ａ-Ｚａ-ｚ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0)});if(s.indexOf('01;')===0)s=s.replace('01;','');return s.replace(/[^0-9a-zA-Z]/g,'')}
+
+function stop(){running=false;try{stream&&stream.getTracks().forEach(function(t){t.stop()})}catch(e){}}
+
+function onRead(raw){
+
+  if(!running)return;var now=performance.now();if(now<coolUntil)return;
+
+  var code=clean(raw);if(code.length<3)return;if(code===last&&now-lastAt<SAME)return;
+
+  if(code===cand&&now-candAt<WIN)hits++;else{cand=code;hits=1}candAt=now;if(hits<CONFIRM)return;
+
+  cand='';hits=0;last=code;lastAt=now;coolUntil=now+COOL;
+
+  try{window.opener.postMessage({type:'BARCODE_SCANNED',data:code},ORIGIN)}catch(e){info.textContent='親画面と通信できません';return}
+
+  try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+
+  count++;$('last').textContent='✓ '+code+(CONT?'  ('+count+'件)':'');
+
+  if(CONT)$('end').textContent='✕ 終了して戻る('+count+'件記録)';
+
+  box.className='ok';var f=$('flash');f.className='on';setTimeout(function(){f.className=''},60);setTimeout(function(){box.className=''},400);
+
+  if(!CONT){stop();window.close()}else info.textContent='次のバーコードをどうぞ';
+
+}
+
+ 
+
+async function native(){
+
+  var want=['code_128','ean_13','ean_8','code_39','code_93','itf','codabar','upc_a','upc_e'],sup=await BarcodeDetector.getSupportedFormats();
+
+  var fm=want.filter(function(f){return sup.indexOf(f)>=0});if(!fm.length)throw 0;
+
+  var det=new BarcodeDetector({formats:fm}),b=false;
+
+  (function tick(){if(!running)return;
+
+    if(!b&&video.readyState>=2&&performance.now()>=coolUntil){b=true;det.detect(video).then(function(r){if(r&&r.length)onRead(r[0].rawValue)}).catch(function(){}).then(function(){b=false})}
+
+    requestAnimationFrame(tick)})();
+
+}
+
+ 
+
+function zx(){return new Promise(function(ok,ng){
+
+  var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+
+  s.onload=function(){try{
+
+    var Z=window.ZXing,h=new Map();
+
+    h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[
+
+      Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.CODE_93,
+
+      Z.BarcodeFormat.CODABAR,Z.BarcodeFormat.ITF,Z.BarcodeFormat.EAN_13,
+
+      Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);
+
+    h.set(Z.DecodeHintType.TRY_HARDER,true);
+
+    var rd=new Z.MultiFormatReader();rd.setHints(h);
+
+    var cv=document.createElement('canvas'),c2=cv.getContext('2d',{willReadFrequently:true});
+
+    (function loop(){
+
+      if(!running)return;
+
+      if(video.readyState>=2&&video.videoWidth&&performance.now()>=coolUntil){
+
+        var vw=video.videoWidth,vh=video.videoHeight,sw=Math.round(vw*0.9),sh=Math.round(vh*0.35),
+
+            sx=Math.round((vw-sw)/2),sy=Math.round((vh-sh)/2);
+
+        cv.width=sw;cv.height=sh;
+
+        c2.drawImage(video,sx,sy,sw,sh,0,0,sw,sh);
+
+        try{
+
+          var bmp=new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)));
+
+          onRead(rd.decode(bmp).getText());
+
+        }catch(e){}
+
+      }
+
+      setTimeout(loop,50);
+
+    })();
+
+    ok()}catch(e){ng(e)}};
+
+  s.onerror=ng;document.head.appendChild(s)})}
+
+async function start(){
+
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}})}
+
+  catch(e){info.textContent='カメラの起動に失敗しました。カメラ許可を確認してください。';info.style.color='#ef4444';return}
+
+  video.srcObject=stream;try{await video.play()}catch(e){}
+
+  var tr=stream.getVideoTracks()[0],caps=(tr.getCapabilities&&tr.getCapabilities())||{};
+
+  try{if(caps.focusMode&&caps.focusMode.indexOf('continuous')>=0)await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+
+  if(caps.torch){var tb=$('torch'),on=false;tb.style.display='block';tb.onclick=function(){on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(function(){});tb.style.background=on?'#f59e0b':'rgba(0,0,0,.6)'}}
+
+  info.textContent='点線の枠にバーコードを横向きで合わせ、10〜15cm離してください';
+
+  try{if('BarcodeDetector' in window){await native();return}}catch(e){}
+
+  try{await zx()}catch(e){info.textContent='スキャナの読み込みに失敗しました(通信を確認)';info.style.color='#ef4444'}
+
+}
+
+$('end').onclick=function(){stop();try{window.opener&&window.opener.focus()}catch(e){}window.close()};
+
+window.addEventListener('beforeunload',stop);start();
+
+})();
+
+<\/script></body></html>`;
+
+
+
+function setLock(on){$('who').classList.toggle('lock',on);ws.disabled=on}
+
+
+
+function startScan(){
+
+  if(!audioOk()){}
+
+  if(!REAL){ 
+
+    cnt=0;setLock(true);go.disabled=true;
+
+    $('swho').textContent='👤 担当者:'+ws.value;$('sl').textContent='';$('si').textContent='読み取りをシミュレートしてください';
+
+    $('end').textContent='✕ 終了して戻る';$('sc').classList.add('show');return;
+
+  }
+
+  if(scanWin&&!scanWin.closed){scanWin.focus();return}
+
+  setSt('スキャン用ウィンドウを開いています...','loading');go.disabled=true;
+
+  scanWin=window.open('','_blank','width=600,height=700');
+
+  if(!scanWin){setSt('ポップアップがブロックされました。許可してください。','error');go.disabled=false;return}
+
+  const wl=JSON.stringify(ws.value).replace(/</g,'\\u003c');
+
+  const html=SCAN_HTML.replace('__CONT__',ct.checked?'true':'false').replace('__ORIGIN__',()=>ORIGIN).replace('__WORKER__',()=>wl);
+
+  scanWin.document.open();scanWin.document.write(html);scanWin.document.close();
+
+  setLock(true);
+
+  const t=setInterval(()=>{
+
+    if(!scanWin||scanWin.closed){clearInterval(t);scanWin=null;setLock(false);go.disabled=!ws.value;
+
+      if(st.className==='loading'&&!busy)setSt('「スキャン開始」を押してください')}
+
+  },500);
+
+}
+
+function audioOk(){if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return true}
+
+go.onclick=startScan;
+
+
+
+function closeSim(){$('sc').classList.remove('show');setLock(false);go.disabled=!ws.value;setSt('「スキャン開始」を押してください')}
+
+$('end').onclick=closeSim;
+
+$('sim').onclick=()=>{
+
+  const code=['4901234','A1','B7','C9'][Math.random()*4|0]+String(Math.random()*1e5|0).padStart(5,'0');
+
+  cnt++;send(code,false);
+
+  $('sl').textContent='✓ '+code+(ct.checked?'  ('+cnt+'件)':'');
+
+  if(ct.checked)$('end').textContent='✕ 終了して戻る('+cnt+'件記録)';
+
+  const b=$('sbox');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),400);
+
+  if(!ct.checked)setTimeout(closeSim,600);
+
+};
+
+
+
+window.addEventListener('message',e=>{
+
+  if(e.origin!==ORIGIN)return;if(scanWin&&e.source!==scanWin)return;
+
+  if(e.data&&e.data.type==='BARCODE_SCANNED')send(e.data.data,false);
+
+});
+
+
+
+ 
+
+$('mode').textContent=REAL?'':'プレビュー（擬似データ）';
+
+ct.checked=lsGet('cont')==='1';ct.onchange=()=>lsSet('cont',ct.checked?'1':'0');
+
+rpc('getInitData',[],d=>{
+
+  ws.innerHTML='<option value="">未選択</option>'+d.workers.map(w=>`<option>${esc(w)}</option>`).join('');
+
+  const s=lsGet('worker');if(s&&d.workers.indexOf(s)>=0)ws.value=s;
+
+  hist=d.history;render();refreshWho();
+
+},e=>setSt('読込エラー: '+(e.message||e),'error'));
+
+</script>
+
+</body>
+
+</html>
