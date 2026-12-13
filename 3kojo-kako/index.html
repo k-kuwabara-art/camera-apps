@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbw3fCotJviAVprTodtWc-LDb0kYfr1s0syTyB-HFWOEc1PbCPfKcHYP9m72G1eqerh2Uw/exec';</script>
+<script src="../gas-bridge.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+      body {
+        margin: 10px; padding: 0;
+        font-family: sans-serif; max-width: 600px;
+        margin-left: auto; margin-right: auto;
+        background-color: #f4f7f9;
+      }
+      h3 { text-align: center; color: #333; }
+      .input-group { margin-bottom: 20px; }
+      label { font-size: 1.1em; font-weight: bold; display: block; margin-bottom: 8px; }
+      
+       
+      #workerName, #quantity {
+        width: 100%; padding: 25px; box-sizing: border-box;
+        font-size: 28px; border: 4px solid #007bff; border-radius: 12px;
+        background-color: white;
+      }
+      
+       
+      #startBtn {
+        display: block; width: 100%; padding: 25px;
+        font-size: 26px; font-weight: bold; border: none; border-radius: 12px;
+        cursor: pointer; margin-top: 15px;
+        background-color: #007bff; color: white;
+      }
+      #startBtn:active { background-color: #0056b3; }
+
+      #reader { width: 100%; margin: 20px auto; display: none; border-radius: 12px; overflow: hidden; }
+
+       
+      #result {
+        margin-top: 15px; padding: 15px; border-radius: 8px;
+        text-align: center; font-weight: bold; min-height: 30px;
+      }
+      .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+      .failure { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+       
+      #historySection { margin-top: 30px; border-top: 2px solid #ddd; padding-top: 10px; }
+      .history-card {
+        background: #fff; border: 1px solid #ddd; border-left: 8px solid #007bff;
+        border-radius: 8px; padding: 15px; margin-bottom: 12px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      }
+      .card-header {
+        display: flex; justify-content: space-between;
+        font-size: 14px; color: #666; margin-bottom: 10px;
+        border-bottom: 1px dashed #eee; padding-bottom: 5px;
+      }
+      .card-row { display: flex; margin-bottom: 6px; font-size: 18px; align-items: center; }
+      .label-text { font-weight: bold; width: 70px; color: #555; font-size: 14px; }
+      .qty-badge {
+        background: #28a745; color: white; padding: 3px 15px;
+        border-radius: 8px; font-weight: bold; font-size: 1.2em;
+      }
+    </style>
+  <title>3工場加工履歴 記録アプリ</title>
+</head>
+  <body>
+    <h3>3工場加工履歴</h3>
+
+    <div class="input-group">
+      <label>作業者名:</label>
+      <select id="workerName">
+        <option value="">-- 読み込み中 --</option>
+      </select>
+    </div>
+
+    <div class="input-group">
+      <label>数量:</label>
+      <input type="number" id="quantity" placeholder="数量を入力">
+    </div>
+
+    <button id="startBtn">📷 スキャン開始</button>
+
+    <div id="reader"></div>
+    <div id="result"></div>
+
+    <div id="historySection">
+      <h4>最近の履歴 (最新10件)</h4>
+      <div id="historyList"></div>
+    </div>
+
+    <script>
+      const resultDiv = document.getElementById('result');
+      const workerNameSelect = document.getElementById('workerName');
+      const quantityInput = document.getElementById('quantity');
+      const historyList = document.getElementById('historyList');
+      const startBtn = document.getElementById('startBtn');
+      
+      let html5Qrcode; 
+      let isScanningAllowed = true; 
+
+      function updateHistory() {
+        google.script.run.withSuccessHandler(history => {
+          if (!history || history.length === 0) {
+            historyList.innerHTML = '<p style="text-align:center;">履歴はありません</p>';
+            return;
+          }
+          let html = '';
+          history.forEach(item => {
+            html += `
+              <div class="history-card">
+                <div class="card-header">
+                  <span>📅 ${item.date}</span>
+                  <span style="font-weight:bold; color:#333;">👤 ${item.worker}</span>
+                </div>
+                <div class="card-body">
+                  <div class="card-row">
+                    <span class="label-text">📷QR品名:</span>
+                    <span style="word-break:break-all; font-weight:500;">${item.code}</span>
+                  </div>
+                  <div class="card-row">
+                    <span class="label-text">🖊数量:</span>
+                    <span class="qty-badge">${item.qty}</span>
+                  </div>
+                </div>
+              </div>`;
+          });
+          historyList.innerHTML = html;
+        }).getRecentHistory();
+      }
+
+      async function onSuccess() {
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+        resultDiv.className = 'success';
+        resultDiv.textContent = '✅ 記録完了しました！';
+        
+        quantityInput.value = ''; 
+        updateHistory();
+        isScanningAllowed = true;
+        
+        // 🌟 記録完了後に「スキャン開始」ボタンを再表示
+        startBtn.style.display = 'block';
+      }
+
+      function onFailure(error) {
+        resultDiv.className = 'failure';
+        resultDiv.textContent = '❌ 失敗: ' + error.message;
+        isScanningAllowed = true;
+        
+        startBtn.style.display = 'block';
+      }
+
+      async function stopCamera() {
+        if (html5Qrcode && html5Qrcode.isScanning) {
+          await html5Qrcode.stop();
+        }
+        document.getElementById('reader').style.display = 'none';
+      }
+
+      async function onScanSuccess(decodedText) {
+        if (!isScanningAllowed) return;
+        isScanningAllowed = false;
+        
+        const worker = workerNameSelect.value;
+        const qty = quantityInput.value;
+        const code = decodedText.split(',')[0].trim();
+
+        await stopCamera(); 
+
+        resultDiv.className = '';
+        resultDiv.textContent = 'データを送信中...';
+
+        google.script.run
+          .withSuccessHandler(onSuccess)
+          .withFailureHandler(onFailure)
+          .recordQRCode(worker, code, qty);
+      }
+
+      function startCamera() {
+        const worker = workerNameSelect.value;
+        const qty = quantityInput.value;
+
+        if (!worker) {
+          resultDiv.className = 'failure';
+          resultDiv.textContent = '❌ 作業者を選択してください';
+          return;
+        }
+        if (!qty || qty <= 0) {
+          resultDiv.className = 'failure';
+          resultDiv.textContent = '❌ 数量を入力してください';
+          return;
+        }
+
+        
+        startBtn.style.display = 'none';
+        document.getElementById('reader').style.display = 'block';
+        resultDiv.className = '';
+        resultDiv.textContent = 'スキャン中...';
+
+        html5Qrcode = new Html5Qrcode("reader");
+        html5Qrcode.start(
+          { facingMode: "environment" }, 
+          { fps: 10, qrbox: 250 },
+          onScanSuccess,
+          () => {}
+        ).catch(err => {
+          resultDiv.className = 'failure';
+          resultDiv.textContent = 'カメラ起動失敗';
+          startBtn.style.display = 'block';
+        });
+      }
+
+      window.onload = () => {
+        google.script.run.withSuccessHandler(list => {
+          workerNameSelect.innerHTML = '<option value="">-- 作業者を選択 --</option>' + 
+            list.map(n => `<option value="${n}">${n}</option>`).join('');
+        }).getWorkerList();
+        updateHistory();
+      };
+
+      startBtn.addEventListener('click', startCamera);
+    </script>
+  </body>
+</html>
