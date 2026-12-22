@@ -123,7 +123,7 @@
     <div id="honshaPanel">
       <h4>🏢 本社入庫</h4>
       <div class="input-group">
-        <label for="honshaCode">品番（過去3日間の加工分）</label>
+        <label for="honshaCode">品番（在庫表から選択・★は過去3日に加工）</label>
         <select id="honshaCode">
           <option value="">-- 読み込み中 --</option>
         </select>
@@ -315,19 +315,29 @@
 
         const seq = ++honshaLoadSeq;
         google.script.run
-          .withSuccessHandler(list => {
+          .withSuccessHandler(data => {
             if (seq !== honshaLoadSeq) return;
-            if (!list || list.length === 0) {
-              honshaCodeSelect.innerHTML = '<option value="">（過去3日間の品番がありません）</option>';
+            const groups = (data && data.groups) || [];
+            const recent = (data && data.recent) || [];
+            if (groups.length === 0) {
+              honshaCodeSelect.innerHTML = '<option value="">（在庫表の品番がありません）</option>';
               honshaSaveBtn.disabled = true;
               return;
             }
-            honshaCodeSelect.innerHTML =
-              '<option value="">-- 品番を選択 --</option>' +
-              list.map(code => {
-                const escaped = escapeHtml(code);
-                return `<option value="${escaped}">${escaped}</option>`;
-              }).join('');
+            const recentSet = new Set(recent);
+            const opt = (code, mark) => {
+              const escaped = escapeHtml(code);
+              return `<option value="${escaped}">${mark}${escaped}</option>`;
+            };
+            let html = '<option value="">-- 品番を選択 --</option>';
+            if (recent.length > 0) {
+              html += '<optgroup label="★ 過去3日に加工">' + recent.map(c => opt(c, '★ ')).join('') + '</optgroup>';
+            }
+            groups.forEach(g => {
+              html += `<optgroup label="${escapeHtml(g.label)}">` +
+                g.codes.map(c => opt(c, recentSet.has(c) ? '★ ' : '')).join('') + '</optgroup>';
+            });
+            honshaCodeSelect.innerHTML = html;
             honshaSaveBtn.disabled = false;
           })
           .withFailureHandler(error => {
@@ -337,7 +347,7 @@
             resultDiv.className = 'failure';
             resultDiv.textContent = '❌ 失敗: ' + (error && error.message ? error.message : error);
           })
-          .getRecentPartNumbers();
+          .getHonshaPartOptions();
       }
 
       function closeHonshaPanel() {
