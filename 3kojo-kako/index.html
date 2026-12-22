@@ -33,6 +33,44 @@
       }
       #startBtn:active { background-color: #0056b3; }
 
+      #honshaOpenBtn {
+        display: block; width: 100%; padding: 25px;
+        font-size: 26px; font-weight: bold; border: none; border-radius: 12px;
+        cursor: pointer; margin-top: 15px;
+        background-color: #e67e22; color: white;
+      }
+      #honshaOpenBtn:active { background-color: #cf6d17; }
+
+      #honshaPanel {
+        display: none;
+        background: #fff;
+        border: 3px solid #e67e22;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 15px;
+      }
+      #honshaPanel h4 {
+        margin: 0 0 16px 0;
+        text-align: center;
+        font-size: 1.3em;
+        color: #c05600;
+      }
+      #honshaCode, #honshaQty {
+        width: 100%; padding: 20px; box-sizing: border-box;
+        font-size: 22px; border: 3px solid #e67e22; border-radius: 12px;
+        background-color: white;
+      }
+      #honshaSaveBtn, #honshaCloseBtn {
+        display: block; width: 100%; padding: 20px;
+        font-size: 24px; font-weight: bold; border: none; border-radius: 12px;
+        cursor: pointer; margin-top: 12px;
+      }
+      #honshaSaveBtn { background-color: #e67e22; color: white; }
+      #honshaSaveBtn:active { background-color: #cf6d17; }
+      #honshaSaveBtn:disabled { background-color: #ccc; cursor: not-allowed; }
+      #honshaCloseBtn { background-color: #6c757d; color: white; }
+      #honshaCloseBtn:active { background-color: #545b62; }
+
       #reader { width: 100%; margin: 20px auto; display: none; border-radius: 12px; overflow: hidden; }
 
        
@@ -74,12 +112,29 @@
       </select>
     </div>
 
-    <div class="input-group">
+    <div class="input-group" id="quantityGroup">
       <label>数量:</label>
       <input type="number" id="quantity" placeholder="数量を入力">
     </div>
 
     <button id="startBtn">📷 スキャン開始</button>
+    <button id="honshaOpenBtn">🏢 本社入庫</button>
+
+    <div id="honshaPanel">
+      <h4>🏢 本社入庫</h4>
+      <div class="input-group">
+        <label for="honshaCode">品番（過去3日間の加工分）</label>
+        <select id="honshaCode">
+          <option value="">-- 読み込み中 --</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label for="honshaQty">数量</label>
+        <input type="number" id="honshaQty" inputmode="numeric" min="1" step="1" placeholder="数量を入力">
+      </div>
+      <button id="honshaSaveBtn" disabled>💾 保存</button>
+      <button id="honshaCloseBtn" type="button">閉じる</button>
+    </div>
 
     <div id="reader"></div>
     <div id="result"></div>
@@ -138,16 +193,16 @@
         updateHistory();
         isScanningAllowed = true;
         
-        // 🌟 記録完了後に「スキャン開始」ボタンを再表示
-        startBtn.style.display = 'block';
+        // 🌟 記録完了後に「スキャン開始」ボタンを再表示（本社入庫パネルを開いているときは出さない）
+        if (document.getElementById('honshaPanel').style.display !== 'block') startBtn.style.display = 'block';
       }
 
       function onFailure(error) {
         resultDiv.className = 'failure';
         resultDiv.textContent = '❌ 失敗: ' + error.message;
         isScanningAllowed = true;
-        
-        startBtn.style.display = 'block';
+
+        if (document.getElementById('honshaPanel').style.display !== 'block') startBtn.style.display = 'block';
       }
 
       async function stopCamera() {
@@ -219,6 +274,126 @@
       };
 
       startBtn.addEventListener('click', startCamera);
+
+      // 本社入庫機能
+      const quantityGroup = document.getElementById('quantityGroup');
+      const honshaOpenBtn = document.getElementById('honshaOpenBtn');
+      const honshaPanel = document.getElementById('honshaPanel');
+      const honshaCodeSelect = document.getElementById('honshaCode');
+      const honshaQtyInput = document.getElementById('honshaQty');
+      const honshaSaveBtn = document.getElementById('honshaSaveBtn');
+      const honshaCloseBtn = document.getElementById('honshaCloseBtn');
+      let honshaLoadSeq = 0;
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      async function openHonshaPanel() {
+        try {
+          await stopCamera();
+        } catch (err) {
+          document.getElementById('reader').style.display = 'none';
+        }
+
+        quantityGroup.style.display = 'none';
+        startBtn.style.display = 'none';
+        honshaOpenBtn.style.display = 'none';
+        honshaPanel.style.display = 'block';
+
+        resultDiv.className = '';
+        resultDiv.textContent = '';
+
+        honshaCodeSelect.innerHTML = '<option value="">-- 読み込み中 --</option>';
+        honshaQtyInput.value = '';
+        honshaSaveBtn.disabled = true;
+
+        const seq = ++honshaLoadSeq;
+        google.script.run
+          .withSuccessHandler(list => {
+            if (seq !== honshaLoadSeq) return;
+            if (!list || list.length === 0) {
+              honshaCodeSelect.innerHTML = '<option value="">（過去3日間の品番がありません）</option>';
+              honshaSaveBtn.disabled = true;
+              return;
+            }
+            honshaCodeSelect.innerHTML =
+              '<option value="">-- 品番を選択 --</option>' +
+              list.map(code => {
+                const escaped = escapeHtml(code);
+                return `<option value="${escaped}">${escaped}</option>`;
+              }).join('');
+            honshaSaveBtn.disabled = false;
+          })
+          .withFailureHandler(error => {
+            if (seq !== honshaLoadSeq) return;
+            honshaCodeSelect.innerHTML = '<option value="">-- 読み込み失敗 --</option>';
+            honshaSaveBtn.disabled = true;
+            resultDiv.className = 'failure';
+            resultDiv.textContent = '❌ 失敗: ' + (error && error.message ? error.message : error);
+          })
+          .getRecentPartNumbers();
+      }
+
+      function closeHonshaPanel() {
+        honshaLoadSeq++;
+        honshaPanel.style.display = 'none';
+        quantityGroup.style.display = 'block';
+        startBtn.style.display = 'block';
+        honshaOpenBtn.style.display = 'block';
+        resultDiv.className = '';
+        resultDiv.textContent = '';
+      }
+
+      function saveHonshaNyuko() {
+        const code = honshaCodeSelect.value;
+        const qtyRaw = honshaQtyInput.value.trim();
+
+        if (!code) {
+          resultDiv.className = 'failure';
+          resultDiv.textContent = '❌ 品番を選択してください';
+          return;
+        }
+        const qty = /^\d+$/.test(qtyRaw) ? Number(qtyRaw) : NaN;
+        if (!Number.isSafeInteger(qty) || qty < 1) {
+          resultDiv.className = 'failure';
+          resultDiv.textContent = '❌ 数量を正しく入力してください';
+          return;
+        }
+        if (!confirm(`以下の内容で本社入庫を保存しますか？\n\n品番: ${code}\n数量: ${qty}`)) {
+          return;
+        }
+
+        const worker = workerNameSelect.value || '';
+        honshaSaveBtn.disabled = true;
+        resultDiv.className = '';
+        resultDiv.textContent = 'データを送信中...';
+
+        google.script.run
+          .withSuccessHandler(() => {
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+            resultDiv.className = 'success';
+            resultDiv.textContent = `✅ 本社入庫を保存しました（${code} × ${qty}）`;
+            honshaCodeSelect.value = '';
+            honshaQtyInput.value = '';
+            honshaSaveBtn.disabled = false;
+          })
+          .withFailureHandler(error => {
+            resultDiv.className = 'failure';
+            resultDiv.textContent = '❌ 失敗: ' + (error && error.message ? error.message : error);
+            honshaSaveBtn.disabled = false;
+          })
+          .recordHonshaNyuko(worker, code, qty);
+      }
+
+      honshaOpenBtn.addEventListener('click', openHonshaPanel);
+      honshaCloseBtn.addEventListener('click', closeHonshaPanel);
+      honshaSaveBtn.addEventListener('click', saveHonshaNyuko);
     </script>
   </body>
 </html>
