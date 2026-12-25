@@ -219,6 +219,43 @@
   #alarm .ab { display: flex; gap: 8px; margin-top: 6px; }
   #alarm button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: var(--ng); font-size: 15px; font-weight: 800; }
   #alarm button.sub { background: transparent; color: #fff; border: 2px solid #fff; }
+  /* ===== 横向き（タブレットなど）：左にカメラと結果、右に一覧を高さいっぱい ===== */
+  @media (orientation: landscape) and (min-width: 700px) {
+    .app {
+      max-width: none; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+      grid-template-rows: auto minmax(110px, 1fr) auto auto auto;
+      padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+    }
+    header { grid-column: 1 / -1; }
+    .cam, #msg, #alarm, .tools { grid-column: 1; }
+    .cam { grid-row: 2; } #msg { grid-row: 3; } #alarm { grid-row: 4; } .tools { grid-row: 5; }
+    .cam, body.alarmOn .cam { height: auto; min-height: 0; }
+    /* 読み取りの枠は、カメラの幅と高さの小さいほうに合わせた正方形にする */
+    #frame { height: auto; width: min(36vw, max(100px, calc(84vh - 230px))); width: min(36vw, max(100px, calc(84dvh - 230px))); }
+    body.alarmOn #frame { width: min(36vw, max(90px, calc(84vh - 340px))); width: min(36vw, max(90px, calc(84dvh - 340px))); }
+    .scroll { grid-column: 2; grid-row: 2 / 6; border-left: 1px solid var(--line); }
+    .tools { border-bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+    #pickGrid { max-width: 1100px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  }
+  /* 横向きのスマホ（高さが低い）は、カメラが残るように上下を詰める */
+  @media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+    header { padding-top: calc(env(safe-area-inset-top) + 4px); padding-bottom: 4px; }
+    #workerBtn, #net { min-height: 42px; }
+    #msg { min-height: 54px; padding: 4px 12px; } #msg .m1 { font-size: 18px; } #msg .m2 { font-size: 12px; margin-top: 1px; }
+    body.alarmOn #msg .m2 { display: none; }
+    #alarm { padding: 5px 10px; } #alarm .a2 { -webkit-line-clamp: 1; }
+    .tools { padding-top: 5px; padding-bottom: calc(env(safe-area-inset-bottom) + 5px); } .tools button { min-height: 44px; }
+    #frame, body.alarmOn #frame { height: 84%; width: auto; }
+  }
+  /* 横向きで高さもある画面（タブレット）は、離れても読めるように字とボタンを大きく */
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) {
+    #msg { min-height: 96px; } #msg .m1 { font-size: 25px; } #msg .m2 { font-size: 16px; }
+    .tools button { min-height: 60px; font-size: 18px; }
+    .it { padding: 10px 12px; } .it .code, .it .qty { font-size: 21px; }
+    .tag, .st, .it .r3 { font-size: 14px; }
+    .acts button, a.zumen { min-width: 92px; min-height: 54px; font-size: 18px; } .acts .re { font-size: 16px; }
+    #srvList li { font-size: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -530,10 +567,12 @@ const isPend = x => x.st === 'wait' || x.st === 'send';
 /* ================= 図面 ================= */
 // 集積チェック・集中合成チェックと同じ仕組み：社内ネットワークの中だけで、共有フォルダの図面を見る。窓口は PC「LASER」の 図面サーバー.ps1
 const ZUMEN_URL = 'http://192.168.0.61:8090/z?k=';
-// 図面フォルダに無いと確かめてある記号の一覧（集中合成チェックの GAS が持っている。読むだけ）。読めないとき・一覧に無い記号はボタンを出す
+// 図面フォルダに無いと確かめてある記号の一覧（集中合成チェックの GAS が持っている。読むだけ）。1時間ごとに、この履歴に出た記号も調べている。読めないとき・まだ調べていない新しい記号はボタンを出す
 const ZUMEN_NONE_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec?api=getZumen';
 // 札の頭に付く印（★- ●- ☆- ×- ①- や「-」だけ）は図面の名前には付いていないので外す。①は NFKC で 1 に変わる前に外す
-const zsym = s => String(s == null ? '' : s).trim().replace(/^(?:[★☆●○◎×■□◆◇▲△▼▽※①-⑳]\s*[-－]?|[-－])\s*/, '').normalize('NFKC').trim();
+// 頭の板厚（P3.2-NHC-13 の「P3.2-」）も外す。図面の名前は板厚なし（NHC-13）が多く、板厚付きの名前の図面も板厚なしで見つかる
+const zsym = s => String(s == null ? '' : s).trim().replace(/^(?:[★☆●○◎×■□◆◇▲△▼▽※①-⑳]\s*[-－]?|[-－])\s*/, '').normalize('NFKC').trim()
+  .replace(/^P[MZ]?\s*[\d.]+\s*-\s*(?=\S)/i, '');
 // 「図面なし」の一覧と比べる形。ここでは印を外さない（印付きで「なし」になった記号のせいで、図面のある記号のボタンまで消えないように）
 const zkey = s => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, '');
 let zumenNone = new Set((LS.get('qrk.zumen', []) || []).map(zkey));
@@ -541,7 +580,7 @@ function zumenHtml(sym) {
   const k = zsym(sym);
   // 図面番号のない板（P3.2X80X200 など）と、図面が無いと確かめてある記号には出さない
   if (!k || /^P[MZ]?\s*[\d.]+\s*X[\d\sX.]+$/i.test(k) || zumenNone.has(zkey(k))) return '';
-  return '<a class="zumen" href="' + esc(ZUMEN_URL + encodeURIComponent(k)) + '" target="zumen" rel="noopener">図面</a>';
+  return '<a class="zumen" data-k="' + esc(zkey(k)) + '" href="' + esc(ZUMEN_URL + encodeURIComponent(k)) + '" target="zumen" rel="noopener">図面</a>';
 }
 async function loadZumen() {
   try {
@@ -549,6 +588,7 @@ async function loadZumen() {
     if (!j || !j.ok || !j.result || !Array.isArray(j.result.none)) return;
     zumenNone = new Set(j.result.none.map(zkey));
     LS.set('qrk.zumen', j.result.none);
+    document.querySelectorAll('a.zumen').forEach(a => { if (zumenNone.has(a.dataset.k)) a.remove(); });   // もう出ているボタンも消す
     if (!retired) renderList();
   } catch (e) {}
 }
@@ -814,7 +854,7 @@ async function setupDecoder() {
 function roi() {
   const vw = video.videoWidth, vh = video.videoHeight;
   const vr = video.getBoundingClientRect(), fr = $('frame').getBoundingClientRect();
-  if (!vw || !vh || !vr.width || !fr.width) return { x: 0, y: 0, w: vw, h: vh };
+  if (!vw || !vh || !vr.width || !fr.width || !fr.height) return { x: 0, y: 0, w: vw, h: vh };
   const sc = Math.max(vr.width / vw, vr.height / vh);
   const dx = (vr.width - vw * sc) / 2, dy = (vr.height - vh * sc) / 2;
   let x = (fr.left - vr.left - dx) / sc, y = (fr.top - vr.top - dy) / sc;
