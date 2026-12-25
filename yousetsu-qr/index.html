@@ -86,6 +86,8 @@
   #flash.ok { background: rgba(22,163,74,.55); animation: fl .55s ease-out; }
   #flash.dup { background: rgba(217,119,6,.55); animation: fl .7s ease-out; }
   #flash.bad { background: rgba(220,38,38,.55); animation: fl .7s ease-out; }
+  #flash.sk1, #flash.sk2, #flash.sk3 { font-size: clamp(44px, 15vw, 76px); animation: fl 1.1s ease-out; }
+  #flash.sk1 { background: rgba(29,100,216,.72); } #flash.sk2 { background: rgba(234,122,0,.72); } #flash.sk3 { background: rgba(21,128,61,.72); }
   @keyframes fl { 0% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
   #camCover {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
@@ -120,6 +122,23 @@
   #msg.ok { background: var(--okbg); } #msg.ok .m1 { color: var(--ok); }
   #msg.warn { background: var(--warnbg); } #msg.warn .m1 { color: var(--warn); }
   #msg.ng { background: var(--ngbg); } #msg.ng .m1 { color: var(--ng); }
+  /* 記録した工程を大きく出す（色：仮付=青 / 溶接=橙 / 工程検査=緑） */
+  #msg.sg { padding: 6px 12px; }
+  #msg.sg1 { background: #e0ecff; } #msg.sg2 { background: #ffedd5; } #msg.sg3 { background: #dcfce7; }
+  .sgTop { display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; }
+  .sgBig { font-size: 28px; font-weight: 900; line-height: 1.15; white-space: nowrap; }
+  @media (max-width: 360px) { .sgBig { font-size: 24px; } }
+  #msg.sg1 .sgBig { color: var(--s1); } #msg.sg2 .sgBig { color: var(--s2); } #msg.sg3 .sgBig { color: var(--s3); }
+  .sgBig small { font-size: 13px; font-weight: 800; color: var(--sub); margin-left: 4px; }
+  .sgCode { margin-left: auto; font-size: 15px; font-weight: 800; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+  .sgBar { display: flex; gap: 4px; margin: 5px 0 3px; }
+  .sgBar i { flex: 1; font-style: normal; text-align: center; font-size: 13px; font-weight: 800; padding: 3px 0; border-radius: 6px; background: #fff; color: #9ca3af; border: 2px solid #d1d5db; }
+  .sgBar i.d1 { background: var(--s1); border-color: var(--s1); color: #fff; }
+  .sgBar i.d2 { background: var(--s2); border-color: var(--s2); color: #fff; }
+  .sgBar i.d3 { background: var(--s3); border-color: var(--s3); color: #fff; }
+  .sgBar i.cur { box-shadow: 0 0 0 3px #111827; }
+  .sgNext { font-size: 14px; font-weight: 800; color: #374151; }
+  #msg .m2 .pv { font-weight: 900; }
 
   /* ===== 道具 ===== */
   .tools { display: flex; gap: 8px; padding: 8px 10px; background: #fff; border-bottom: 1px solid var(--line); }
@@ -162,6 +181,13 @@
   .st.ok { background: var(--okbg); color: var(--ok); }
   .st.wait, .st.send, .st.chk, .st.full { background: var(--warnbg); color: var(--warn); }
   .st.ng { background: var(--ngbg); color: var(--ng); }
+  .st.sk1, .st.sk2, .st.sk3 { color: #fff; font-size: 13px; padding: 2px 8px; }
+  .st.sk1 { background: var(--s1); } .st.sk2 { background: var(--s2); } .st.sk3 { background: var(--s3); }
+  .pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .pips i { width: 10px; height: 10px; border-radius: 50%; background: #e5e7eb; }
+  .pips i.d1 { background: var(--s1); } .pips i.d2 { background: var(--s2); } .pips i.d3 { background: var(--s3); }
+  .it.ok.sk1 { border-left-color: var(--s1); } .it.ok.sk2 { border-left-color: var(--s2); } .it.ok.sk3 { border-left-color: var(--s3); }
+  .sgPrev { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f3f4f6; font-size: 15px; font-weight: 800; line-height: 1.5; }
   .res { font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--ok); overflow-wrap: anywhere; white-space: pre-wrap; }
   .err { color: var(--ng); font-weight: 700; font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
   .note { color: var(--warn); font-weight: 700; font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
@@ -495,7 +521,9 @@ const sound = {
   ok() { tone(1760, 110, 'sine', 0, 0.3); buzz(60); },
   ask() { tone(1320, 90, 'sine', 0, 0.25); tone(1760, 120, 'sine', 0.12, 0.25); buzz([50, 50, 50]); },
   warn() { tone(880, 90, 'square', 0, 0.12); tone(880, 90, 'square', 0.14, 0.12); buzz([40, 60, 40]); },
-  ng() { tone(220, 450, 'square', 0, 0.18); buzz([200, 80, 200]); }
+  ng() { tone(220, 450, 'square', 0, 0.18); buzz([200, 80, 200]); },
+  // 記録できた工程の数だけ鳴らす（仮付=1回 / 溶接=2回 / 工程検査=3回）
+  stage(n) { if (!n) { this.ok(); return; } const k = Math.min(3, n); const p = []; for (let i = 0; i < k; i++) { tone(1568, 90, 'sine', i * 0.16, 0.3); p.push(70, 70); } buzz(p); }
 };
 function camFlash(cls, mark) {
   const c = $('cam'), f = $('flash');
@@ -507,6 +535,16 @@ function camFlash(cls, mark) {
   clearTimeout(camFlashTimer);
   camFlashTimer = setTimeout(() => { c.classList.remove('hit', 'bad', 'dup'); f.className = ''; }, 750);
 }
+// 記録できた工程を、カメラの上に色と文字で大きく出す（読み取った直後の ✓ と重ならないよう少し待つ）
+function stageFlash(n) {
+  if (!n || !camOn) return;
+  const f = $('flash');
+  clearTimeout(camFlashTimer);
+  $('cam').classList.remove('hit', 'bad', 'dup');
+  f.className = ''; f.textContent = STG[n].n; void f.offsetWidth;
+  f.className = 'sk' + n;
+  camFlashTimer = setTimeout(() => { f.className = ''; }, 1150);
+}
 function showMsg(kind, m1, m2, holdMs) {
   const el = $('msg');
   el.className = kind || '';
@@ -515,7 +553,7 @@ function showMsg(kind, m1, m2, holdMs) {
   if (holdMs) msgTimer = setTimeout(idleMsg, holdMs);
 }
 function idleMsg() {
-  if (camOn) showMsg('', '📷 読み取り中…', 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat');
+  if (camOn) { const lr = lastRecText(); showMsg('', '📷 読み取り中…', lr || 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat'); }
   else if (starting && wantCam) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');   // 止めたあとの片付け中は「止まっています」
   else showMsg('', '止まっています', '「スキャン開始」を押すと読み取りを始めます / Tekan Mulai');
 }
@@ -611,6 +649,60 @@ const qtyOf = text => { const q = fieldsOf(text)[1]; return q && /^\d+$/.test(q)
 // サーバーの状態の文字から工程の段階（1=仮付済 2=溶接済 3=検査済）
 const stageOf = s => { s = String(s || ''); return /完了/.test(s) ? 3 : /検査待ち/.test(s) ? 2 : /次工程/.test(s) ? 1 : 0; };
 const stageCls = s => ['', 'k1', 'k2', 'k3'][stageOf(s)] || '';
+// 工程の名前（1=仮付 2=溶接 3=工程検査）
+const STG = [null, { n: '仮付', e: '🔵', id: 'Las titik' }, { n: '溶接', e: '🟠', id: 'Las' }, { n: '工程検査', e: '🟢', id: 'Inspeksi' }];
+const stgName = n => STG[n] ? STG[n].e + ' ' + STG[n].n : '';
+// サーバーの返事の文から、今回記録された工程を読む（読めなければ 0）
+function stageFromRes(s) {
+  s = String(s || '');
+  // 「〇〇完了」「〇〇を記録」のように、記録した工程をはっきり言っているときだけ読む（「検査待ち」「次は溶接」は工程名として読まない）
+  const m = /(仮付|溶接|工程検査|検査)(?!待ち)\s*(?:工程)?\s*(?:が)?\s*(?:完了|を記録|として記録)/.exec(s);
+  if (m) return m[1] === '仮付' ? 1 : m[1] === '溶接' ? 2 : 3;
+  // 状態の言葉（記録したあとの状態）で返ってきたとき
+  return /出荷準備/.test(s) ? 3 : /検査待ち/.test(s) ? 2 : /次工程待ち/.test(s) ? 1 : 0;
+}
+// この札が今どこまで進んでいるか（この端末の記録と、読んだサーバー履歴から。分からなければ 0）
+function knownStage(text, except) {
+  let k = 0;
+  log.forEach(i => { if (i !== except && i.text === text && i.st === 'ok' && i.stage && dayKey(i.t) === dayKey(Date.now())) k = Math.max(k, i.stage); });
+  const h = hist.stages && hist.stages[histKey(fieldsOf(text))];
+  return Math.max(k, h || 0);
+}
+const histKey = f => [f[0], f[1], f[2], f[3], f[4]].join('|');
+// 記録できた札に、記録された工程を付ける（返事の文 → 前の工程＋1 の順で。推定のときは guess）
+function setStage(x) {
+  const r = stageFromRes(x.res);
+  if (r) { x.stage = r; x.guess = false; return; }
+  if (x.vstage) { x.stage = x.vstage; x.guess = false; return; }
+  const k = knownStage(x.text, x);
+  // 同じ札の今日の記録に、工程が分からないものがあれば推定しない（低く推定してしまうため）
+  const unk = log.some(i => i !== x && i.text === x.text && i.st === 'ok' && !i.stage && dayKey(i.t) === dayKey(Date.now()));
+  if (k > 0 && k < 3 && !unk) { x.stage = k + 1; x.guess = true; } else { x.stage = 0; x.guess = false; }
+}
+function barHtml(n, cur) {
+  return '<div class="sgBar">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'd' + i : '') + (i === cur ? ' cur' : '') + '">' + STG[i].n + '</i>').join('') + '</div>';
+}
+const pipsHtml = n => '<span class="pips">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'd' + i : '') + '"></i>').join('') + '</span>';
+// 記録した工程を大きく表示する
+function showStage(x) {
+  const n = x.stage, f = fieldsOf(x.text);
+  if (!n) { showMsg('ok', '✓ 記録しました：' + f[0], (x.res || '') + '（工程は下の「本日の作業履歴」で確かめられます）', 6000); return; }
+  const el = $('msg');
+  el.className = 'sg sg' + n;
+  el.innerHTML = '<div class="sgTop"><span class="sgBig">' + esc(stgName(n)) + ' 完了' + (x.guess ? '<small>（推定）</small>' : '') + '</span>' +
+    '<span class="sgCode">' + esc(f[0]) + ' ' + esc(qtyOf(x.text)) + '</span></div>' + barHtml(n, n) +
+    '<div class="sgNext">' + (n < 3 ? '次は ' + esc(stgName(n + 1)) + ' / Berikutnya: ' + STG[n + 1].id : '🎉 3工程すべて完了（出荷準備OK）/ Selesai') + '</div>';
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(idleMsg, 7000);
+}
+// 前回記録した工程（読み取り中の表示に添える）
+function lastRecText() {
+  // 一番新しく読んだ札を出す（まだ送信中・失敗なら、そう出す。前の札の結果と取り違えないように）
+  const x = log.find(i => i.w === worker && i.st !== 'full' && Date.now() - i.t < 15 * 60000);
+  if (!x) return '';
+  if (x.st !== 'ok') return (isPend(x) ? '送信中…（工程は届いてから表示）：' : '✗ 失敗：') + fieldsOf(x.text)[0];
+  return '前回：' + (x.stage ? stgName(x.stage) + '完了' + (x.guess ? '（推定）' : '') : '記録済') + '　' + fieldsOf(x.text)[0] + '（' + hms(x.t).slice(0, 5) + '）';
+}
 
 /* ================= 記録の一覧と送信待ち ================= */
 // st: wait=送信待ち / send=送信中 / chk=届いたか確認中 / ok=記録済 / full=既に3回記録済 / ng=失敗（再送か削除を選ぶ）
@@ -653,13 +745,13 @@ function itemHtml(x) {
   if (x.st === 'ng') acts = '<div class="acts"><button class="re" data-a="re" data-id="' + esc(x.id) + '">↻ 再送 / Kirim ulang</button><button class="del" data-a="del" data-id="' + esc(x.id) + '">削除</button></div>';
   else if (x.st === 'wait') acts = '<div class="acts"><button class="del" data-a="del" data-id="' + esc(x.id) + '">取消</button></div>';
   else if (x.st === 'full') acts = '<div class="acts"><button data-a="del" data-id="' + esc(x.id) + '">一覧から消す</button></div>';
-  return '<li class="it ' + x.st + '" data-id="' + esc(x.id) + '"><div class="bd">' +
+  return '<li class="it ' + x.st + (x.st === 'ok' && x.stage ? ' sk' + x.stage : '') + '" data-id="' + esc(x.id) + '"><div class="bd">' +
     '<div class="r1"><span class="code">' + esc(f[0]) + '</span><span class="qty">' + esc(qtyOf(x.text)) + '</span></div>' +
     '<div class="r2">' + tagsHtml(x.text) + (x.dim ? '<span class="tag dim">📏 ' + esc(x.dim) + ' mm</span>' : '') + '</div>' +
-    '<div class="r3"><span class="st ' + x.st + '">' + stTxt + '</span><span>' + when(x.t) + '</span>' +
+    '<div class="r3">' + (x.st === 'ok' && x.stage ? '<span class="st sk' + x.stage + '">' + esc(stgName(x.stage)) + '完了' + (x.guess ? '?' : '') + '</span>' + pipsHtml(x.stage) : '<span class="st ' + x.st + '">' + stTxt + '</span>') + '<span>' + when(x.t) + '</span>' +
     (x.w !== worker ? '<span>作業者 ' + esc(x.w) + '</span>' : '') +
     (x.tries > 0 && isPend(x) ? '<span>再送 ' + x.tries + '回目</span>' : '') + '</div>' +
-    (x.st === 'ok' && x.res ? '<div class="res">' + esc(x.res) + '</div>' : '') +
+    (x.st === 'ok' && x.res && (!x.stage || x.guess) ? '<div class="res">' + esc(x.res) + '</div>' : '') +
     (x.st === 'chk' ? '<div class="note">通信が途中で切れました。二重に記録しないよう、少し待ってからサーバーの履歴で確かめます' + (x.checking ? '（確認中…30秒ほど）' : '') + '</div>' : '') +
     (x.st === 'wait' && log.some(i => i !== x && i.text === x.text && i.st === 'ng' && i.t < x.t) ? '<div class="note">同じ札の前の記録が失敗しています。そちらを「再送」か「削除」するまで待ちます（工程の順番を守るため）</div>' : '') +
     (x.st === 'ng' && x.err ? '<div class="err">' + esc(x.err) + '</div>' : '') +
@@ -780,7 +872,7 @@ async function pump() {
         const res = await gas('recordQRCode', [x.w, x.text, x.dim || ''], 60000);
         if (!log.includes(x)) continue;
         x.st = 'ok'; x.err = ''; x.res = res == null ? '' : String(res); offline = false;
-        bumpCount(x); doneMsg(x);
+        setStage(x); bumpCount(x); doneMsg(x);
       } catch (e) {
         if (!log.includes(x)) continue;
         x.tries = (x.tries || 0) + 1;
@@ -815,9 +907,19 @@ async function pump() {
   renderStats();
 }
 function doneMsg(x) {
-  // 読み取り中に別の札を読んだばかりなら、そちらの表示を消さない
-  if (Date.now() - lastScanAt < 2500 || dlgOpen()) return;
-  showMsg('ok', '✓ 記録しました：' + fieldsOf(x.text)[0], x.res || '', 3500);
+  // 工程ごとの音（1〜3回）と、カメラの上の大きな色表示
+  sound.stage(x.stage);
+  // 別の札を読んだ直後なら、その「読み取りました」を少し見せてから出す
+  const wait = Math.max(0, 1200 - (Date.now() - lastScanAt));
+  setTimeout(() => {
+    if (!log.includes(x) || x.st !== 'ok') return;
+    // 「次の工程も記録？」の窓がこの札について開いていたら、届いた結果で窓を出し直す
+    if (againState && againState.kind === 'next' && againState.text === x.text) { const t = againState.text; cancelAgain(); openAgain(t, x, 'next', true); return; }
+    // カメラの上の大きな表示は、この札のあとに別の札を読んでいないときだけ（別の札を読み取り中に、名前なしで出さない）
+    const mine = lastDone.text === x.text && lastDone.t === x.t;
+    if (mine && !dlgOpen() && !pickerOpen()) stageFlash(x.stage);
+    if (!dlgOpen()) showStage(x);
+  }, wait);
 }
 function giveUp(x, why) {
   x.st = 'ng'; x.unsure = true; x.err = why;
@@ -846,7 +948,7 @@ async function verify(x) {
   offline = false;
   if (landed(x, lines)) {
     x.st = 'ok'; x.err = ''; x.res = '記録を確認しました（通信が途中で切れていましたが、届いていました）';
-    bumpCount(x); doneMsg(x);
+    setStage(x); bumpCount(x); doneMsg(x);
   } else if ((x.vfy || 0) >= 2) {
     giveUp(x, '通信が何度も途中で切れました。シートで確認し、無ければ「再送」を押してください');
   } else {
@@ -858,7 +960,8 @@ function landed(x, lines) {
   const f = fieldsOf(x.text);
   const d = new Date(x.sentAt || x.t), sentMin = d.getHours() * 60 + d.getMinutes();
   // この端末がこの札を先に何回記録したか（その分より工程が進んでいれば、今回の分が届いた）
-  const before = log.filter(i => i !== x && i.text === x.text && i.st === 'ok' && i.t < x.t && dayKey(i.t) === dayKey(x.t)).length;
+  const prevRecs = log.filter(i => i !== x && i.text === x.text && i.st === 'ok' && i.t < x.t && dayKey(i.t) === dayKey(x.t));
+  const before = Math.max(prevRecs.length, ...prevRecs.map(i => i.guess ? 0 : (i.stage || 0)));
   return lines.some(line => {
     const c = String(line).split('|').map(s => s.trim());
     if (c.length < 8) return false;
@@ -866,7 +969,9 @@ function landed(x, lines) {
     if (c[1] !== x.w) return false;
     const m = /^(\d{1,2}):(\d{2})/.exec(c[0]);
     if (!m || (+m[1]) * 60 + (+m[2]) < sentMin - 1) return false;
-    return stageOf(c[2]) > before;
+    if (stageOf(c[2]) <= before) return false;
+    x.vstage = stageOf(c[2]);   // 履歴に出ている工程＝今回記録された工程
+    return true;
   });
 }
 // 待ちを解いてすぐ送る（確認待ちの札は、サーバーの処理が終わるのを待つため解かない）
@@ -902,7 +1007,7 @@ const paused = () => retired || pickerOpen() || dlgOpen() || document.hidden;
 
 // --- 同じ札をもう一度 ---
 // kind: 'next'（さっき記録した札＝次の工程も記録するか） / 'unsure'（前の送信が途中で切れ、届いたか分からない札）
-function openAgain(text, prev, kind) {
+function openAgain(text, prev, kind, quiet) {
   againState = { text: text, kind: kind, prev: prev };
   const stTxt = { wait: '送信待ち', send: '送信中', chk: '確認中', ok: '記録済', ng: '失敗' }[prev.st] || prev.st;
   $('againWhen').textContent = when(prev.t) + ' に ' + (prev.w === worker ? '' : prev.w + ' さんが ') + '読みました（' + stTxt + '）' + (prev.res ? '　' + prev.res : '');
@@ -915,12 +1020,25 @@ function openAgain(text, prev, kind) {
     $('srv').open = true; loadServerHistory(false);
   } else {
     $('againTitle').textContent = isPend(prev) ? '⚠ この札はまだ送信中です' : '⚠ この札はさっき記録しました';
-    $('againNote').innerHTML = (isPend(prev) ? '前の分はまだシートに届いていません。' : '') +
-      'もう一度記録すると、<b>次の工程（溶接・検査）</b>として記録されます。<br>Catat lagi = tahap berikutnya.';
-    $('againYesT').textContent = '次の工程も記録'; $('againYesS').textContent = 'Catat lagi';
+    const k = knownStage(text, null), nx = k + 1, today = dayKey(Date.now());
+    // 予想がはっきりしないとき（送信中・工程不明の記録・失敗した記録がある）は、工程名を言い切らない
+    const shaky = isPend(prev) || !prev.stage || log.some(i => i.text === text && (i.st === 'ng' || isPend(i) || (i.st === 'ok' && !i.stage && dayKey(i.t) === today)));
+    const kg = log.some(i => i.text === text && i.st === 'ok' && i.guess && i.stage === k) && !((hist.stages && hist.stages[histKey(fieldsOf(text))] || 0) >= k);
+    if (k >= 3) {
+      $('againNote').innerHTML = '<div class="sgPrev">いまの状態：' + esc(stgName(3)) + '完了' + barHtml(3, 0) + '3工程すべて記録済みです。もう記録できません。</div>';
+      $('againYesT').textContent = '念のため送って確かめる'; $('againYesS').textContent = 'Cek ke server';
+    } else if (k > 0 && !shaky) {
+      $('againNote').innerHTML = '<div class="sgPrev">いまの状態：' + esc(stgName(k)) + '完了' + (kg ? '（推定）' : '') + barHtml(k, 0) +
+        'もう一度記録すると <b>' + esc(stgName(nx)) + '</b> になります。<br><small>（ほかの端末で先に進んでいれば、さらに次の工程になります）</small><br>Catat lagi = ' + STG[nx].id + '</div>';
+      $('againYesT').textContent = '次の工程（' + STG[nx].n + '）を記録'; $('againYesS').textContent = 'Catat ' + STG[nx].id;
+    } else {
+      $('againNote').innerHTML = (isPend(prev) ? '前の分はまだシートに届いていません。' : '') +
+        'もう一度記録すると、<b>次の工程（溶接・検査）</b>として記録されます。<br>Catat lagi = tahap berikutnya.';
+      $('againYesT').textContent = '次の工程も記録'; $('againYesS').textContent = 'Catat lagi';
+    }
   }
   $('again').classList.add('show');
-  camFlash('dup', '!'); sound.warn();
+  if (!quiet) { camFlash('dup', '!'); sound.warn(); }
   showMsg('warn', '⚠ 同じ札です', '下の窓で選んでください / Pilih di bawah', 0);
   clearTimeout(againTimer);
   againTimer = setTimeout(() => { if (againState) { cancelAgain(); idleMsg(); } }, 20000);
@@ -1478,6 +1596,7 @@ function renderServer(data, started) {
   const ul = $('srvList');
   const stamp = '<li class="empty">' + hms(started) + ' に読み込み開始した時点の内容</li>';
   if (!Array.isArray(data) || !data.length) { ul.innerHTML = '<li class="empty">本日の記録はありません</li>' + stamp; return; }
+  reconcileStages(data);
   ul.innerHTML = data.map(line => {
     const c = String(line).split('|').map(s => s.trim());
     const k = stageCls(c[2]);
@@ -1485,6 +1604,31 @@ function renderServer(data, started) {
       '<div class="t2">' + esc(c[3]) + (c[8] ? '<span class="tag dim" style="margin-left:6px">📏 ' + esc(c[8]) + ' mm</span>' : '') + ' <span style="font-weight:700;font-size:13px;color:#4b5563">(' + esc(c[4]) + '個)</span></div>' +
       '<div class="t3">📅 M工程日 ' + esc(c[7]) + ' / 📍' + esc(c[6]) + (c[5] ? ' / ' + esc(c[5]) : '') + '</div></li>';
   }).join('') + stamp;
+}
+// サーバー履歴の「状態」から、札ごとの今の工程を覚える。推定だった記録は、履歴で確かめられたら直す
+function reconcileStages(data) {
+  const st = {}, rows = [];
+  data.forEach(line => {
+    const c = String(line).split('|').map(s => s.trim());
+    if (c.length < 8) return;
+    const k = histKey([c[3], c[4], c[5], c[6], c[7]]), n = stageOf(c[2]);
+    st[k] = Math.max(st[k] || 0, n);
+    rows.push({ k: k, n: n, w: c[1], m: /^(\d{1,2}):(\d{2})/.exec(c[0]) });
+  });
+  hist.stages = st;
+  let changed = false;
+  log.forEach(x => {
+    if (x.st !== 'ok' || !(x.guess || !x.stage) || dayKey(x.t) !== dayKey(Date.now())) return;
+    // この端末でこの札を後でも読んでいたら（記録済・送信中・確認中・失敗）、履歴の状態はそちらのものかもしれないので触らない
+    if (log.some(i => i !== x && i.text === x.text && i.t > x.t && i.st !== 'full')) return;
+    // この端末の前の記録より進んだ工程だけを、今回の分とみなす
+    const prevRecs = log.filter(i => i !== x && i.text === x.text && i.st === 'ok' && i.t < x.t && dayKey(i.t) === dayKey(x.t));
+    const floor = Math.max(prevRecs.length, ...prevRecs.map(i => i.guess ? 0 : (i.stage || 0)));
+    const k = histKey(fieldsOf(x.text)), d = new Date(x.sentAt || x.t), sentMin = d.getHours() * 60 + d.getMinutes();
+    const r = rows.filter(r => r.k === k && r.w === x.w && r.n > floor && r.m && (+r.m[1]) * 60 + (+r.m[2]) >= sentMin - 1).sort((a, b) => a.n - b.n)[0];
+    if (r) { x.stage = r.n; x.guess = false; changed = true; }
+  });
+  if (changed) { saveLog(); renderList(); }
 }
 function renderServerErr(e) { $('srvList').innerHTML = '<li class="empty">読めませんでした：' + esc(e.message) + '<br>「↻ 更新」で読み直せます</li>'; }
 $('srv').addEventListener('toggle', () => { LS.set('ysq.srvOpen', $('srv').open); if ($('srv').open) { loadServerHistory(false); refreshAfterWrite(); } });
