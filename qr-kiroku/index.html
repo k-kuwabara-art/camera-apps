@@ -167,6 +167,15 @@
   .acts button { min-width: 64px; min-height: 44px; border-radius: 9px; border: 2px solid #9ca3af; background: #fff; font-size: 15px; font-weight: 800; }
   .acts .re { border-color: var(--blue); color: var(--blue); }
   .acts .del { border-color: var(--ng); color: var(--ng); }
+  /* ===== 図面ボタン ===== */
+  a.zumen {
+    display: flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 8px;
+    border-radius: 9px; border: 2px solid #1d4e89; background: #fff; color: #1d4e89;
+    font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap;
+  }
+  .it.ng .acts a.zumen, .it.full .acts a.zumen { flex: 1; }
+  #srvList li.zrow { display: flex; align-items: center; gap: 8px; }
+  #srvList li.zrow > .zb { flex: 1; min-width: 0; }
   .empty { text-align: center; color: #9ca3af; font-size: 14px; padding: 14px; }
   details.srv { margin: 12px 10px 8px; background: #fff; border-radius: 12px; border: 1px solid var(--line); }
   details.srv summary { padding: 14px 12px; font-weight: 800; font-size: 15px; color: var(--sub); list-style: none; display: flex; align-items: center; gap: 6px; }
@@ -518,6 +527,31 @@ const newId = () => Date.now().toString(36) + '-' + Math.random().toString(36).s
 const fieldsOf = text => String(text).split(',').map(s => s.trim());
 const isPend = x => x.st === 'wait' || x.st === 'send';
 
+/* ================= 図面 ================= */
+// 集積チェック・集中合成チェックと同じ仕組み：社内ネットワークの中だけで、共有フォルダの図面を見る。窓口は PC「LASER」の 図面サーバー.ps1
+const ZUMEN_URL = 'http://192.168.0.61:8090/z?k=';
+// 図面フォルダに無いと確かめてある記号の一覧（集中合成チェックの GAS が持っている。読むだけ）。読めないとき・一覧に無い記号はボタンを出す
+const ZUMEN_NONE_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec?api=getZumen';
+// 札の頭に付く印（★- ●- ☆- ×- ①- や「-」だけ）は図面の名前には付いていないので外す。①は NFKC で 1 に変わる前に外す
+const zsym = s => String(s == null ? '' : s).trim().replace(/^(?:[★☆●○◎×■□◆◇▲△▼▽※①-⑳]\s*[-－]?|[-－])\s*/, '').normalize('NFKC').trim();
+// 「図面なし」の一覧と比べる形。ここでは印を外さない（印付きで「なし」になった記号のせいで、図面のある記号のボタンまで消えないように）
+const zkey = s => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, '');
+let zumenNone = new Set((LS.get('qrk.zumen', []) || []).map(zkey));
+function zumenHtml(sym) {
+  const k = zsym(sym);
+  // 図面番号のない板（P3.2X80X200 など）と、図面が無いと確かめてある記号には出さない
+  if (!k || /^P[MZ]?\s*[\d.]+\s*X[\d\sX.]+$/i.test(k) || zumenNone.has(zkey(k))) return '';
+  return '<a class="zumen" href="' + esc(ZUMEN_URL + encodeURIComponent(k)) + '" target="zumen" rel="noopener">図面</a>';
+}
+async function loadZumen() {
+  try {
+    const j = await (await fetch(ZUMEN_NONE_URL + '&t=' + Date.now(), { cache: 'no-store' })).json();
+    if (!j || !j.ok || !j.result || !Array.isArray(j.result.none)) return;
+    zumenNone = new Set(j.result.none.map(zkey));
+    LS.set('qrk.zumen', j.result.none);
+    if (!retired) renderList();
+  } catch (e) {}
+}
 function itemHtml(x) {
   const f = fieldsOf(x.text);
   const qty = f[1] && /^\d+$/.test(f[1]) ? '×' + f[1] : '';
@@ -533,7 +567,7 @@ function itemHtml(x) {
     (x.w !== worker ? '<span>担当 ' + esc(x.w) + '</span>' : '') + (x.tries > 1 && isPend(x) ? '<span>再送 ' + (x.tries - 1) + '回目</span>' : '') + '</div>' +
     (x.st === 'ng' && x.err ? '<div class="err">' + esc(x.err) + '</div>' : '') +
     (x.st === 'dup' ? '<div class="note">サーバーに同じ記録があります（二重にはなっていません）</div>' : '') +
-    '</div>' + acts + '</li>';
+    '</div>' + (zumenHtml(f[0]) ? (acts ? acts.replace('<div class="acts">', '<div class="acts">' + zumenHtml(f[0])) : '<div class="acts">' + zumenHtml(f[0]) + '</div>') : acts) + '</li>';
 }
 function renderList() {
   // 送信待ち・失敗は必ず全部出す。記録済は新しい 60 件まで
@@ -1113,8 +1147,8 @@ async function loadServerHistory() {
     ul.innerHTML = data.map(line => {
       const p = String(line).split('|');
       const det = (p[2] || '').split(':::');
-      return '<li><div class="h"><span>' + esc(p[1]) + '</span><span>' + esc(det[0]) + (det[1] ? ' ×' + esc(det[1]) : '') + '</span><span class="d">' + esc(p[0]) + '</span></div>' +
-        '<div class="r2">' + det.slice(2, 5).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></li>';
+      return '<li class="zrow"><div class="zb"><div class="h"><span>' + esc(p[1]) + '</span><span>' + esc(det[0]) + (det[1] ? ' ×' + esc(det[1]) : '') + '</span><span class="d">' + esc(p[0]) + '</span></div>' +
+        '<div class="r2">' + det.slice(2, 5).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></div>' + zumenHtml(det[0]) + '</li>';
     }).join('') + stamp;
   } catch (e) {
     $('srvList').innerHTML = '<li class="empty">読めませんでした：' + esc(e.message) + '<br>「↻ 更新」で読み直せます</li>';
@@ -1140,6 +1174,7 @@ $('srvReload').onclick = ev => {
   const newDay = worker && workerDay !== today;   // 日が変わったら、担当が合っているか確かめてもらう
   renderWorker(); renderList();
   if (LS.get('qrk.srvOpen', false)) $('srv').open = true;   // 前回開いていたら開く（toggle で読み込む）
+  loadZumen(); setInterval(loadZumen, 30 * 60000);
   loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
   pump();
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
