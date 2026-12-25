@@ -261,6 +261,8 @@
   /* 失敗のお知らせ（結果表示のすぐ下に差し込む。ボタンを隠さない。確認を押すまで消えない） */
   #alarm { background: var(--ng); color: #fff; padding: 8px 12px; display: none; }
   #alarm.show { display: block; animation: pop .25s ease-out; }
+  /* お知らせが出ているあいだはカメラを低くして、一覧とボタンが画面から押し出されないようにする */
+  body.alarmOn .cam { height: clamp(140px, 26vh, 470px); height: clamp(140px, 26dvh, 470px); }
   @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
   #alarm .a1 { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #alarm .a2 { font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -422,6 +424,7 @@ let msgTimer = 0, camFlashTimer = 0, actx = null;
 let againState = null, againTimer = 0, dimState = null, dimSeq = 0;
 let lastDone = { text: '', t: 0 };   // 最後に記録へ回した札（カメラを開き直しても消さない）
 let startingGen = 0, useRvfc = false, lastZxTry = 0, lastZxMsg = 0, lastWriteAt = 0, histTimer = 0;
+let wantCam = false, lastMuteFix = 0;   // wantCam: 人がカメラを開きたい（「止める」を押したら false）
 
 /* ================= サーバー通信 ================= */
 // GAS の doPost（GitHubBridge.gs）に {fn, args} を送る。
@@ -513,7 +516,7 @@ function showMsg(kind, m1, m2, holdMs) {
 }
 function idleMsg() {
   if (camOn) showMsg('', '📷 読み取り中…', 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat');
-  else if (starting) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');
+  else if (starting && wantCam) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');   // 止めたあとの片付け中は「止まっています」
   else showMsg('', '止まっています', '「スキャン開始」を押すと読み取りを始めます / Tekan Mulai');
 }
 
@@ -534,7 +537,12 @@ function renderPicker() {
   g.innerHTML = workers.map(n => '<button type="button" data-n="' + esc(n) + '"' + (n === worker ? ' class="cur"' : '') + '>' + esc(n) + '</button>').join('');
 }
 function pickerOpen() { return $('picker').classList.contains('show'); }
-function openPicker() { cancelAgain(); cancelDim(); renderPicker(); $('picker').classList.add('show'); }
+function openPicker() {
+  // 開いていた確認の窓（2回目・3H寸法）の札は捨てずに、作業者が決まったあとで続ける
+  const t = againState ? againState.text : dimState ? dimState.text : null;
+  if (t && !pendingScan) pendingScan = { text: t, t: Date.now() };
+  cancelAgain(); cancelDim(); renderPicker(); $('picker').classList.add('show');
+}
 function closePicker() { $('picker').classList.remove('show'); lastText = ''; lastSeen = 0; }
 $('pickGrid').onclick = ev => {
   const b = ev.target.closest('button[data-n]');
@@ -546,13 +554,25 @@ $('pickGrid').onclick = ev => {
   closePicker();
   showMsg('ok', '作業者：' + worker, camOn ? 'このまま読み取りを続けられます' : 'カメラを開きます', 2500);
   if (!camOn) startCam();
+  replayPending();
 };
 $('workerBtn').onclick = openPicker;
 $('pickClose').onclick = () => {
   // 名前が選ばれたまま閉じた＝今日もこの名前でよい、と確かめたことにする
   if (worker) { workerDay = dayKey(Date.now()); LS.set('ysq.workerDay', workerDay); }
   closePicker();
+  // 日付の確認でカメラが止まっていたら、また開く（自分で止めたときは開かない）
+  if (worker && !camOn && !retired && (wantCam || LS.get('ysq.autostart', false))) startCam();
+  replayPending();
 };
+// 日付の確認のために止めておいた読み取りを、作業者が決まったあとに続ける（読んだ札を捨てない）
+let pendingScan = null;
+function replayPending() {
+  const p = pendingScan; pendingScan = null;
+  if (!p) return;
+  if (worker && !needDayCheck() && Date.now() - p.t < 120000) onCode(p.text);
+  else showMsg('warn', 'さっき読んだ札は記録していません。もう一度読んでください', 'Belum tercatat — scan ulang', 5000);
+}
 // 日が変わったのに、まだ作業者を確かめていない
 const needDayCheck = () => !!worker && workerDay !== dayKey(Date.now());
 $('pickReload').onclick = () => { workers = []; workersErr = ''; renderPicker(); loadWorkers(); };
@@ -695,21 +715,28 @@ $('net').onclick = () => {
   kick();
 };
 
+// やることを先に書く（長いエラー文で「再送」の案内が見えなくならないように）
+const ngLine = x => (x.unsure ? '届いたか不明：履歴かシートを確かめてから再送 / Cek riwayat dulu　' : '「再送」を押すか班長に連絡 / Tekan Kirim ulang　') + fieldsOf(x.text)[0] + '：' + String(x.err || '').slice(0, 40);
+function setAlarm(on) {
+  $('alarm').classList.toggle('show', on);
+  document.body.classList.toggle('alarmOn', on);
+  sizeSweep();
+}
 function updateAlarm() {
   const ngs = log.filter(x => x.st === 'ng');
-  if (!ngs.length) { $('alarm').classList.remove('show'); return; }
+  if (!ngs.length) { setAlarm(false); return; }
   if (!$('alarm').classList.contains('show')) return;
   $('alarmT').textContent = ngs.length + '件 記録できませんでした / Gagal';
-  $('alarmD').textContent = fieldsOf(ngs[0].text)[0] + '：' + ngs[0].err + '　→「再送」を押すか、班長に連絡';
+  $('alarmD').textContent = ngLine(ngs[0]);
 }
 function alarm(x) {
   const ngs = log.filter(i => i.st === 'ng');
   $('alarmT').textContent = ngs.length + '件 記録できませんでした / Gagal tercatat';
-  $('alarmD').textContent = fieldsOf(x.text)[0] + '：' + x.err + '　→「再送」を押すか、班長に連絡';
-  $('alarm').classList.add('show');
+  $('alarmD').textContent = ngLine(x);
+  setAlarm(true);
 }
-$('alarmOk').onclick = () => $('alarm').classList.remove('show');
-$('alarmShow').onclick = () => { $('alarm').classList.remove('show'); scrollToFirstNg(); };
+$('alarmOk').onclick = () => setAlarm(false);
+$('alarmShow').onclick = () => { setAlarm(false); scrollToFirstNg(); };
 
 // 次に送るもの：古いものから。ただし同じ札の古い分（送信待ち・確認中・失敗）が残っていれば、新しい分は待たせる（工程の順番と寸法を守る）
 function pickNext(now) {
@@ -865,7 +892,8 @@ if (bc) bc.onmessage = ev => { if (ev.data && ev.data.t === 'hello') retire(); }
 $('takeBack').onclick = () => location.reload();
 window.addEventListener('storage', ev => {
   // ほかの画面が書き換えたら、こちらは止める（念のため）
-  if (ev.key === 'ysq.log' && !retired && bc == null) retire();
+  if (retired || bc != null) return;
+  if (ev.key === 'ysq.log' || (ev.key === 'ysq.owner' && ev.newValue !== ME)) retire();
 });
 
 /* ================= 確かめる窓 ================= */
@@ -999,6 +1027,7 @@ $('dimYes').onclick = () => {
 function onCode(raw) {
   const text = String(raw || '').trim();
   if (!text || paused()) return;
+  if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった（鳴らさない・消える記録を作らない）
   const now = Date.now();
   // 同じQRが枠に入ったままのあいだは何もしない
   if (text === lastText && now - lastSeen < 2500) { lastSeen = now; return; }
@@ -1012,7 +1041,7 @@ function onCode(raw) {
   }
   lastText = text; lastSeen = now; lastScanAt = now;
   if (!worker) { openPicker(); showMsg('warn', '作業者を選んでください', 'Pilih nama dulu', 3000); return; }
-  if (needDayCheck()) { openPicker(); showMsg('warn', '日付が変わりました。作業者を確かめてください', 'Hari baru — pilih nama', 4000); return; }
+  if (needDayCheck()) { camFlash('dup', '!'); sound.warn(); pendingScan = { text: text, t: now }; openPicker(); showMsg('warn', '日付が変わりました。作業者を確かめてください', 'Hari baru — pilih nama', 4000); return; }
   // 前の送信が途中で切れ、届いたか分からない札：確かめてもらってから
   const uns = log.find(i => i.text === text && i.st === 'ng' && i.unsure);
   if (uns) { openAgain(text, uns, 'unsure'); return; }
@@ -1147,7 +1176,7 @@ async function readNative(r) {
     return { text: b.rawValue, cx: (bb.x + bb.width / 2) / g.sc + g.sx, cy: (bb.y + bb.height / 2) / g.sc + g.sy };
   });
   // 日本語などが入ったQRは、端末の部品だと文字化けすることがあるので、zxing で読み直した文字を使う
-  if (c.some(o => /[^\x20-\x7e]/.test(o.text))) {
+  if (c.some(o => inFrame(r, o.cx, o.cy) && /[^\x20-\x7e]/.test(o.text))) {   // 枠の外のとなりの札では止めない
     if (zxReady) return zxRead(g);
     // 部品の準備ができるまで記録しない（間違った文字で記録しない）。読み込みに失敗していたら、ときどき読み直す
     const now = Date.now();
@@ -1216,7 +1245,17 @@ function startCam() {
   audioInit();
   if (camOn || retired) return Promise.resolve();
   // 前の開始が途中で止められていたら、それが終わってからもう一度開く
-  if (starting) return startingGen === camGen ? starting : starting.then(() => startCam());
+  wantCam = true;
+  // 前の開始が途中で止められていたら、それが終わってからもう一度開く（その間に「止める」が押されたら開かない）
+  if (starting) {
+    if (startingGen === camGen) return starting;
+    $('startBtn').disabled = true; $('stopBtn').textContent = '準備中…（止める）';
+    return starting.then(() => {
+      if (!wantCam) return;
+      if (document.hidden) { resumeOnShow = true; return; }   // 裏にいるあいだは開かず、戻ったら開く
+      return startCam();
+    });
+  }
   if (!worker || needDayCheck()) { openPicker(); return Promise.resolve(); }
   const gen = ++camGen;
   startingGen = gen;
@@ -1278,22 +1317,29 @@ function startCam() {
     if (document.hidden) { drop(); resumeOnShow = true; return; }
     camOn = true;
     $('cam').classList.add('on');
+    // 準備中に映像が止まっていた（mute）ときも、開き直す
+    if (tr.muted) setTimeout(() => {
+      // 他のアプリがカメラを使い続けているときに開き直しをくり返さないよう、30 秒に 1 回まで
+      if (camOn && track === tr && tr.muted && !document.hidden && Date.now() - lastMuteFix > 30000) { lastMuteFix = Date.now(); restartCam('カメラの映像が止まったので、開き直しました'); }
+    }, 3000);
     LS.set('ysq.autostart', true);
     setupTools();
     keepAwake();
     sizeSweep();
     lastText = ''; lastSeen = 0; lastFrameT = -1; lastFrameAt = Date.now();
-    useRvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
-    if (useRvfc) {
-      const onFrame = () => { lastFrameAt = Date.now(); if (camOn && stream === s) video.requestVideoFrameCallback(onFrame); };
+    // 届いたコマを数える（iPhone は currentTime が映像なしでも進むため）。1コマ届くまでは currentTime で見張る
+    useRvfc = false;
+    if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+      const onFrame = () => { if (!camOn || stream !== s) return; useRvfc = true; lastFrameAt = Date.now(); video.requestVideoFrameCallback(onFrame); };
       video.requestVideoFrameCallback(onFrame);
     }
-    if (!dlgOpen()) idleMsg();
+    if (!dlgOpen() && Date.now() - lastScanAt > 2500) idleMsg();   // 直前の「読み取りました」は消さない
     soundChip();
     tick(gen);
   })().finally(() => {
     if (startingGen === gen) starting = null;
     if (starting) return;
+    if (gen !== camGen && !camOn && !dlgOpen()) idleMsg();   // 途中で止めた：「カメラを準備中…」を残さない
     $('startBtn').disabled = false; $('stopBtn').disabled = false;
     $('stopBtn').textContent = camOn ? '⏸ 止める / Berhenti' : '▶ 開始 / Mulai';
     $('stopBtn').classList.toggle('run', camOn);
@@ -1308,7 +1354,8 @@ function stopCam() {
   stream = null; track = null;
   video.srcObject = null;
   $('cam').classList.remove('on');
-  if (!starting) { $('stopBtn').textContent = '▶ 再開 / Lanjut'; $('stopBtn').classList.remove('run'); }
+  $('stopBtn').textContent = '▶ 再開 / Lanjut'; $('stopBtn').classList.remove('run');   // 準備中に止めたときも、すぐ「再開」に戻す
+  $('startBtn').disabled = false;
   $('torchBtn').hidden = true; $('zoomBtn').hidden = true; $('zoomTag').style.display = 'none';
   if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
   soundChip();
@@ -1317,12 +1364,15 @@ function stopCam() {
 function restartCam(why) {
   stopCam();
   showMsg('warn', why, 'Kamera dibuka ulang', 3000);
-  setTimeout(() => { if (!document.hidden && !retired) startCam(); }, 300);
+  setTimeout(() => {
+    if (retired || !wantCam) return;   // その間に「止める」が押された
+    if (document.hidden) resumeOnShow = true; else startCam();   // 裏に回っていたら、戻ったときに開く
+  }, 300);
 }
 $('startBtn').onclick = startCam;
 $('stopBtn').onclick = () => {
-  if (starting) { stopCam(); LS.set('ysq.autostart', false); return; }   // 準備中でも止められる
-  if (camOn) { stopCam(); LS.set('ysq.autostart', false); }
+  // 動いている・準備中なら止める（準備中でも止められる）。止まっていれば開く
+  if (camOn || (starting && wantCam)) { wantCam = false; stopCam(); LS.set('ysq.autostart', false); }
   else startCam();
 };
 $('soundChip').onclick = () => { audioInit(); tone(1760, 80, 'sine', 0, 0.2); };
@@ -1380,7 +1430,7 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => {
   if (retired) return;
   if (document.hidden) {
-    if (camOn || starting) { resumeOnShow = true; stopCam(); }
+    if (camOn || (starting && wantCam)) { resumeOnShow = true; stopCam(); }   // 止めるを押したあとの準備中は、戻っても開かない
   } else {
     audioInit();
     cleanLog(); renderList();
@@ -1389,7 +1439,8 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 // 戻るボタンで止まっていた画面に戻ったときは、古い中身で送らないよう読み込み直す
-window.addEventListener('pageshow', ev => { if (ev.persisted) location.reload(); });
+// （先に retired にして、送信を止め、「このページを離れますか」の確認も出さない）
+window.addEventListener('pageshow', ev => { if (ev.persisted && !retired) { retired = true; clearTimeout(pumpTimer); location.reload(); } });
 
 /* ================= サーバーの本日の作業履歴 ================= */
 // サーバーの履歴は 1 回に 30〜40 秒かかるので、読むのは「開いたとき」「更新を押したとき」「記録のあと（1 分に 1 回まで）」「確認が要るとき」だけ
