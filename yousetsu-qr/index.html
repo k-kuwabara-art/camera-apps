@@ -1,233 +1,1469 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="ja">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>溶接QRコード履歴 記録アプリ</title>
 <script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycby9GnBtHnWw_atZ0h32pqPjgFW2B-tMRxmZdxkSYdErXJ6NZPcr_FXFIbNUA4_au4YujQ/exec';</script>
-<script src="../gas-bridge.js"></script>
-    <script src="https://unpkg.com/html5-qrcode"></script>
-    <style>
-      body { margin:10px; font-family:Arial,sans-serif; max-width:600px; margin:auto; background:#f4f7f9; }
-      h3 { text-align:center; color:#333; }
-      .input-group { margin-bottom:20px; background:#fff; padding:15px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
-      label { font-weight:bold; display:block; margin-bottom:5px; }
-      #workerName { width:100%; padding:15px; font-size:24px; border:2px solid #007bff; border-radius:8px; }
-      #startBtn { display:block; width:100%; padding:20px; font-size:24px; font-weight:bold; border:none; border-radius:8px; cursor:pointer; background:#007bff; color:white; }
-      #reader { width:100%; margin:15px auto; display:none; border-radius:10px; overflow:hidden; }
-      #result { margin-top:15px; padding:20px; border:3px solid #ccc; border-radius:8px; font-size:18px; font-weight:bold; text-align:center; white-space:pre-wrap; background:#fff; }
-      .success { background-color:#e6ffe6!important; color:#008000; border-color:#008000!important; }
-      .failure { background-color:#ffe6e6!important; color:#cc0000; border-color:#cc0000!important; font-size: 14px!important; }
-      #historyList { padding:0; list-style:none; }
-      .history-card { background:#fff; border:1px solid #ddd; border-left:6px solid #ccc; margin-bottom:8px; padding:12px; border-radius:4px; box-shadow:0 1px 2px rgba(0,0,0,0.05); }
-      .status-blue { border-left-color:#007bff; color:#007bff; }
-      .status-orange { border-left-color:#ff8c00; color:#ff8c00; }
-      .status-green { border-left-color:#28a745; color:#28a745; }
-    </style>
-  <title>溶接QRコード履歴 記録アプリ</title>
+<style>
+  :root {
+    --ink: #111827; --sub: #4b5563; --line: #d1d5db; --bg: #eef1f5; --card: #fff;
+    --blue: #1d64d8; --ok: #15803d; --okbg: #dcfce7; --warn: #b45309; --warnbg: #fef3c7;
+    --ng: #c81e1e; --ngbg: #fee2e2; --dark: #111827;
+    --s1: #1d64d8; --s2: #ea7a00; --s3: #15803d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 16px;
+    -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .55; }
+  /* 画面の高さに合わせて固定。カメラは常に見え、下の一覧だけがスクロールする */
+  .app { max-width: 560px; margin: 0 auto; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  .app > * { flex: none; }
+
+  /* ===== ヘッダー ===== */
+  header {
+    background: var(--dark); color: #fff; display: flex; align-items: center; gap: 8px;
+    padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
+  }
+  .ttl { font-weight: 800; font-size: 17px; white-space: nowrap; }
+  #workerBtn {
+    flex: 1; min-width: 0; min-height: 50px; border: 2px solid #fff; border-radius: 12px;
+    background: transparent; color: #fff; font-size: clamp(16px, 5.4vw, 22px); font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px;
+  }
+  #workerBtn small { font-size: 12px; font-weight: 700; opacity: .75; }
+  #workerBtn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #workerBtn.need { background: #f59e0b; border-color: #f59e0b; color: #111; }
+  #net {
+    min-width: 74px; min-height: 50px; border-radius: 12px; border: 0; padding: 2px 8px;
+    font-size: 12px; font-weight: 800; line-height: 1.25; background: #374151; color: #fff;
+  }
+  #net b { display: block; font-size: 19px; }
+  #net.ok { background: #166534; }
+  #net.busy { background: #b45309; }
+  #net.off { background: var(--ng); }
+  @media (max-width: 380px) { .ttl, #workerBtn small.ar { display: none; } #net { min-width: 64px; } }
+
+  /* ===== カメラ ===== */
+  .cam { position: relative; background: #000; height: clamp(210px, 40vh, 470px); height: clamp(210px, 40dvh, 470px); overflow: hidden; }
+  #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #frame {
+    position: absolute; left: 50%; top: 50%; height: 84%; aspect-ratio: 1 / 1; max-width: 80%;
+    transform: translate(-50%, -50%); border-radius: 14px; pointer-events: none;
+    box-shadow: 0 0 0 100vmax rgba(0,0,0,.42); overflow: hidden;
+  }
+  #frame i { position: absolute; width: 34px; height: 34px; border: 6px solid #fff; }
+  #frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+  #frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
+  #frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
+  #frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+  #frame b {
+    position: absolute; left: 6%; right: 6%; top: 0; height: 3px; border-radius: 2px;
+    background: rgba(255,255,255,.85); box-shadow: 0 0 10px rgba(255,255,255,.9);
+    animation: sweep 1.6s ease-in-out infinite alternate; will-change: transform;
+  }
+  @keyframes sweep { from { transform: translateY(0); } to { transform: translateY(var(--fh, 240px)); } }
+  .cam.hit #frame i { border-color: #4ade80; }
+  .cam.bad #frame i { border-color: #f87171; }
+  .cam.dup #frame i { border-color: #fbbf24; }
+  .cam:not(.on) #frame, .cam:not(.on) .camHint, .cam:not(.on) #flash { display: none; }
+  .camHint {
+    position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #fff;
+    font-size: 14px; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none;
+  }
+  /* 読めた瞬間に大きく知らせる（音が出ない iPhone でも分かるように） */
+  #flash {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 110px; font-weight: 900; color: #fff; opacity: 0; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0,0,0,.5);
+  }
+  #flash.ok { background: rgba(22,163,74,.55); animation: fl .55s ease-out; }
+  #flash.dup { background: rgba(217,119,6,.55); animation: fl .7s ease-out; }
+  #flash.bad { background: rgba(220,38,38,.55); animation: fl .7s ease-out; }
+  @keyframes fl { 0% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
+  #camCover {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: safe center; gap: 10px; padding: 14px; background: #1f2937; color: #fff; text-align: center;
+    overflow-y: auto;
+  }
+  .cam.on #camCover { display: none; }
+  .cam.err #startBtn { min-height: 56px; font-size: 20px; flex: none; }
+  .cam.err #startBtn small { display: none; }
+  #startBtn {
+    width: 100%; max-width: 380px; min-height: 92px; border: 0; border-radius: 18px;
+    background: var(--blue); color: #fff; font-size: 28px; font-weight: 800; line-height: 1.2;
+    box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  }
+  #startBtn small { display: block; font-size: 15px; font-weight: 700; opacity: .85; }
+  #camErr { font-size: 15px; line-height: 1.5; color: #fecaca; font-weight: 700; white-space: pre-wrap; }
+  #extBtn { display: none; min-height: 56px; padding: 0 18px; border: 0; border-radius: 12px; background: #f59e0b; color: #111; font-size: 18px; font-weight: 800; }
+  .zoomTag, #soundChip {
+    position: absolute; top: 8px; background: rgba(0,0,0,.6); color: #fff;
+    font-size: 13px; font-weight: 800; padding: 4px 9px; border-radius: 8px; display: none;
+  }
+  .zoomTag { left: 8px; }
+  #soundChip { right: 8px; border: 0; font-size: 14px; padding: 8px 10px; }
+
+  /* ===== 結果表示 ===== */
+  #msg {
+    min-height: 78px; padding: 8px 14px; display: flex; flex-direction: column; justify-content: center;
+    background: #fff; border-bottom: 1px solid var(--line); transition: background-color .12s;
+  }
+  #msg .m1 { font-size: 21px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+  #msg .m2 { font-size: 14px; font-weight: 700; color: var(--sub); margin-top: 3px; line-height: 1.35; overflow-wrap: anywhere; }
+  #msg.ok { background: var(--okbg); } #msg.ok .m1 { color: var(--ok); }
+  #msg.warn { background: var(--warnbg); } #msg.warn .m1 { color: var(--warn); }
+  #msg.ng { background: var(--ngbg); } #msg.ng .m1 { color: var(--ng); }
+
+  /* ===== 道具 ===== */
+  .tools { display: flex; gap: 8px; padding: 8px 10px; background: #fff; border-bottom: 1px solid var(--line); }
+  .tools button {
+    flex: 1; min-height: 52px; border: 2px solid #9ca3af; border-radius: 12px; background: #fff;
+    font-size: 16px; font-weight: 800; padding: 0 4px;
+  }
+  .tools button.on { background: #fde68a; border-color: #d97706; }
+  .tools button[hidden] { display: none; }
+  #stopBtn { border-color: var(--blue); color: var(--blue); }
+  #stopBtn.run { border-color: var(--ng); color: var(--ng); }
+
+  /* ===== 下の一覧（ここだけスクロール） ===== */
+  .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  #storeWarn { display: none; margin: 8px 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--ngbg); color: var(--ng); font-weight: 800; font-size: 14px; line-height: 1.4; }
+  .stat { display: flex; gap: 8px; padding: 8px 10px 4px; }
+  .stat div { flex: 1; background: #fff; border-radius: 12px; padding: 6px 10px; border: 1px solid var(--line); }
+  .stat span { display: block; font-size: 12px; font-weight: 700; color: var(--sub); }
+  .stat b { font-size: 24px; font-weight: 800; }
+  .stat .pend b { color: var(--warn); }
+  .sec { padding: 8px 10px 4px; font-size: 14px; font-weight: 800; color: var(--sub); }
+  .list { list-style: none; margin: 0; padding: 0 10px; display: flex; flex-direction: column; gap: 6px; }
+  .it {
+    background: var(--card); border-radius: 10px; border: 1px solid var(--line); border-left: 7px solid var(--ok);
+    padding: 8px 10px; display: flex; gap: 8px; align-items: center;
+  }
+  .it.wait, .it.send, .it.chk { border-left-color: #f59e0b; }
+  .it.full { border-left-color: #f59e0b; background: #fffbeb; flex-wrap: wrap; }
+  .it.ng { border-left-color: var(--ng); background: #fff7f7; flex-wrap: wrap; }
+  .it .bd { flex: 1; min-width: 0; }
+  .it .r1 { display: flex; align-items: baseline; gap: 8px; }
+  .it .code { font-size: 17px; font-weight: 800; overflow-wrap: anywhere; flex: 1; min-width: 0; }
+  .it .qty { font-size: 17px; font-weight: 800; white-space: nowrap; }
+  .r2 { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .tag { background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+  .tag.h3 { background: #fee2e2; color: #b91c1c; }
+  .tag.dim { background: #fef3c7; color: #92400e; font-size: 13px; }
+  .it .r3 { font-size: 12px; color: var(--sub); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .st { font-weight: 800; padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+  .st.ok { background: var(--okbg); color: var(--ok); }
+  .st.wait, .st.send, .st.chk, .st.full { background: var(--warnbg); color: var(--warn); }
+  .st.ng { background: var(--ngbg); color: var(--ng); }
+  .res { font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--ok); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .err { color: var(--ng); font-weight: 700; font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+  .note { color: var(--warn); font-weight: 700; font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+  .stages { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+  .stages div { font-size: 12px; background: #fff; border: 1px solid #e5e7eb; border-left: 5px solid; border-radius: 4px; padding: 3px 6px; }
+  .stages b { font-size: 13px; }
+  .k1 { border-left-color: var(--s1) !important; } .k1 b { color: var(--s1); }
+  .k2 { border-left-color: var(--s2) !important; } .k2 b { color: var(--s2); }
+  .k3 { border-left-color: var(--s3) !important; } .k3 b { color: var(--s3); }
+  .acts { display: flex; flex-direction: column; gap: 6px; }
+  .it.ng .acts, .it.full .acts { flex-direction: row; width: 100%; }
+  .it.ng .acts button, .it.full .acts button { flex: 1; }
+  .acts button { min-width: 64px; min-height: 44px; border-radius: 9px; border: 2px solid #9ca3af; background: #fff; font-size: 15px; font-weight: 800; }
+  .acts .re { border-color: var(--blue); color: var(--blue); }
+  .acts .del { border-color: var(--ng); color: var(--ng); }
+  .empty { text-align: center; color: #9ca3af; font-size: 14px; padding: 14px; }
+  details.srv { margin: 12px 10px 8px; background: #fff; border-radius: 12px; border: 1px solid var(--line); }
+  details.srv summary { padding: 14px 12px; font-weight: 800; font-size: 15px; color: var(--sub); list-style: none; display: flex; align-items: center; gap: 6px; }
+  details.srv summary::-webkit-details-marker { display: none; }
+  details.srv summary::before { content: "▶"; font-size: 12px; transition: transform .15s; }
+  details.srv[open] summary::before { transform: rotate(90deg); }
+  #srvReload { margin-left: auto; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 2px solid #9ca3af; background: #fff; font-size: 13px; font-weight: 800; }
+  #srvList { list-style: none; margin: 0; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 5px; }
+  #srvList li.h { border: 1px solid #e5e7eb; border-left: 6px solid #9ca3af; border-radius: 6px; padding: 6px 8px; font-size: 13px; }
+  #srvList .t1 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  #srvList .t1 .s { font-weight: 800; }
+  #srvList .t1 .d { margin-left: auto; color: var(--sub); font-weight: 700; }
+  #srvList .t2 { font-weight: 800; font-size: 15px; margin-top: 3px; overflow-wrap: anywhere; }
+  #srvList .t3 { color: var(--sub); font-size: 12px; margin-top: 2px; }
+  .foot { text-align: center; color: #9ca3af; font-size: 11px; padding: 4px 0 8px; }
+
+  /* ===== 全画面の重ね表示（作業者えらび・別画面） ===== */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; background: rgba(17,24,39,.94); display: none;
+    flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px); overflow-y: auto;
+  }
+  .overlay.show { display: flex; }
+  .overlay h2 { color: #fff; margin: 0 0 4px; font-size: 24px; text-align: center; }
+  .overlay p { color: #d1d5db; margin: 0 0 14px; font-size: 14px; text-align: center; line-height: 1.5; }
+  #pickGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 560px; width: 100%; margin: 0 auto; }
+  #pickGrid button {
+    min-height: 74px; border-radius: 14px; border: 3px solid transparent; background: #fff;
+    font-size: 23px; font-weight: 800; padding: 4px; overflow-wrap: anywhere;
+  }
+  #pickGrid button.cur { border-color: #f59e0b; background: #fef3c7; }
+  #pickGrid .empty { grid-column: 1 / -1; color: #d1d5db; font-size: 16px; line-height: 1.6; }
+  .ovFoot { display: flex; gap: 10px; max-width: 560px; width: 100%; margin: 14px auto 0; }
+  .ovFoot button { flex: 1; min-height: 56px; border-radius: 12px; border: 2px solid #9ca3af; background: transparent; color: #fff; font-size: 16px; font-weight: 800; }
+  #retired .big { max-width: 420px; width: 100%; margin: 10px auto 0; min-height: 64px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font-size: 20px; font-weight: 800; }
+
+  /* ===== 確かめる窓（同じ札をもう一度・3H の寸法） ===== */
+  .dlg {
+    position: fixed; inset: 0; z-index: 45; background: rgba(17,24,39,.72); display: none;
+    align-items: flex-end; justify-content: center; padding: 10px 10px calc(env(safe-area-inset-bottom) + 10px);
+  }
+  .dlg.show { display: flex; }
+  .dlg .box {
+    width: 100%; max-width: 540px; max-height: 100%; overflow-y: auto; background: #fff; border-radius: 18px;
+    padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: pop .2s ease-out;
+  }
+  .dlg h3 { margin: 0; font-size: 21px; line-height: 1.3; }
+  .dlg .sub { margin-top: 4px; font-size: 14px; color: var(--sub); font-weight: 700; line-height: 1.45; }
+  .dlg .tagline { margin-top: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; }
+  .dlg .tagline .code { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+  /* ボタンは窓の下に固定（小さい画面で窓がスクロールしても押せるように） */
+  .dlg .btns { display: flex; gap: 8px; margin-top: 12px; position: sticky; bottom: -14px; background: #fff; padding-bottom: 14px; margin-bottom: -14px; z-index: 1; }
+  .dlg .btns button { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid #9ca3af; background: #fff; font-size: 18px; font-weight: 800; line-height: 1.2; }
+  .dlg .btns button small { display: block; font-size: 12px; font-weight: 700; opacity: .8; }
+  .dlg .btns .go { background: var(--blue); border-color: var(--blue); color: #fff; flex: 1.4; }
+  .dlg .btns .go.warn { background: #d97706; border-color: #d97706; }
+  #againBox { border-top: 8px solid #f59e0b; }
+  #dimBox { border-top: 8px solid #dc2626; }
+  #dimPrev { margin-top: 10px; text-align: center; font-size: 15px; font-weight: 700; color: var(--sub); }
+  #dimPrev b { display: block; font-size: 44px; color: var(--ink); line-height: 1.15; }
+  #dimWarn { margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--ng); line-height: 1.4; }
+  #dimView {
+    margin-top: 10px; min-height: 64px; border: 3px solid #dc2626; border-radius: 12px; display: flex;
+    align-items: center; justify-content: flex-end; padding: 0 14px; font-size: 40px; font-weight: 800; letter-spacing: .02em;
+  }
+  #dimView span { font-size: 20px; color: var(--sub); margin-left: 8px; }
+  #dimView.bad { border-color: #9ca3af; color: #9ca3af; }
+  #dimPad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px; }
+  #dimPad button { min-height: 56px; border-radius: 12px; border: 2px solid #d1d5db; background: #f8fafc; font-size: 26px; font-weight: 800; }
+  #dimPad button:active { background: #e5e7eb; }
+  @media (max-height: 700px) {
+    .dlg .box { padding: 10px 12px; }
+    .dlg h3 { font-size: 19px; }
+    #dimView { min-height: 50px; font-size: 32px; margin-top: 6px; }
+    #dimPad { gap: 5px; margin-top: 6px; }
+    #dimPad button { min-height: 46px; font-size: 22px; }
+    .dlg .btns button { min-height: 54px; }
+    .dlg .btns { bottom: -10px; padding-bottom: 10px; margin-bottom: -10px; }
+  }
+  .spin { display: inline-block; width: 18px; height: 18px; border: 3px solid #d1d5db; border-top-color: var(--blue); border-radius: 50%; animation: rot .8s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  /* 失敗のお知らせ（結果表示のすぐ下に差し込む。ボタンを隠さない。確認を押すまで消えない） */
+  #alarm { background: var(--ng); color: #fff; padding: 8px 12px; display: none; }
+  #alarm.show { display: block; animation: pop .25s ease-out; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+  #alarm .a1 { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #alarm .a2 { font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #alarm .ab { display: flex; gap: 8px; margin-top: 6px; }
+  #alarm button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: var(--ng); font-size: 15px; font-weight: 800; }
+  #alarm button.sub { background: transparent; color: #fff; border: 2px solid #fff; }
+</style>
 </head>
-  <body>
-    <h3>溶接QR記録アプリ</h3>
-    <div class="input-group">
-      <label>作業者名:</label>
-      <select id="workerName"><option value="">-- 選択 --</option></select>
+<body>
+<div class="app">
+  <header>
+    <span class="ttl">溶接QR</span>
+    <button id="workerBtn" type="button"><small class="ar">作業者</small><span class="nm" id="workerName">名前を選ぶ</span><small>▼</small></button>
+    <button id="net" type="button" title="送信の状態"><b id="netN">0</b><span id="netT">送信済</span></button>
+  </header>
+
+  <div class="cam" id="cam">
+    <video id="video" playsinline muted autoplay></video>
+    <div id="frame"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="flash"></div>
+    <div class="zoomTag" id="zoomTag"></div>
+    <button id="soundChip" type="button">🔇 タップで音ON</button>
+    <div class="camHint">QRを1枚だけ枠の中へ / Satu QR ke dalam kotak</div>
+    <div id="camCover">
+      <button id="startBtn" type="button">📷 スキャン開始<small>Mulai scan</small></button>
+      <div id="camErr"></div>
+      <button id="extBtn" type="button">ブラウザで開く / Buka di browser</button>
     </div>
-    <button id="startBtn">📷 スキャン開始</button>
-    <div id="reader"></div>
-    <div id="result">作業者を選択してスキャンを開始してください</div>
-    
-    <div id="lastScanned">
-      <strong>本日の作業履歴（最新順）</strong>
-      <ul id="historyList"><li>読み込み中...</li></ul>
+  </div>
+
+  <div id="msg"><div class="m1">準備できました</div><div class="m2">作業者を確かめて「スキャン開始」を押してください</div></div>
+
+  <div id="alarm">
+    <div class="a1" id="alarmT">記録できませんでした</div>
+    <div class="a2" id="alarmD"></div>
+    <div class="ab">
+      <button id="alarmShow" class="sub" type="button">見る / Lihat</button>
+      <button id="alarmOk" type="button">確認しました / OK</button>
     </div>
+  </div>
 
-    <script>
-      const resultDiv = document.getElementById('result');
-      const startBtn = document.getElementById('startBtn');
-      const readerDiv = document.getElementById('reader');
-      const workerNameSelect = document.getElementById('workerName');
-      const historyList = document.getElementById('historyList');
-      let html5Qrcode;
+  <div class="tools">
+    <button id="torchBtn" type="button" hidden>💡 ライト</button>
+    <button id="zoomBtn" type="button" hidden>🔍 1倍</button>
+    <button id="stopBtn" type="button">▶ 開始 / Mulai</button>
+  </div>
 
-      function onScanSuccess(decodedText){
-        stopCamera();
-        const workerName = workerNameSelect.value;
-        
-        
-        const qrParts = decodedText.split(",");
-        const is3H = qrParts.length >= 6 && qrParts[5].includes("3H");
+  <div class="scroll" id="scroll">
+    <div id="storeWarn">この端末に保存できません（プライベートモード？）。送信待ちが 0 になるまで画面を閉じないでください / Jangan tutup</div>
+    <div class="stat">
+      <div><span>今日の記録（この作業者）</span><b id="todayN">0</b> 件</div>
+      <div class="pend"><span>送信待ち</span><b id="pendN">0</b> 件</div>
+    </div>
+    <div class="sec">この端末で読んだもの</div>
+    <ul class="list" id="list"></ul>
+    <details class="srv" id="srv">
+      <summary>本日の作業履歴（サーバー）<button id="srvReload" type="button">↻ 更新</button></summary>
+      <ul id="srvList"><li class="empty">開くと読み込みます（30秒ほどかかります）</li></ul>
+    </details>
+    <div class="foot">溶接QR記録アプリ v2</div>
+  </div>
+</div>
 
-        if (is3H) {
-          resultDiv.textContent = "⚙️ 照合中...";
-          
-          google.script.run
-            .withSuccessHandler(res => {
-              let dimension = "";
-              if (res.isDuplicate && res.dimension) {
-                
-                if (!confirm(`【3H確認】\n以前入力された寸法は「${res.dimension}mm」です。\nこのまま記録してよろしいですか？`)) {
-                  showStartButton('📷 スキャンをやり直す');
-                  return;
-                }
-                dimension = res.dimension;
-              } else {
-                
-                while (true) {
-                  const input = window.prompt("【3H:初回】図面を確認して全長寸法を入力してください（数字のみ）");
-                  if (input === null) { showStartButton('📷 スキャンをやり直す'); return; }
-                  if (input !== "" && !isNaN(input) && !/\s/.test(input)) {
-                    dimension = input;
-                    break;
-                  }
-                  alert("❌ 半角数字のみで入力してください。");
-                }
-              }
-              
-              executeRecord(workerName, decodedText, dimension);
-            })
-            .checkExistingDimension(decodedText); 
+<div id="picker" class="overlay">
+  <h2>作業者をえらぶ</h2>
+  <p>Pilih nama Anda</p>
+  <div id="pickGrid"></div>
+  <div class="ovFoot">
+    <button id="pickReload" type="button">↻ 名前を読み直す</button>
+    <button id="pickClose" type="button">閉じる</button>
+  </div>
+</div>
+
+<div id="retired" class="overlay">
+  <h2>別の画面で開いています</h2>
+  <p>このアプリは別のタブ（画面）でも開かれたので、こちらは止めました。<br>二重に送らないためです。<br>Aplikasi dibuka di tab lain.</p>
+  <button class="big" id="takeBack" type="button">この画面で使う / Pakai di sini</button>
+</div>
+
+<!-- 同じ札をもう一度読んだとき -->
+<div id="again" class="dlg">
+  <div class="box" id="againBox">
+    <h3 id="againTitle">⚠ この札はさっき記録しました</h3>
+    <div class="sub" id="againWhen"></div>
+    <div class="tagline"><div class="code" id="againCode"></div><div class="r2" id="againTags"></div></div>
+    <div class="sub" id="againNote"></div>
+    <div class="btns">
+      <button id="againNo" type="button">やめる<small>Batal</small></button>
+      <button id="againYes" class="go warn" type="button"><span id="againYesT">次の工程も記録</span><small id="againYesS">Catat lagi</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- 3H 品の寸法 -->
+<div id="dim" class="dlg">
+  <div class="box" id="dimBox">
+    <h3 id="dimTitle">【3H】全長寸法</h3>
+    <div class="tagline"><div class="code" id="dimCode"></div><div class="r2" id="dimTags"></div></div>
+    <div id="dimLoad" class="sub"><span class="spin"></span>前回の寸法を確認中… / Memeriksa</div>
+    <div id="dimPrev"></div>
+    <div id="dimWarn"></div>
+    <div id="dimInput">
+      <div class="sub">図面を確認して、全長寸法を入力（数字のみ・mm）<br>Lihat gambar, masukkan panjang total (angka, mm)</div>
+      <div id="dimView" class="bad">0<span>mm</span></div>
+      <div id="dimPad">
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="bs">⌫</button>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="dimNo" type="button">やめる<small>Batal</small></button>
+      <button id="dimYes" class="go" type="button">記録する<small>Catat</small></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+const GAS_URL = window.GAS_URL;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const pad = n => String(n).padStart(2, '0');
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const hms = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
+const when = t => (dayKey(t) === dayKey(Date.now()) ? '' : (new Date(t).getMonth() + 1) + '/' + new Date(t).getDate() + ' ') + hms(t);
+
+// 同じ札をこの時間内にもう一度読んだら、すぐには記録せず「次の工程も記録？」と聞く
+const AGAIN_MS = 10 * 60 * 1000;
+
+// ---- この画面が「送る係」であることの印 ----
+// 新しく開いた画面が印を書き換える。古い画面は送る直前・保存する直前にこれを見て、自分でなければ止まる（二重送信を防ぐ）
+const ME = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+try { localStorage.setItem('ysq.owner', ME); } catch (e) {}
+const isOwner = () => { try { const o = localStorage.getItem('ysq.owner'); return o == null || o === ME; } catch (e) { return true; } };
+
+// ---- 状態（先にまとめて宣言しておく） ----
+// この端末の保存は ysq.〜（同じ github.io の他のアプリと混ざらないように）
+let worker = LS.get('ysq.worker', null);
+if (worker == null) { try { worker = localStorage.getItem('lastWorker') || ''; } catch (e) { worker = ''; } }   // 前の版で選んでいた名前を引き継ぐ
+let workerDay = LS.get('ysq.workerDay', '');
+let workers = LS.get('ysq.workers', []);
+let workersErr = '', workersTry = 0, workersTimer = 0;
+let log = LS.get('ysq.log', []);
+let retired = false, storeOk = true;
+let sending = false, offline = false, pumpTimer = 0, sentSinceRefresh = false;
+let camOn = false, starting = null, camGen = 0, stream = null, track = null, loopTimer = 0, turn = 0;
+let detector = null, natFail = 0, zxReady = false, zxLoading = null, zxDead = false;
+let wakeLock = null, resumeOnShow = false, lastFrameT = -1, lastFrameAt = 0;
+let zoomSteps = [], zoomIdx = 0, torchOn = false;
+let lastText = '', lastSeen = 0, lastBad = '', lastBadAt = 0, lastMulti = 0, lastScanAt = 0;
+let msgTimer = 0, camFlashTimer = 0, actx = null;
+let againState = null, againTimer = 0, dimState = null, dimSeq = 0;
+let lastDone = { text: '', t: 0 };   // 最後に記録へ回した札（カメラを開き直しても消さない）
+let startingGen = 0, useRvfc = false, lastZxTry = 0, lastZxMsg = 0, lastWriteAt = 0, histTimer = 0;
+
+/* ================= サーバー通信 ================= */
+// GAS の doPost（GitHubBridge.gs）に {fn, args} を送る。
+// e.unsure=true は「サーバーに届いたかどうか分からない失敗」（途中で切れた・時間切れ・応答が読めない）。
+// 溶接の記録は同じ札を送るたびに工程が進むので、unsure のときはそのまま送り直さず、先にサーバーの履歴で確かめる。
+async function gas(fn, args, timeoutMs) {
+  const ctl = 'AbortController' in window ? new AbortController() : null;
+  const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 30000) : 0;
+  const fail = (msg, timeout) => { const e = new Error(msg); e.unsure = true; e.timeout = !!timeout; e.net = navigator.onLine === false; return e; };
+  let text, res;
+  try {
+    res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // CORS の事前確認を起こさない
+      body: JSON.stringify({ fn: fn, args: args || [] }),
+      redirect: 'follow',
+      signal: ctl ? ctl.signal : undefined
+    });
+    text = await res.text();
+  } catch (e) {
+    if (ctl && ctl.signal.aborted) throw fail('サーバーの返事が遅れています（時間切れ）', true);
+    throw fail('サーバーにつながりません（電波を確認）');
+  } finally { clearTimeout(tm); }
+  let d;
+  try { d = JSON.parse(text); }
+  catch (e) { throw fail('サーバーが混み合っています（応答 ' + res.status + '）'); }
+  if (!d || !d.ok) {
+    const msg = String((d && d.error) || 'サーバーでエラーが起きました');
+    const e = new Error(msg);
+    // ロック待ちは書き込みの前に起きるので、待ってから送り直してよい
+    e.lock = /lock|ロック/i.test(msg);
+    // そのほかの一時的な不調（時間切れ・回数制限など）は、書き込んだあとかもしれないので確かめる
+    // Google 側のエラー（sorry / internal / 内部エラー など）も、書き込みのあとに起きることがあるので確かめる
+    e.unsure = !e.lock && /timed? ?out|タイムアウト|時間|Service|サービス|too many|回数|しばらく|一時|busy|混|sorry|internal|内部|server error|サーバー ?エラー|exception|予期|unexpected|quota|上限/i.test(msg);
+    // すでに 3 回（仮付・溶接・検査）記録済み
+    if (msg.indexOf('重複情報|') >= 0) { e.full = true; e.info = msg.split('重複情報|')[1].split(',').map(s => s.trim()); }
+    throw e;
+  }
+  return d.result;
+}
+
+/* ================= 音・振動・大きな表示 ================= */
+function audioInit() {
+  try {
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }   // iPhone のマナーモードでも鳴らす
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      actx.onstatechange = soundChip;
+    }
+    if (actx.state !== 'running') actx.resume().catch(() => {});
+  } catch (e) {}
+  setTimeout(soundChip, 150);
+}
+['pointerup', 'touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, audioInit, { capture: true, passive: true }));
+function soundChip() { $('soundChip').style.display = camOn && (!actx || actx.state !== 'running') ? 'block' : 'none'; }
+function tone(freq, ms, type, at, vol) {
+  if (!actx || actx.state !== 'running') return;
+  const t0 = actx.currentTime + (at || 0);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.25, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + ms / 1000);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t0); o.stop(t0 + ms / 1000 + 0.02);
+}
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+const sound = {
+  ok() { tone(1760, 110, 'sine', 0, 0.3); buzz(60); },
+  ask() { tone(1320, 90, 'sine', 0, 0.25); tone(1760, 120, 'sine', 0.12, 0.25); buzz([50, 50, 50]); },
+  warn() { tone(880, 90, 'square', 0, 0.12); tone(880, 90, 'square', 0.14, 0.12); buzz([40, 60, 40]); },
+  ng() { tone(220, 450, 'square', 0, 0.18); buzz([200, 80, 200]); }
+};
+function camFlash(cls, mark) {
+  const c = $('cam'), f = $('flash');
+  c.classList.remove('hit', 'bad', 'dup');
+  f.className = ''; f.textContent = mark || '';
+  void f.offsetWidth;
+  c.classList.add(cls === 'ok' ? 'hit' : cls);
+  f.className = cls;
+  clearTimeout(camFlashTimer);
+  camFlashTimer = setTimeout(() => { c.classList.remove('hit', 'bad', 'dup'); f.className = ''; }, 750);
+}
+function showMsg(kind, m1, m2, holdMs) {
+  const el = $('msg');
+  el.className = kind || '';
+  el.innerHTML = '<div class="m1">' + esc(m1) + '</div>' + (m2 ? '<div class="m2">' + esc(m2) + '</div>' : '');
+  clearTimeout(msgTimer);
+  if (holdMs) msgTimer = setTimeout(idleMsg, holdMs);
+}
+function idleMsg() {
+  if (camOn) showMsg('', '📷 読み取り中…', 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat');
+  else if (starting) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');
+  else showMsg('', '止まっています', '「スキャン開始」を押すと読み取りを始めます / Tekan Mulai');
+}
+
+/* ================= 作業者 ================= */
+function renderWorker() {
+  $('workerName').textContent = worker || '名前を選ぶ';
+  $('workerBtn').classList.toggle('need', !worker);
+  renderStats();
+}
+function renderPicker() {
+  const g = $('pickGrid');
+  if (!workers.length) {
+    g.innerHTML = workersErr
+      ? '<div class="empty">名前を読めませんでした（電波を確認）<br>Gagal memuat nama<br>' + esc(workersErr) + '<br>自動でやり直しています…</div>'
+      : '<div class="empty">名前を読込中...</div>';
+    return;
+  }
+  g.innerHTML = workers.map(n => '<button type="button" data-n="' + esc(n) + '"' + (n === worker ? ' class="cur"' : '') + '>' + esc(n) + '</button>').join('');
+}
+function pickerOpen() { return $('picker').classList.contains('show'); }
+function openPicker() { cancelAgain(); cancelDim(); renderPicker(); $('picker').classList.add('show'); }
+function closePicker() { $('picker').classList.remove('show'); lastText = ''; lastSeen = 0; }
+$('pickGrid').onclick = ev => {
+  const b = ev.target.closest('button[data-n]');
+  if (!b) return;
+  worker = b.dataset.n;
+  workerDay = dayKey(Date.now());
+  LS.set('ysq.worker', worker); LS.set('ysq.workerDay', workerDay);
+  renderWorker(); renderList();
+  closePicker();
+  showMsg('ok', '作業者：' + worker, camOn ? 'このまま読み取りを続けられます' : 'カメラを開きます', 2500);
+  if (!camOn) startCam();
+};
+$('workerBtn').onclick = openPicker;
+$('pickClose').onclick = () => {
+  // 名前が選ばれたまま閉じた＝今日もこの名前でよい、と確かめたことにする
+  if (worker) { workerDay = dayKey(Date.now()); LS.set('ysq.workerDay', workerDay); }
+  closePicker();
+};
+// 日が変わったのに、まだ作業者を確かめていない
+const needDayCheck = () => !!worker && workerDay !== dayKey(Date.now());
+$('pickReload').onclick = () => { workers = []; workersErr = ''; renderPicker(); loadWorkers(); };
+async function loadWorkers() {
+  clearTimeout(workersTimer);
+  try {
+    const list = await gas('getWorkerList', [], 20000);
+    if (!Array.isArray(list)) throw new Error('名前の一覧が空です');
+    workers = list.map(String).filter(Boolean);
+    workersErr = ''; workersTry = 0;
+    LS.set('ysq.workers', workers);
+    if (worker && workers.length && !workers.includes(worker)) {   // 一覧に無い名前は使わない
+      worker = ''; LS.set('ysq.worker', ''); renderWorker();
+      if (!pickerOpen()) openPicker();
+    }
+  } catch (e) {
+    if (!workers.length) workers = LS.get('ysq.workers', []);
+    workersErr = e.message;
+    if (!workers.length) workersTimer = setTimeout(loadWorkers, Math.min(30000, 3000 * Math.pow(2, workersTry++)));
+  }
+  renderPicker();
+}
+
+/* ================= 札の中身 ================= */
+const fieldsOf = text => String(text).split(',').map(s => s.trim());
+// QR：EDI記号, 数量, 印刷タグ, EDI納入場所, M工程日, 作成場所（作成場所に 3H が入る札は寸法が要る）
+const is3H = text => { const p = String(text).split(','); return p.length >= 6 && p[5].includes('3H'); };
+function tagsHtml(text) {
+  const f = fieldsOf(text);
+  const out = [];
+  [f[2], f[3], f[4] ? '📅' + f[4] : '', f[5]].forEach(t => { if (t && t !== '-') out.push('<span class="tag">' + esc(t) + '</span>'); });
+  if (is3H(text)) out.unshift('<span class="tag h3">3H</span>');
+  return out.join('');
+}
+const qtyOf = text => { const q = fieldsOf(text)[1]; return q && /^\d+$/.test(q) ? '×' + q : ''; };
+// サーバーの状態の文字から工程の段階（1=仮付済 2=溶接済 3=検査済）
+const stageOf = s => { s = String(s || ''); return /完了/.test(s) ? 3 : /検査待ち/.test(s) ? 2 : /次工程/.test(s) ? 1 : 0; };
+const stageCls = s => ['', 'k1', 'k2', 'k3'][stageOf(s)] || '';
+
+/* ================= 記録の一覧と送信待ち ================= */
+// st: wait=送信待ち / send=送信中 / chk=届いたか確認中 / ok=記録済 / full=既に3回記録済 / ng=失敗（再送か削除を選ぶ）
+const isPend = x => x.st === 'wait' || x.st === 'send' || x.st === 'chk';
+function cleanLog() {
+  const now = Date.now(), today = dayKey(now);
+  // 前の日の記録済は消す（ただし日付をまたいだ直後の読み直しに気づけるよう、10 分は残す）
+  log = log.filter(x => x && x.text && x.id && !((x.st === 'ok' || x.st === 'full') && dayKey(x.t) !== today && now - x.t > AGAIN_MS));
+  // 多すぎるときは古い「記録済」だけ捨てる（送信待ち・失敗は絶対に捨てない）
+  for (let i = log.length - 1; i >= 0 && log.length > 400; i--) if (log[i].st === 'ok' || log[i].st === 'full') log.splice(i, 1);
+}
+function saveLog() {
+  if (retired) return;
+  if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった
+  const ok = LS.set('ysq.log', log);
+  if (ok !== storeOk) { storeOk = ok; $('storeWarn').style.display = ok ? 'none' : 'block'; }
+}
+// 今日の記録数（作業者ごと）。一覧は古いものから消えるので、数は別に数える
+function bumpCount(x) {
+  const today = dayKey(Date.now());
+  let c = LS.get('ysq.cnt', null);
+  if (!c || c.day !== today) c = { day: today, by: {} };
+  c.by[x.w] = (c.by[x.w] || 0) + 1;
+  LS.set('ysq.cnt', c);
+  lastWriteAt = Date.now();
+}
+function countToday(w) { const c = LS.get('ysq.cnt', null); return c && c.day === dayKey(Date.now()) ? (c.by[w] || 0) : 0; }
+let seq = 0;
+const newId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7) + (seq++).toString(36);
+
+function stagesHtml(info) {
+  const s = info || [];
+  const row = (k, name, t, n) => '<div class="' + k + '"><b>' + name + '</b>　⌚ ' + esc(t || '-') + ' / 👤 ' + esc(n || '-') + '</div>';
+  return '<div class="stages">' + row('k1', '🔵 仮付完了', s[0], s[1]) + row('k2', '🟠 溶接完了', s[2], s[3]) + row('k3', '🟢 検査完了', s[4], s[5]) + '</div>';
+}
+function itemHtml(x) {
+  const f = fieldsOf(x.text);
+  const stTxt = { wait: '送信待ち', send: '送信中…', chk: '届いたか確認中…', ok: '✓ 記録済', full: '既に3回記録済', ng: '✗ 失敗' }[x.st];
+  let acts = '';
+  if (x.st === 'ng') acts = '<div class="acts"><button class="re" data-a="re" data-id="' + esc(x.id) + '">↻ 再送 / Kirim ulang</button><button class="del" data-a="del" data-id="' + esc(x.id) + '">削除</button></div>';
+  else if (x.st === 'wait') acts = '<div class="acts"><button class="del" data-a="del" data-id="' + esc(x.id) + '">取消</button></div>';
+  else if (x.st === 'full') acts = '<div class="acts"><button data-a="del" data-id="' + esc(x.id) + '">一覧から消す</button></div>';
+  return '<li class="it ' + x.st + '" data-id="' + esc(x.id) + '"><div class="bd">' +
+    '<div class="r1"><span class="code">' + esc(f[0]) + '</span><span class="qty">' + esc(qtyOf(x.text)) + '</span></div>' +
+    '<div class="r2">' + tagsHtml(x.text) + (x.dim ? '<span class="tag dim">📏 ' + esc(x.dim) + ' mm</span>' : '') + '</div>' +
+    '<div class="r3"><span class="st ' + x.st + '">' + stTxt + '</span><span>' + when(x.t) + '</span>' +
+    (x.w !== worker ? '<span>作業者 ' + esc(x.w) + '</span>' : '') +
+    (x.tries > 0 && isPend(x) ? '<span>再送 ' + x.tries + '回目</span>' : '') + '</div>' +
+    (x.st === 'ok' && x.res ? '<div class="res">' + esc(x.res) + '</div>' : '') +
+    (x.st === 'chk' ? '<div class="note">通信が途中で切れました。二重に記録しないよう、少し待ってからサーバーの履歴で確かめます' + (x.checking ? '（確認中…30秒ほど）' : '') + '</div>' : '') +
+    (x.st === 'wait' && log.some(i => i !== x && i.text === x.text && i.st === 'ng' && i.t < x.t) ? '<div class="note">同じ札の前の記録が失敗しています。そちらを「再送」か「削除」するまで待ちます（工程の順番を守るため）</div>' : '') +
+    (x.st === 'ng' && x.err ? '<div class="err">' + esc(x.err) + '</div>' : '') +
+    (x.st === 'full' ? '<div class="note">この札は 仮付・溶接・検査 の3回とも記録済みです（今回は記録していません）</div>' + stagesHtml(x.info) : '') +
+    '</div>' + acts + '</li>';
+}
+function renderList() {
+  // 送信待ち・失敗は必ず全部出す。記録済は新しい 60 件まで
+  const pinned = log.filter(x => x.st !== 'ok');
+  const shown = pinned.concat(log.filter(x => x.st === 'ok').slice(0, 60)).sort((a, b) => b.t - a.t);
+  $('list').innerHTML = shown.length ? shown.map(itemHtml).join('') : '<li class="empty">まだありません</li>';
+  renderStats();
+}
+function renderStats() {
+  const today = dayKey(Date.now());
+  const pend = log.filter(isPend).length;
+  const ng = log.filter(x => x.st === 'ng').length;
+  $('todayN').textContent = countToday(worker);
+  $('pendN').textContent = pend;
+  const n = $('net');
+  n.className = ng || offline ? 'off' : (pend ? 'busy' : 'ok');
+  $('netN').textContent = ng ? ng : pend;
+  $('netT').textContent = ng ? '失敗あり' : (offline ? 'オフライン' : (pend ? '送信待ち' : '送信済'));
+}
+function scrollToFirstNg() {
+  const el = $('list').querySelector('.it.ng');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('list').onclick = ev => {
+  const b = ev.target.closest('button[data-a]');
+  if (!b) return;
+  const x = log.find(i => i.id === b.dataset.id);
+  if (!x) return;
+  if (b.dataset.a === 're') {
+    if (x.st !== 'ng') return;
+    if (x.unsure && !confirm('この記録は、通信が途中で切れたため、すでにシートに届いている可能性があります。\n届いていた場合、送り直すと工程が1つ進みすぎます。\n下の「本日の作業履歴」やシートで確かめましたか？送り直しますか？\n\nMungkin sudah tercatat. Kirim ulang bisa membuat tahap maju 2 kali. Sudah cek riwayat? Kirim ulang?')) return;
+    x.st = 'wait'; x.err = ''; x.next = 0; x.unsure = false; x.vfy = 0; x.tries = 0; x.ctries = 0;
+    saveLog(); renderList(); updateAlarm(); pump();
+  } else if (b.dataset.a === 'del') {
+    if (x.st === 'full') { log = log.filter(i => i !== x); saveLog(); renderList(); return; }
+    if (x.st !== 'ng' && x.st !== 'wait') return;
+    const q = x.unsure
+      ? 'この記録は、すでにシートに届いている可能性があります（送信の途中で通信が切れました）。\n一覧から消してよいですか？\n（下の「本日の作業履歴」で確認できます）\n\nMungkin sudah tercatat. Hapus dari daftar?'
+      : 'この記録を一覧から消します（シートには送りません）。よろしいですか？\n\nHapus? (tidak dikirim)';
+    if (!confirm(q)) return;
+    const wasUnsure = x.unsure;
+    log = log.filter(i => i !== x); saveLog(); renderList(); updateAlarm();
+    if (wasUnsure) { $('srv').open = true; loadServerHistory(true); }
+  }
+};
+$('net').onclick = () => {
+  if (log.some(x => x.st === 'ng')) { scrollToFirstNg(); return; }
+  kick();
+};
+
+function updateAlarm() {
+  const ngs = log.filter(x => x.st === 'ng');
+  if (!ngs.length) { $('alarm').classList.remove('show'); return; }
+  if (!$('alarm').classList.contains('show')) return;
+  $('alarmT').textContent = ngs.length + '件 記録できませんでした / Gagal';
+  $('alarmD').textContent = fieldsOf(ngs[0].text)[0] + '：' + ngs[0].err + '　→「再送」を押すか、班長に連絡';
+}
+function alarm(x) {
+  const ngs = log.filter(i => i.st === 'ng');
+  $('alarmT').textContent = ngs.length + '件 記録できませんでした / Gagal tercatat';
+  $('alarmD').textContent = fieldsOf(x.text)[0] + '：' + x.err + '　→「再送」を押すか、班長に連絡';
+  $('alarm').classList.add('show');
+}
+$('alarmOk').onclick = () => $('alarm').classList.remove('show');
+$('alarmShow').onclick = () => { $('alarm').classList.remove('show'); scrollToFirstNg(); };
+
+// 次に送るもの：古いものから。ただし同じ札の古い分（送信待ち・確認中・失敗）が残っていれば、新しい分は待たせる（工程の順番と寸法を守る）
+function pickNext(now) {
+  const blocked = new Set();
+  for (let i = log.length - 1; i >= 0; i--) {
+    const x = log[i];
+    if (x.st === 'ng' || x.st === 'send') { blocked.add(x.text); continue; }
+    if (x.st !== 'wait' && x.st !== 'chk') continue;
+    if (x.checking || x.next > now || blocked.has(x.text)) { blocked.add(x.text); continue; }
+    return x;
+  }
+  return null;
+}
+const backoff = n => Math.min(30000, 2000 * Math.pow(2, Math.min(Math.max(0, n - 1), 4)));
+// 届いたか分からないとき、確かめ始めるまで待つ時間（サーバーの処理が終わってから履歴を見る）
+function scheduleCheck(x, e) {
+  const wait = e && e.timeout ? 120000 : 20000;
+  x.st = 'chk'; x.failAt = Date.now(); x.next = Date.now() + wait; x.chkFrom = x.next;
+}
+
+// 送信は 1 件ずつ、古いものから順番に（読み取りは止めずに裏で進める）
+async function pump() {
+  if (sending || retired) return;
+  sending = true;
+  clearTimeout(pumpTimer);
+  try {
+    for (;;) {
+      if (retired) break;
+      const x = pickNext(Date.now());
+      if (!x) break;
+      if (!isOwner()) { retire(); break; }                          // 別の画面が送る係になった
+      if (navigator.onLine === false) { offline = true; break; }   // 電波がないときは送らずに待つ
+      if (x.st === 'chk') {
+        // 履歴の確認は 30〜40 秒かかるので、待たずに次の札の送信へ進む（同じ札だけ後ろで待たせる）
+        x.checking = true; renderList();
+        verify(x).finally(() => { x.checking = false; saveLog(); renderList(); updateAlarm(); pump(); });
+        continue;
+      }
+      x.st = 'send'; x.sentAt = Date.now(); saveLog(); renderList();
+      try {
+        const res = await gas('recordQRCode', [x.w, x.text, x.dim || ''], 60000);
+        if (!log.includes(x)) continue;
+        x.st = 'ok'; x.err = ''; x.res = res == null ? '' : String(res); offline = false;
+        bumpCount(x); doneMsg(x);
+      } catch (e) {
+        if (!log.includes(x)) continue;
+        x.tries = (x.tries || 0) + 1;
+        if (e.full) {
+          x.st = 'full'; x.info = e.info; x.err = ''; offline = false;
+          sound.warn();
+          showMsg('warn', '⚠ 既に3回記録済みです：' + fieldsOf(x.text)[0], '仮付・溶接・検査 すべて記録済み（今回は記録していません）/ Sudah 3 kali', 5000);
+        } else if (e.unsure) {
+          // 届いたか分からない：送り直す前に、少し待ってからサーバーの履歴で確かめる
+          scheduleCheck(x, e); x.err = e.message;
+          offline = !!e.net;
+          if (offline) { saveLog(); renderList(); break; }
+        } else if (e.lock && x.tries < 8) {
+          x.st = 'wait'; x.next = Date.now() + backoff(x.tries); x.err = e.message;
         } else {
-          
-          executeRecord(workerName, decodedText, "");
+          x.st = 'ng'; x.err = e.message;
+          sound.ng();
+          alarm(x);
         }
       }
+      saveLog(); renderList();
+    }
+  } finally {
+    sending = false;
+  }
+  const waits = log.filter(x => (x.st === 'wait' || x.st === 'chk') && !x.checking);
+  if (waits.length && !retired) {
+    const soonest = Math.min.apply(null, waits.map(x => x.next || 0));
+    pumpTimer = setTimeout(pump, Math.max(offline ? 5000 : 300, soonest - Date.now()));
+  }
+  refreshAfterWrite();
+  renderStats();
+}
+function doneMsg(x) {
+  // 読み取り中に別の札を読んだばかりなら、そちらの表示を消さない
+  if (Date.now() - lastScanAt < 2500 || dlgOpen()) return;
+  showMsg('ok', '✓ 記録しました：' + fieldsOf(x.text)[0], x.res || '', 3500);
+}
+function giveUp(x, why) {
+  x.st = 'ng'; x.unsure = true; x.err = why;
+  sound.ng(); alarm(x);
+}
 
-      
-      function executeRecord(workerName, decodedText, dimension) {
-        resultDiv.className = '';
-        resultDiv.textContent = '⚙️ 送信中...';
-        
-        google.script.run
-          .withSuccessHandler(msg => {
-            resultDiv.className = 'success';
-            resultDiv.textContent = msg;
-            if (navigator.vibrate) navigator.vibrate(200);
-            updateHistoryDisplayFromServer();
-            showStartButton('📷 次のスキャンを開始');
-          })
-          .withFailureHandler(error => {
-            const qr = decodedText.split(",");
-            resultDiv.className = 'failure';
-            let fullErrorMsg = (typeof error === 'object' && error.message) ? error.message : String(error);
-            let displayMsg = fullErrorMsg;
-            let statusHtml = '';
+// 届いたか分からない記録を、サーバーの「本日の作業履歴」で確かめる
+// 履歴の1行： 時刻 | 名前 | 状態 | EDI記号 | 数量 | 印刷タグ | EDI納入場所 | M工程日 | 寸法
+async function verify(x) {
+  if (dayKey(x.t) !== dayKey(Date.now())) {
+    giveUp(x, '通信が途中で切れたまま日付が変わったため、届いたか確かめられません。シートで確認し、無ければ「再送」を押してください');
+    return;
+  }
+  let lines;
+  try {
+    lines = await getHistory(x.chkFrom || x.failAt || 0);
+  } catch (e) {
+    if (!log.includes(x) || x.st !== 'chk') return;
+    x.ctries = (x.ctries || 0) + 1;
+    if (x.ctries >= 4) { giveUp(x, 'サーバーの履歴を読めず、届いたか確かめられません（' + e.message + '）。シートで確認し、無ければ「再送」を押してください'); return; }
+    x.next = Date.now() + Math.max(15000, backoff(x.ctries + 2));
+    offline = !!e.net;
+    return;
+  }
+  if (!log.includes(x) || x.st !== 'chk') return;
+  offline = false;
+  if (landed(x, lines)) {
+    x.st = 'ok'; x.err = ''; x.res = '記録を確認しました（通信が途中で切れていましたが、届いていました）';
+    bumpCount(x); doneMsg(x);
+  } else if ((x.vfy || 0) >= 2) {
+    giveUp(x, '通信が何度も途中で切れました。シートで確認し、無ければ「再送」を押してください');
+  } else {
+    x.st = 'wait'; x.next = 0; x.vfy = (x.vfy || 0) + 1;   // 届いていなかった → 送り直す
+  }
+}
+function landed(x, lines) {
+  if (!Array.isArray(lines)) return false;
+  const f = fieldsOf(x.text);
+  const d = new Date(x.sentAt || x.t), sentMin = d.getHours() * 60 + d.getMinutes();
+  // この端末がこの札を先に何回記録したか（その分より工程が進んでいれば、今回の分が届いた）
+  const before = log.filter(i => i !== x && i.text === x.text && i.st === 'ok' && i.t < x.t && dayKey(i.t) === dayKey(x.t)).length;
+  return lines.some(line => {
+    const c = String(line).split('|').map(s => s.trim());
+    if (c.length < 8) return false;
+    if (c[3] !== f[0] || c[4] !== f[1] || c[5] !== f[2] || c[6] !== f[3] || c[7] !== f[4]) return false;
+    if (c[1] !== x.w) return false;
+    const m = /^(\d{1,2}):(\d{2})/.exec(c[0]);
+    if (!m || (+m[1]) * 60 + (+m[2]) < sentMin - 1) return false;
+    return stageOf(c[2]) > before;
+  });
+}
+// 待ちを解いてすぐ送る（確認待ちの札は、サーバーの処理が終わるのを待つため解かない）
+function kick() { offline = false; log.forEach(x => { if (x.st === 'wait') x.next = 0; }); pump(); }
+window.addEventListener('online', () => { kick(); if (!workers.length) loadWorkers(); if (detector && !zxReady) loadZx(); });
+window.addEventListener('beforeunload', ev => {
+  if (!retired && log.some(isPend)) { ev.preventDefault(); ev.returnValue = ''; }
+});
 
-            if (fullErrorMsg.includes("重複情報|")) {
-              const dataParts = fullErrorMsg.split("重複情報|")[1];
-              const s = dataParts.split(",");
-              displayMsg = "❌ 既に3回記録済みです。";
-              
-              statusHtml = `
-                <div style="margin-top:10px; text-align:left; font-weight:normal;">
-                  <div style="background:#fff; border:1px solid #ddd; border-left:6px solid #007bff; padding:8px; border-radius:4px; margin-bottom:5px;">
-                    <span style="font-weight:bold; color:#007bff;">🔵 仮付完了</span><br>
-                    <span style="font-size:11px; color:#666;">⌚ ${s[0]||"-"} / 👤 ${s[1]||"-"}</span>
-                  </div>
-                  <div style="background:#fff; border:1px solid #ddd; border-left:6px solid #ff8c00; padding:8px; border-radius:4px; margin-bottom:5px;">
-                    <span style="font-weight:bold; color:#ff8c00;">🟠 溶接完了</span><br>
-                    <span style="font-size:11px; color:#666;">⌚ ${s[2]||"-"} / 👤 ${s[3]||"-"}</span>
-                  </div>
-                  <div style="background:#fff; border:1px solid #ddd; border-left:6px solid #28a745; padding:8px; border-radius:4px; margin-bottom:5px;">
-                    <span style="font-weight:bold; color:#28a745;">🟢 検査完了</span><br>
-                    <span style="font-size:11px; color:#666;">⌚ ${s[4]||"-"} / 👤 ${s[5]||"-"}</span>
-                  </div>
-                </div>`;
-            }
+/* ================= 同じアプリを2つ開いたとき ================= */
+// 新しく開いた画面だけを使う（古い画面は止めて、二重送信を防ぐ）
+let bc = null;
+try { bc = new BroadcastChannel('ysq-yousetsu'); } catch (e) {}
+function retire() {
+  if (retired) return;
+  retired = true;
+  stopCam();
+  clearTimeout(pumpTimer);
+  closePicker(); cancelAgain(); cancelDim();
+  $('retired').classList.add('show');
+}
+if (bc) bc.onmessage = ev => { if (ev.data && ev.data.t === 'hello') retire(); };
+$('takeBack').onclick = () => location.reload();
+window.addEventListener('storage', ev => {
+  // ほかの画面が書き換えたら、こちらは止める（念のため）
+  if (ev.key === 'ysq.log' && !retired && bc == null) retire();
+});
 
-            resultDiv.innerHTML = `
-              <div style="font-size:20px; margin-bottom:5px;">⚠️ 記録できません</div>
-              <div style="font-weight:bold; color:#cc0000;">${displayMsg}</div>
-              ${statusHtml}
-              <div style="margin-top:10px; padding:8px; background:#f9f9f9; border-radius:5px; text-align:left; font-size:11px; color:#666; font-weight:normal; border:1px solid #eee;">
-                <strong>📦 スキャン内容 (H-M列)</strong><br>
-                🆔 品番: ${qr[0]||"-"} / 🔢 数量: ${qr[1]||"-"}<br>
-                📍 場所: ${qr[3]||"-"} / 📅 M 工程日: ${qr[4]||"-"}<br>
-                🏭 作成場所: ${qr[5]||"-"}
-              </div>
-            `;
-            
-            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 100]);
-            showStartButton('📷 再試行する');
-          })
-          .recordQRCode(workerName, decodedText, dimension);
-      }
+/* ================= 確かめる窓 ================= */
+function dlgOpen() { return !!(againState || dimState); }
+const paused = () => retired || pickerOpen() || dlgOpen() || document.hidden;
 
-      function startCamera(){
-        if(!workerNameSelect.value){ alert("作業者を選択してください"); return; }
-        startBtn.style.display='none';
-        readerDiv.style.display='block';
-        resultDiv.textContent = "スキャン中...";
-        resultDiv.className = "";
-        
-        if (!html5Qrcode) { html5Qrcode = new Html5Qrcode("reader"); }
-        html5Qrcode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onScanSuccess)
-          .catch(err => {
-            resultDiv.textContent = "カメラ起動エラー: " + err;
-            showStartButton('📷 スキャン開始');
-          });
-      }
+// --- 同じ札をもう一度 ---
+// kind: 'next'（さっき記録した札＝次の工程も記録するか） / 'unsure'（前の送信が途中で切れ、届いたか分からない札）
+function openAgain(text, prev, kind) {
+  againState = { text: text, kind: kind, prev: prev };
+  const stTxt = { wait: '送信待ち', send: '送信中', chk: '確認中', ok: '記録済', ng: '失敗' }[prev.st] || prev.st;
+  $('againWhen').textContent = when(prev.t) + ' に ' + (prev.w === worker ? '' : prev.w + ' さんが ') + '読みました（' + stTxt + '）' + (prev.res ? '　' + prev.res : '');
+  $('againCode').textContent = fieldsOf(text)[0] + '  ' + qtyOf(text);
+  $('againTags').innerHTML = tagsHtml(text) + (prev.dim ? '<span class="tag dim">📏 ' + esc(prev.dim) + ' mm</span>' : '');
+  if (kind === 'unsure') {
+    $('againTitle').textContent = '⚠ この札は記録されているかもしれません';
+    $('againNote').innerHTML = '前の送信が途中で切れました。すでに記録されていた場合、送り直すと<b>工程が1つ進みすぎます</b>。下の「本日の作業履歴」で確かめてから選んでください。<br>Mungkin sudah tercatat. Cek riwayat dulu.';
+    $('againYesT').textContent = '確かめた・送り直す'; $('againYesS').textContent = 'Kirim ulang';
+    $('srv').open = true; loadServerHistory(false);
+  } else {
+    $('againTitle').textContent = isPend(prev) ? '⚠ この札はまだ送信中です' : '⚠ この札はさっき記録しました';
+    $('againNote').innerHTML = (isPend(prev) ? '前の分はまだシートに届いていません。' : '') +
+      'もう一度記録すると、<b>次の工程（溶接・検査）</b>として記録されます。<br>Catat lagi = tahap berikutnya.';
+    $('againYesT').textContent = '次の工程も記録'; $('againYesS').textContent = 'Catat lagi';
+  }
+  $('again').classList.add('show');
+  camFlash('dup', '!'); sound.warn();
+  showMsg('warn', '⚠ 同じ札です', '下の窓で選んでください / Pilih di bawah', 0);
+  clearTimeout(againTimer);
+  againTimer = setTimeout(() => { if (againState) { cancelAgain(); idleMsg(); } }, 20000);
+}
+function cancelAgain() {
+  if (!againState) return;
+  againState = null; clearTimeout(againTimer);
+  $('again').classList.remove('show');
+  lastSeen = Date.now();   // 枠に入ったままの札で、すぐまた窓が出ないように
+}
+$('againNo').onclick = () => { cancelAgain(); showMsg('', 'やめました（記録していません）', 'Dibatalkan', 2000); };
+$('againYes').onclick = () => {
+  const s = againState;
+  if (!s) return;
+  cancelAgain();
+  if (s.kind === 'unsure') {
+    // 同じ記録を送り直す（新しく作らない）
+    const u = log.find(i => i === s.prev && i.st === 'ng');
+    if (u) addItem(s.text, u.dim || '', u); else proceed(s.text, true);
+  } else {
+    proceed(s.text, true);   // 1 回分を追加（前の分が失敗していても、それは別に残して順番を守る）
+  }
+};
 
-      function stopCamera(){
-        if (html5Qrcode && html5Qrcode.isScanning) {
-          html5Qrcode.stop().catch(err => console.error(err));
-        }
-      }
+// --- 3H の寸法 ---
+function openDim(text) {
+  const f = fieldsOf(text);
+  const my = ++dimSeq;
+  dimState = { text: text, n: my, val: '', mode: 'load', prev: '' };
+  $('dimCode').textContent = f[0] + '  ' + qtyOf(text);
+  $('dimTags').innerHTML = tagsHtml(text);
+  $('dimWarn').textContent = '';
+  $('dim').classList.add('show');
+  camFlash('dup', '3H'); sound.ask();
+  showMsg('warn', '【3H】寸法を確かめてください', '下の窓で入力 / Masukkan ukuran', 0);
+  // この端末でさっき入れた寸法があれば、それを使う（まだ送っていない分もあるため）
+  const loc = log.find(x => x.text === text && x.dim && x.st !== 'ng' && dayKey(x.t) === dayKey(Date.now()));
+  if (loc) { dimState.mode = 'confirm'; dimState.prev = String(loc.dim); dimState.src = 'local'; renderDim(); return; }
+  renderDim();
+  gas('checkExistingDimension', [text], 12000).then(r => {
+    if (!dimState || dimState.n !== my) return;
+    if (r && r.isDuplicate && r.dimension !== '' && r.dimension != null) { dimState.mode = 'confirm'; dimState.prev = String(r.dimension); dimState.src = 'server'; }
+    else dimState.mode = 'input';
+    renderDim();
+  }, e => {
+    if (!dimState || dimState.n !== my) return;
+    dimState.mode = 'input';
+    dimState.warn = '前回の寸法を確認できませんでした（' + e.message + '）。図面を見て入力してください';
+    renderDim();
+  });
+}
+const dimOk = v => /^\d+(\.\d+)?$/.test(v);
+function renderDim() {
+  const s = dimState;
+  if (!s) return;
+  $('dimLoad').style.display = s.mode === 'load' ? 'block' : 'none';
+  $('dimInput').style.display = s.mode === 'input' ? 'block' : 'none';
+  $('dimWarn').textContent = s.warn || '';
+  if (s.mode === 'confirm') {
+    $('dimTitle').textContent = '【3H確認】この寸法で記録しますか？ / Catat dengan ukuran ini?';
+    $('dimPrev').innerHTML = (s.src === 'local' ? 'この端末で前に使った寸法 / Ukuran sebelumnya (HP ini)' : '以前入力された寸法 / Ukuran sebelumnya') + '<b>' + esc(s.prev) + ' mm</b>';
+  } else {
+    $('dimTitle').textContent = s.mode === 'input' ? '【3H:初回】全長寸法を入力' : '【3H】全長寸法';
+    $('dimPrev').innerHTML = '';
+  }
+  const v = $('dimView');
+  v.innerHTML = esc(s.val || '0') + '<span>mm</span>';
+  v.classList.toggle('bad', !dimOk(s.val));
+  $('dimYes').disabled = s.mode === 'load' || (s.mode === 'input' && !dimOk(s.val));
+}
+function cancelDim() {
+  if (!dimState) return;
+  dimState = null;
+  $('dim').classList.remove('show');
+  lastSeen = Date.now();
+}
+function dimKey(k) {
+  const s = dimState;
+  if (!s || s.mode !== 'input') return;
+  if (k === 'bs') s.val = s.val.slice(0, -1);
+  else if (k === '.') { if (s.val && !s.val.includes('.')) s.val += '.'; }
+  else if (/^\d$/.test(k) && s.val.length < 8) s.val = (s.val === '0' ? '' : s.val) + k;
+  renderDim();
+}
+$('dimPad').onclick = ev => { const b = ev.target.closest('button[data-k]'); if (b) dimKey(b.dataset.k); };
+document.addEventListener('keydown', ev => {
+  if (!dimState) return;
+  if (/^[0-9.]$/.test(ev.key)) dimKey(ev.key);
+  else if (ev.key === 'Backspace') dimKey('bs');
+  else if (ev.key === 'Enter' && !$('dimYes').disabled) $('dimYes').click();
+  else if (ev.key === 'Escape') $('dimNo').click();
+});
+$('dimNo').onclick = () => { cancelDim(); showMsg('', 'やめました（記録していません）', 'Dibatalkan', 2000); };
+$('dimYes').onclick = () => {
+  const s = dimState;
+  if (!s || s.mode === 'load') return;
+  const v = s.mode === 'confirm' ? s.prev : s.val;
+  if (!dimOk(String(v)) && s.mode === 'input') return;
+  cancelDim();
+  addItem(s.text, String(v));
+};
 
-      function showStartButton(text){
-        startBtn.style.display='block';
-        startBtn.textContent = text;
-        readerDiv.style.display='none';
-      }
+/* ================= QR を受け取ったとき ================= */
+function onCode(raw) {
+  const text = String(raw || '').trim();
+  if (!text || paused()) return;
+  const now = Date.now();
+  // 同じQRが枠に入ったままのあいだは何もしない
+  if (text === lastText && now - lastSeen < 2500) { lastSeen = now; return; }
+  if (!text.includes(',')) {
+    if (text !== lastBad || now - lastBadAt > 3000) {
+      camFlash('bad', '✕'); sound.warn();
+      showMsg('ng', '❌ 指定外のQRです', '記録用のQRではありません / Bukan QR yang benar：' + text.slice(0, 40), 3000);
+    }
+    lastBad = text; lastBadAt = now;
+    return;
+  }
+  lastText = text; lastSeen = now; lastScanAt = now;
+  if (!worker) { openPicker(); showMsg('warn', '作業者を選んでください', 'Pilih nama dulu', 3000); return; }
+  if (needDayCheck()) { openPicker(); showMsg('warn', '日付が変わりました。作業者を確かめてください', 'Hari baru — pilih nama', 4000); return; }
+  // 前の送信が途中で切れ、届いたか分からない札：確かめてもらってから
+  const uns = log.find(i => i.text === text && i.st === 'ng' && i.unsure);
+  if (uns) { openAgain(text, uns, 'unsure'); return; }
+  // さっき読んだ札・まだ送れていない札・直前に読んだ札：うっかり2回目にならないよう、聞いてから記録する
+  const recent = log.find(x => x.text === text && x.st !== 'ng' && (isPend(x) || now - x.t < AGAIN_MS || lastDone.text === text));
+  if (recent && recent.st === 'full') {
+    camFlash('dup', '!'); sound.warn();
+    showMsg('warn', '⚠ 既に3回記録済みです：' + fieldsOf(text)[0], '仮付・溶接・検査 すべて記録済み / Sudah 3 kali', 3500);
+    return;
+  }
+  if (recent) { openAgain(text, recent, 'next'); return; }
+  proceed(text, false);
+}
+function proceed(text, noRevive) {
+  // 失敗していた同じ札を読み直したら、その記録を送り直す（寸法もそのまま）
+  if (!noRevive) {
+    const ng = log.find(i => i.text === text && i.st === 'ng' && !i.unsure);
+    if (ng) { addItem(text, ng.dim || '', ng); return; }
+  }
+  if (is3H(text)) { openDim(text); return; }
+  addItem(text, '');
+}
+function addItem(text, dim, revive) {
+  const now = Date.now();
+  let x = revive;
+  if (x) {
+    log = log.filter(i => i !== x);
+    Object.assign(x, { t: now, w: worker, st: 'wait', err: '', next: 0, dim: dim, tries: 0, ctries: 0, vfy: 0, unsure: false });
+  } else {
+    x = { id: newId(), t: now, w: worker, text: text, dim: dim, st: 'wait', tries: 0, next: 0, err: '' };
+  }
+  log.unshift(x);
+  cleanLog();
+  saveLog(); renderList(); updateAlarm();
+  camFlash('ok', '✓'); sound.ok();
+  lastText = text; lastSeen = now; lastScanAt = now;
+  lastDone = { text: text, t: now };
+  showMsg('ok', '✅ ' + fieldsOf(text)[0] + '  ' + qtyOf(text) + (dim ? '  📏' + dim + 'mm' : ''), '読み取りました → 自動で送信します / Berhasil', 2200);
+  pump();
+}
 
-      function updateHistoryDisplayFromServer(){
-        google.script.run.withSuccessHandler(function(history){
-          historyList.innerHTML = history.length ? '' : '<li>本日の記録はありません</li>';
-          history.forEach(item => {
-            const cols = item.split(" | ");
-            const li = document.createElement('li');
-            li.className = 'history-card';
-            if(cols[2].includes("次工程")) li.classList.add('status-blue');
-            if(cols[2].includes("検査待ち")) li.classList.add('status-orange');
-            if(cols[2].includes("完了")) li.classList.add('status-green');
-            
-            // 履歴に寸法を表示
-            const dimText = cols[8] ? `<span style="color:#d32f2f; font-weight:bold;"> 📏寸法:${cols[8]}mm</span>` : "";
+/* ================= カメラと読み取り ================= */
+const video = $('video');
+const canv = [0, 1, 2].map(() => { const c = document.createElement('canvas'); return { c: c, x: c.getContext('2d', { willReadFrequently: true }) }; });
 
-            li.innerHTML = `
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-weight:bold; font-size:15px;">⚙️${cols[2]}</span>
-                <span style="font-size:12px; color:#333; background:#fff; border:1px solid #ddd; padding:3px 7px; border-radius:15px;">
-                  ⌚${cols[0]} / 👨‍🔧${cols[1]}
-                </span>
-              </div>
-              <div style="margin: 8px 0; font-size:15px; font-weight:bold;">
-                ${cols[3]}${dimText} <span style="font-weight:normal; font-size:13px; color:#666;">(${cols[4]}個)</span>
-              </div>
-              <div style="font-size:11px; color:#666; border-top:1px dashed #eee; padding-top:5px;">
-                📅 M 工程日:${cols[7]} / 📍${cols[6]}
-              </div>
-            `;
-            historyList.appendChild(li);
-          });
-        }).getRecentHistory();
-      }
-
-      google.script.run.withSuccessHandler(list => {
-        workerNameSelect.innerHTML = '<option value="">-- 選択 --</option>';
-        const savedWorker = localStorage.getItem('lastWorker');
-        list.forEach(n => {
-          const opt=document.createElement('option');
-          opt.value=opt.text=n;
-          if(n === savedWorker) opt.selected = true;
-          workerNameSelect.add(opt);
-        });
-      }).getWorkerList();
-
-      workerNameSelect.addEventListener('change', () => {
-        localStorage.setItem('lastWorker', workerNameSelect.value);
+function loadScript(src) {
+  return new Promise((ok, ng) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.onload = ok;
+    s.onerror = () => { s.remove(); ng(new Error('load ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+// 読み取りの部品（zxing-cpp の WebAssembly 版）。iPhone はこれで読む。Android は日本語入りQRの確認に使う
+function loadZx() {
+  if (zxReady) return Promise.resolve(true);
+  if (!zxLoading) {
+    zxLoading = (window.ZXingWASM ? Promise.resolve() : loadScript('https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.6/dist/iife/reader/index.js'))
+      .then(() => window.ZXingWASM.prepareZXingModule({ fireImmediately: true }))
+      .then(() => { zxReady = true; zxDead = false; return true; })
+      .catch(() => {
+        try { if (window.ZXingWASM && window.ZXingWASM.purgeZXingModule) window.ZXingWASM.purgeZXingModule(); } catch (e) {}
+        zxLoading = null; zxDead = true; return false;
       });
-      
-      updateHistoryDisplayFromServer();
-      startBtn.addEventListener('click', startCamera);
-    </script>
-  </body>
+  }
+  return zxLoading;
+}
+async function setupDecoder() {
+  if (!detector && natFail < 5 && 'BarcodeDetector' in window) {
+    try {
+      const fmts = await window.BarcodeDetector.getSupportedFormats();
+      if (fmts.includes('qr_code')) detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+    } catch (e) { detector = null; }
+  }
+  if (detector) { loadZx(); return true; }
+  return Promise.race([loadZx(), new Promise(r => setTimeout(() => r(false), 15000))]);
+}
+
+// 画面の枠（#frame）が、カメラ映像のどこに当たるか（object-fit: cover の切り抜きを考える）
+function roi() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const vr = video.getBoundingClientRect(), fr = $('frame').getBoundingClientRect();
+  if (!vw || !vh || !vr.width || !fr.width) return { x: 0, y: 0, w: vw, h: vh };
+  const sc = Math.max(vr.width / vw, vr.height / vh);
+  const dx = (vr.width - vw * sc) / 2, dy = (vr.height - vh * sc) / 2;
+  let x = (fr.left - vr.left - dx) / sc, y = (fr.top - vr.top - dy) / sc;
+  let w = fr.width / sc, h = fr.height / sc;
+  x = Math.max(0, x); y = Math.max(0, y);
+  w = Math.min(vw - x, w); h = Math.min(vh - y, h);
+  return { x: x, y: y, w: w, h: h };
+}
+// 中心が枠の内側（少し内寄り）にあるものだけ。となりの札を読まないため
+const inFrame = (r, cx, cy) => cx >= r.x + r.w * 0.03 && cx <= r.x + r.w * 0.97 && cy >= r.y + r.h * 0.03 && cy <= r.y + r.h * 0.97;
+// 枠の少し外まで切り抜いて canvas に描く（枠の端にかかった札も形が欠けないように）
+function grab(slot, r, maxSide, inner) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  let sx, sy, sw, sh;
+  if (inner) { sw = r.w * 0.6; sh = r.h * 0.6; sx = r.x + (r.w - sw) / 2; sy = r.y + (r.h - sh) / 2; }
+  else { const m = 0.06; sx = Math.max(0, r.x - r.w * m); sy = Math.max(0, r.y - r.h * m); sw = Math.min(vw - sx, r.w * (1 + 2 * m)); sh = Math.min(vh - sy, r.h * (1 + 2 * m)); }
+  const sc = maxSide / Math.max(sw, sh);
+  const dw = Math.max(1, Math.round(sw * sc)), dh = Math.max(1, Math.round(sh * sc));
+  const k = canv[slot];
+  if (k.c.width !== dw) k.c.width = dw;
+  if (k.c.height !== dh) k.c.height = dh;
+  k.x.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh);
+  return { c: k.c, x: k.x, sx: sx, sy: sy, sc: sc, w: dw, h: dh };
+}
+async function zxRead(g, opt) {
+  const img = g.x.getImageData(0, 0, g.w, g.h);
+  const res = await window.ZXingWASM.readBarcodes(img, Object.assign({
+    formats: ['QRCode'], tryHarder: true, tryRotate: true, tryInvert: false, tryDownscale: true,
+    binarizer: 'LocalAverage', maxNumberOfSymbols: 4
+  }, opt || {}));
+  return res.filter(b => b.isValid !== false && b.text).map(b => {
+    const p = b.position;
+    const cx = p ? (p.topLeft.x + p.topRight.x + p.bottomLeft.x + p.bottomRight.x) / 4 : g.w / 2;
+    const cy = p ? (p.topLeft.y + p.topRight.y + p.bottomLeft.y + p.bottomRight.y) / 4 : g.h / 2;
+    return { text: b.text, cx: cx / g.sc + g.sx, cy: cy / g.sc + g.sy };
+  });
+}
+async function readNative(r) {
+  const g = grab(0, r, Math.min(1280, Math.max(r.w, r.h)));
+  let res;
+  try { res = await detector.detect(g.c); natFail = 0; }
+  catch (e) {
+    // 何度も失敗する端末では、もう一つの読み取り部品に切り替える
+    if (++natFail >= 5 && zxReady) detector = null;
+    return [];
+  }
+  let c = res.filter(b => b.rawValue).map(b => {
+    const bb = b.boundingBox;
+    return { text: b.rawValue, cx: (bb.x + bb.width / 2) / g.sc + g.sx, cy: (bb.y + bb.height / 2) / g.sc + g.sy };
+  });
+  // 日本語などが入ったQRは、端末の部品だと文字化けすることがあるので、zxing で読み直した文字を使う
+  if (c.some(o => /[^\x20-\x7e]/.test(o.text))) {
+    if (zxReady) return zxRead(g);
+    // 部品の準備ができるまで記録しない（間違った文字で記録しない）。読み込みに失敗していたら、ときどき読み直す
+    const now = Date.now();
+    if (zxDead && now - lastZxTry > 15000) { lastZxTry = now; loadZx(); }
+    if (now - lastZxMsg > 4000) { lastZxMsg = now; showMsg('warn', '日本語入りQRの読み取り部品を準備中…', '電波を確認してください / Tunggu sebentar', 3000); }
+    return [];
+  }
+  return c;
+}
+async function readZx(r) {
+  // 3 通りの読み方を順番に：速く / 細かく / 枠の中央を拡大
+  const mode = turn % 3;
+  if (mode === 0) return zxRead(grab(0, r, 640));
+  if (mode === 1) return zxRead(grab(1, r, Math.min(1200, Math.max(r.w, r.h))), { tryInvert: true, tryDenoise: true });
+  return zxRead(grab(2, r, 900, true), { binarizer: 'GlobalHistogram' });
+}
+// 枠の中の候補から 1 枚を選ぶ。2 枚以上入っていて、どれを狙ったか分からないときは記録しない
+function choose(cands, r) {
+  const ox = r.x + r.w / 2, oy = r.y + r.h / 2;
+  const by = new Map();
+  cands.filter(c => inFrame(r, c.cx, c.cy)).forEach(c => {
+    const d = Math.hypot(c.cx - ox, c.cy - oy);
+    if (!by.has(c.text) || by.get(c.text) > d) by.set(c.text, d);
+  });
+  const list = [...by.entries()].sort((a, b) => a[1] - b[1]);
+  if (!list.length) return null;
+  if (list.length === 1 || list[0][1] < list[1][1] * 0.5) return list[0][0];
+  const now = Date.now();
+  if (now - lastMulti > 2500) {
+    lastMulti = now;
+    camFlash('dup', '2');
+    showMsg('warn', '⚠ QRが2枚入っています', '1枚だけ枠に入れてください / Satu QR saja di kotak', 2500);
+  }
+  return null;
+}
+
+async function tick(gen) {
+  if (gen !== camGen || !camOn) return;
+  const t0 = performance.now();
+  if (video.readyState >= 2 && video.videoWidth && !paused()) {
+    // 映像が止まっていないか（カメラが他のアプリに取られた等）。
+    // iPhone は currentTime が映像なしでも進むので、届いたコマを数える requestVideoFrameCallback を使う
+    if (!useRvfc && video.currentTime !== lastFrameT) { lastFrameT = video.currentTime; lastFrameAt = Date.now(); }
+    if (Date.now() - lastFrameAt > 4000) { restartCam('映像が止まったので、カメラを開き直しました'); return; }
+    turn++;
+    let text = null;
+    try {
+      const r = roi();
+      const cands = detector ? await readNative(r) : (zxReady ? await readZx(r) : []);
+      text = choose(cands, r);
+    } catch (e) {}
+    if (gen !== camGen || !camOn) return;
+    if (text) onCode(text);
+  } else {
+    lastFrameAt = Date.now();   // 止めている間は、映像が止まったと数えない
+  }
+  const dt = performance.now() - t0;
+  loopTimer = setTimeout(() => tick(gen), detector ? Math.max(30, dt * 0.5) : Math.max(40, dt));
+}
+
+function camError(msg) {
+  $('camErr').textContent = msg;
+  $('cam').classList.add('err');
+}
+function startCam() {
+  audioInit();
+  if (camOn || retired) return Promise.resolve();
+  // 前の開始が途中で止められていたら、それが終わってからもう一度開く
+  if (starting) return startingGen === camGen ? starting : starting.then(() => startCam());
+  if (!worker || needDayCheck()) { openPicker(); return Promise.resolve(); }
+  const gen = ++camGen;
+  startingGen = gen;
+  starting = (async () => {
+    $('camErr').textContent = ''; $('cam').classList.remove('err');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      camError('この画面ではカメラが使えません。\nChrome か Safari で開き直してください。');
+      showInApp();
+      return;
+    }
+    $('startBtn').disabled = true; $('stopBtn').textContent = '準備中…（止める）';
+    idleMsg();
+    const decReady = setupDecoder();
+    let s;
+    try {
+      try {
+        s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      } catch (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e;
+        s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+      }
+    } catch (e) {
+      if (gen !== camGen) return;
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      camError(denied
+        ? 'カメラが許可されていません。\nブラウザの設定でこのページのカメラを「許可」にして、もう一度押してください。\nIzinkan kamera lalu tekan lagi.'
+        : 'カメラを開けませんでした（' + (e && e.name || e) + '）。\nほかのアプリでカメラを使っていたら閉じてください。');
+      showInApp();
+      showMsg('ng', 'カメラが使えません', 'Kamera tidak bisa dipakai', 0);
+      return;
+    }
+    if (gen !== camGen || retired) { s.getTracks().forEach(t => t.stop()); return; }   // 途中で止められた
+    stream = s;
+    track = stream.getVideoTracks()[0];
+    const tr = track;
+    tr.addEventListener('ended', () => { if (camOn && stream === s) restartCam('カメラが切れたので、開き直しました'); });
+    // 他のアプリにカメラを取られると映像が止まる（mute）。しばらく戻らなければ開き直す
+    tr.addEventListener('mute', () => setTimeout(() => { if (camOn && track === tr && tr.muted && !document.hidden) restartCam('カメラの映像が止まったので、開き直しました'); }, 3000));
+    video.srcObject = stream;
+    // 映像が来ないまま止まらないよう、待つのは 6 秒まで
+    await Promise.race([video.play().catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+    const ok = await decReady;
+    const drop = () => { s.getTracks().forEach(t => t.stop()); if (stream === s) { stream = null; track = null; video.srcObject = null; } };
+    if (gen !== camGen || retired) { drop(); return; }
+    if (!ok && !detector) {
+      drop();
+      camError('読み取りの部品を読み込めませんでした。\n電波を確認して、もう一度押してください。');
+      showMsg('ng', '読み取りの準備ができません', 'Periksa sinyal, lalu tekan lagi', 0);
+      return;
+    }
+    for (let i = 0; i < 30 && video.readyState < 2 && gen === camGen; i++) await new Promise(r => setTimeout(r, 100));
+    if (gen !== camGen || retired) { drop(); return; }
+    if (video.readyState < 2) {
+      drop();
+      camError('カメラの映像が届きません。\nほかのアプリでカメラを使っていたら閉じて、もう一度押してください。');
+      showMsg('ng', 'カメラが使えません', 'Kamera tidak bisa dipakai', 0);
+      return;
+    }
+    if (document.hidden) { drop(); resumeOnShow = true; return; }
+    camOn = true;
+    $('cam').classList.add('on');
+    LS.set('ysq.autostart', true);
+    setupTools();
+    keepAwake();
+    sizeSweep();
+    lastText = ''; lastSeen = 0; lastFrameT = -1; lastFrameAt = Date.now();
+    useRvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+    if (useRvfc) {
+      const onFrame = () => { lastFrameAt = Date.now(); if (camOn && stream === s) video.requestVideoFrameCallback(onFrame); };
+      video.requestVideoFrameCallback(onFrame);
+    }
+    if (!dlgOpen()) idleMsg();
+    soundChip();
+    tick(gen);
+  })().finally(() => {
+    if (startingGen === gen) starting = null;
+    if (starting) return;
+    $('startBtn').disabled = false; $('stopBtn').disabled = false;
+    $('stopBtn').textContent = camOn ? '⏸ 止める / Berhenti' : '▶ 開始 / Mulai';
+    $('stopBtn').classList.toggle('run', camOn);
+  });
+  return starting;
+}
+function stopCam() {
+  camGen++;
+  camOn = false;
+  clearTimeout(loopTimer);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; track = null;
+  video.srcObject = null;
+  $('cam').classList.remove('on');
+  if (!starting) { $('stopBtn').textContent = '▶ 再開 / Lanjut'; $('stopBtn').classList.remove('run'); }
+  $('torchBtn').hidden = true; $('zoomBtn').hidden = true; $('zoomTag').style.display = 'none';
+  if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  soundChip();
+  if (!dlgOpen()) idleMsg();
+}
+function restartCam(why) {
+  stopCam();
+  showMsg('warn', why, 'Kamera dibuka ulang', 3000);
+  setTimeout(() => { if (!document.hidden && !retired) startCam(); }, 300);
+}
+$('startBtn').onclick = startCam;
+$('stopBtn').onclick = () => {
+  if (starting) { stopCam(); LS.set('ysq.autostart', false); return; }   // 準備中でも止められる
+  if (camOn) { stopCam(); LS.set('ysq.autostart', false); }
+  else startCam();
+};
+$('soundChip').onclick = () => { audioInit(); tone(1760, 80, 'sine', 0, 0.2); };
+
+// LINE などアプリの中のブラウザではカメラが使えないことが多いので、外のブラウザで開くよう案内
+function showInApp() {
+  const ua = navigator.userAgent;
+  if (/ Line\//i.test(ua)) {
+    $('extBtn').style.display = 'block';
+    $('extBtn').onclick = () => { location.href = location.href.split('#')[0] + (location.search ? '&' : '?') + 'openExternalBrowser=1'; };
+  } else if (/FBAN|FBAV|Instagram|; wv\)/i.test(ua)) {
+    $('camErr').textContent += '\n右上の「…」→「ブラウザで開く」を選んでください。';
+  }
+}
+
+function setupTools() {
+  const cap = track && track.getCapabilities ? track.getCapabilities() : {};
+  if (cap.focusMode && cap.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  torchOn = false;
+  $('torchBtn').hidden = !cap.torch;
+  $('torchBtn').classList.remove('on');
+  zoomSteps = cap.zoom ? [1, 1.5, 2, 3].filter(z => z >= cap.zoom.min && z <= cap.zoom.max) : [];
+  $('zoomBtn').hidden = zoomSteps.length < 2;
+  zoomIdx = Math.max(0, zoomSteps.indexOf(LS.get('ysq.zoom', 1)));
+  applyZoom();
+}
+function applyZoom() {
+  if (!track || zoomSteps.length < 2) return;
+  const z = zoomSteps[zoomIdx];
+  track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+  $('zoomBtn').textContent = '🔍 ' + z + '倍';
+  $('zoomBtn').classList.toggle('on', z !== 1);
+  $('zoomTag').textContent = 'ズーム ' + z + '倍';
+  $('zoomTag').style.display = z !== 1 ? 'block' : 'none';
+}
+$('zoomBtn').onclick = () => {
+  if (!zoomSteps.length) return;
+  zoomIdx = (zoomIdx + 1) % zoomSteps.length;
+  LS.set('ysq.zoom', zoomSteps[zoomIdx]);
+  applyZoom();
+};
+$('torchBtn').onclick = () => {
+  if (!track) return;
+  torchOn = !torchOn;
+  track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(() => { torchOn = false; $('torchBtn').classList.remove('on'); });
+  $('torchBtn').classList.toggle('on', torchOn);
+};
+function sizeSweep() { const f = $('frame'); f.style.setProperty('--fh', Math.max(0, f.clientHeight - 3) + 'px'); }
+window.addEventListener('resize', sizeSweep);
+
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+}
+// 画面を離れたらカメラを止め、戻ったら自動で再開（電池とカメラの取り合いを防ぐ）
+document.addEventListener('visibilitychange', () => {
+  if (retired) return;
+  if (document.hidden) {
+    if (camOn || starting) { resumeOnShow = true; stopCam(); }
+  } else {
+    audioInit();
+    cleanLog(); renderList();
+    if (resumeOnShow) { resumeOnShow = false; startCam(); }
+    kick();
+  }
+});
+// 戻るボタンで止まっていた画面に戻ったときは、古い中身で送らないよう読み込み直す
+window.addEventListener('pageshow', ev => { if (ev.persisted) location.reload(); });
+
+/* ================= サーバーの本日の作業履歴 ================= */
+// サーバーの履歴は 1 回に 30〜40 秒かかるので、読むのは「開いたとき」「更新を押したとき」「記録のあと（1 分に 1 回まで）」「確認が要るとき」だけ
+let hist = { p: null, at: 0, startedAt: 0, shownStart: 0 };
+function getHistory(notBefore) {
+  if (hist.p && hist.startedAt >= (notBefore || 0)) return hist.p;
+  const started = Date.now();
+  const p = gas('getRecentHistory', [], 90000);
+  hist.p = p; hist.startedAt = started;
+  srvBusy(true);
+  p.then(data => {
+    hist.at = Date.now();
+    if (started >= hist.shownStart) { hist.shownStart = started; renderServer(data, started); }   // 古い答えで新しい表示を上書きしない
+  }, e => { if (hist.p === p) renderServerErr(e); })
+   .finally(() => { if (hist.p === p) { hist.p = null; srvBusy(false); } });
+  return p;
+}
+function srvBusy(on) { const b = $('srvReload'); b.disabled = on; b.textContent = on ? '読込中…' : '↻ 更新'; }
+function loadServerHistory(force) {
+  if (hist.p) return;                                    // 読込中なら待つ（何度押しても 1 回だけ）
+  if (!force && Date.now() - hist.at < 60000) return;   // 1 分以内に読んだばかりなら読まない
+  if (!hist.shownStart) $('srvList').innerHTML = '<li class="empty"><span class="spin"></span>読込中…（30秒ほどかかります）</li>';
+  getHistory(0).catch(() => {});
+}
+// 記録したあと、開いている履歴を新しくする（1 分に 1 回まで。間に合わなければあとで）
+function refreshAfterWrite() {
+  clearTimeout(histTimer);
+  if (!$('srv').open || lastWriteAt <= hist.shownStart || retired) return;
+  if (hist.p) { histTimer = setTimeout(refreshAfterWrite, 5000); return; }
+  const wait = 60000 - (Date.now() - hist.at);
+  if (wait > 0) { histTimer = setTimeout(refreshAfterWrite, wait + 100); return; }
+  loadServerHistory(false);
+}
+function renderServer(data, started) {
+  const ul = $('srvList');
+  const stamp = '<li class="empty">' + hms(started) + ' に読み込み開始した時点の内容</li>';
+  if (!Array.isArray(data) || !data.length) { ul.innerHTML = '<li class="empty">本日の記録はありません</li>' + stamp; return; }
+  ul.innerHTML = data.map(line => {
+    const c = String(line).split('|').map(s => s.trim());
+    const k = stageCls(c[2]);
+    return '<li class="h ' + k + '"><div class="t1"><span class="s">⚙️' + esc(c[2]) + '</span><span class="d">⌚' + esc(c[0]) + ' / 👨‍🔧' + esc(c[1]) + '</span></div>' +
+      '<div class="t2">' + esc(c[3]) + (c[8] ? '<span class="tag dim" style="margin-left:6px">📏 ' + esc(c[8]) + ' mm</span>' : '') + ' <span style="font-weight:700;font-size:13px;color:#4b5563">(' + esc(c[4]) + '個)</span></div>' +
+      '<div class="t3">📅 M工程日 ' + esc(c[7]) + ' / 📍' + esc(c[6]) + (c[5] ? ' / ' + esc(c[5]) : '') + '</div></li>';
+  }).join('') + stamp;
+}
+function renderServerErr(e) { $('srvList').innerHTML = '<li class="empty">読めませんでした：' + esc(e.message) + '<br>「↻ 更新」で読み直せます</li>'; }
+$('srv').addEventListener('toggle', () => { LS.set('ysq.srvOpen', $('srv').open); if ($('srv').open) { loadServerHistory(false); refreshAfterWrite(); } });
+$('srvReload').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); $('srv').open = true; loadServerHistory(true); };
+
+/* ================= はじめに ================= */
+(function init() {
+  if (!LS.set('ysq.probe', 1)) { storeOk = false; $('storeWarn').style.display = 'block'; }
+  if (bc) { try { bc.postMessage({ t: 'hello' }); } catch (e) {} }   // 古い画面に止まってもらう
+  // 送信中に閉じたものは、届いたか分からないので確かめてから送る
+  log.forEach(x => { x.checking = false; if (x.st === 'send') scheduleCheck(x, null); else if (x.st === 'wait') x.next = 0; });
+  cleanLog(); saveLog();
+  LS.set('ysq.worker', worker);
+  const today = dayKey(Date.now());
+  const newDay = worker && workerDay !== today;   // 日が変わったら、作業者が合っているか確かめてもらう
+  renderWorker(); renderList();
+  if (LS.get('ysq.srvOpen', true)) $('srv').open = true;   // 開いたら toggle で読み込む
+  loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
+  pump();
+  setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
+  if (newDay || !worker) { openPicker(); idleMsg(); return; }
+  if (!LS.get('ysq.autostart', false)) { idleMsg(); return; }
+  // 前回スキャンしていて、カメラがすでに許可済みなら自動で開始
+  (async () => {
+    let granted = false;
+    try { granted = navigator.permissions && (await navigator.permissions.query({ name: 'camera' })).state === 'granted'; } catch (e) {}
+    if (granted && !pickerOpen()) startCam(); else idleMsg();
+  })();
+})();
+})();
+</script>
+</body>
 </html>
