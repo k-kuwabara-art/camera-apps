@@ -337,7 +337,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 const pad = n => String(n).padStart(2, '0');
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
@@ -540,7 +541,8 @@ function cleanLog() {
 function saveLog() {
   if (retired) return;
   if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった
-  const ok = LS.set('qrk.log', log);
+  let ok = LS.set('qrk.log', log);
+  if (!ok) { LS.del('qrk.hist'); ok = LS.set('qrk.log', log); }   // 保存がいっぱいなら、見せるだけの履歴の控えを捨てて空ける
   if (ok !== storeOk) { storeOk = ok; $('storeWarn').style.display = ok ? 'none' : 'block'; }
 }
 // 今日の記録数（担当ごと）。一覧は 400 件を超えると古いものから消えるので、数は別に数える
@@ -651,7 +653,7 @@ $('list').onclick = ev => {
       : 'この記録を一覧から消します（シートには送りません）。よろしいですか？\n\nHapus? (tidak dikirim)';
     if (!confirm(q)) return;
     log = log.filter(i => i !== x); saveLog(); renderList(); updateAlarm();
-    if (maybeSent) { $('srv').open = true; loadServerHistory(); }
+    if (maybeSent) { LS.del('qrk.hist'); srvFresh = false; $('srv').open = true; loadServerHistory(); }   // 確かめるための一覧なので、古い内容は見せない
   }
 };
 $('net').onclick = () => {
@@ -1172,26 +1174,43 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', ev => { if (ev.persisted && !retired) { retired = true; clearTimeout(pumpTimer); location.reload(); } });
 
 /* ================= サーバーの最近の記録 ================= */
-let srvLoading = false, lastWriteAt = 0;
+let srvLoading = false, lastWriteAt = 0, srvFresh = false;   // srvFresh：この画面で読んだ一覧が出ている
 function srvBusy(on) { const b = $('srvReload'); if (!b) return; b.disabled = on; b.textContent = on ? '読込中…' : '↻ 更新'; }
+// この端末が今日読んだ、最後の一覧（なければ null）。待つ間に見せるだけ。
+// 届いたか分からない記録があるときは出さない（古い一覧に「載っていない」のを見て、届いていないと思い違いするため）
+function lastHist() {
+  if (log.some(x => x.st === 'send' || ((x.st === 'wait' || x.st === 'ng') && ((x.tries || 0) > 0 || x.resumed)))) return null;
+  const c = LS.get('qrk.hist', null);
+  return c && Array.isArray(c.d) && c.d.length && dayKey(c.t) === dayKey(Date.now()) ? c : null;
+}
+function histRows(data) {
+  return data.map(line => {
+    const p = String(line).split('|');
+    const det = (p[2] || '').split(':::');
+    return '<li class="zrow"><div class="zb"><div class="h"><span>' + esc(p[1]) + '</span><span>' + esc(det[0]) + (det[1] ? ' ×' + esc(det[1]) : '') + '</span><span class="d">' + esc(p[0]) + '</span></div>' +
+      '<div class="r2">' + det.slice(2, 5).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></div>' + zumenHtml(det[0]) + '</li>';
+  }).join('');
+}
 async function loadServerHistory() {
   if (srvLoading) return;   // 読込中なら、その答えを待つ（何度押しても 1 回だけ）
   srvLoading = true; srvBusy(true);
-  if (!$('srvList').querySelector('.h')) $('srvList').innerHTML = '<li class="empty">読込中…</li>';   // まだ一覧が無いときは「読込中」と出す
+  if (!srvFresh) {   // まだ一覧が無いときは、今日の前回分を見せて待つ（なければ「読込中」だけ）
+    const c = lastHist();
+    $('srvList').innerHTML = '<li class="empty">' + (c ? '前回（' + hms(c.t) + '）の内容です（このあとの記録は載っていません）<br>新しい内容を読込中…' : '読込中…') + '</li>' + (c ? histRows(c.d) : '');
+  }
   const started = Date.now();
   const stamp = '<li class="empty">' + hms(started) + ' に読み込み開始した時点の内容</li>';
   try {
     const data = await gas('getRecentHistory', [], 25000);
     const ul = $('srvList');
-    if (!Array.isArray(data) || !data.length) { ul.innerHTML = '<li class="empty">履歴なし</li>' + stamp; return; }
-    ul.innerHTML = data.map(line => {
-      const p = String(line).split('|');
-      const det = (p[2] || '').split(':::');
-      return '<li class="zrow"><div class="zb"><div class="h"><span>' + esc(p[1]) + '</span><span>' + esc(det[0]) + (det[1] ? ' ×' + esc(det[1]) : '') + '</span><span class="d">' + esc(p[0]) + '</span></div>' +
-        '<div class="r2">' + det.slice(2, 5).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></div>' + zumenHtml(det[0]) + '</li>';
-    }).join('') + stamp;
+    LS.set('qrk.hist', { t: started, d: data });   // 次に開いたとき、待つ間に見せる分
+    if (!Array.isArray(data) || !data.length) { srvFresh = false; ul.innerHTML = '<li class="empty">履歴なし</li>' + stamp; return; }
+    ul.innerHTML = histRows(data) + stamp;
+    srvFresh = true;
   } catch (e) {
-    $('srvList').innerHTML = '<li class="empty">読めませんでした：' + esc(e.message) + '<br>「↻ 更新」で読み直せます</li>';
+    const c = lastHist();
+    srvFresh = false;
+    $('srvList').innerHTML = '<li class="empty">読めませんでした：' + esc(e.message) + '<br>「↻ 更新」で読み直せます' + (c ? '<br>下は前回（' + hms(c.t) + '）の内容です（このあとの記録は載っていません）' : '') + '</li>' + (c ? histRows(c.d) : '');
   } finally {
     srvLoading = false; srvBusy(false);
     // 読み込みを始めたあとに記録を送っていたら、もう一度読む（新しい記録が抜けないように）
