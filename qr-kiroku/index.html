@@ -405,7 +405,7 @@ function showMsg(kind, m1, m2, holdMs) {
 }
 function idleMsg() {
   if (camOn) showMsg('', '📷 読み取り中…', 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat');
-  else if (starting) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');
+  else if (starting && wantCam) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');   // 止めたあとの片付け中は「止まっています」
   else showMsg('', '止まっています', '「スキャン開始」を押すと読み取りを始めます / Tekan Mulai');
 }
 
@@ -446,14 +446,16 @@ $('pickClose').onclick = () => {
   if (worker) { workerDay = dayKey(Date.now()); LS.set('qrk.workerDay', workerDay); }
   closePicker();
   // 日付の確認でカメラが止まっていたら、また開く（自分で止めたときは開かない）
-  if (worker && !camOn && !retired && LS.get('qrk.autostart', false)) startCam();
+  if (worker && !camOn && !retired && (wantCam || LS.get('qrk.autostart', false))) startCam();
   replayPending();
 };
 // 日付の確認のために止めておいた読み取りを、担当が決まったあとに記録する（読んだ札を捨てない）
 let pendingScan = null;
 function replayPending() {
   const p = pendingScan; pendingScan = null;
-  if (p && worker && !needDayCheck() && Date.now() - p.t < 120000) onCode(p.text);
+  if (!p) return;
+  if (worker && !needDayCheck() && Date.now() - p.t < 120000) onCode(p.text);
+  else showMsg('warn', 'さっき読んだ札は記録していません。もう一度読んでください', 'Belum tercatat — scan ulang', 5000);
 }
 // 日が変わったのに、まだ担当を確かめていない（画面を開いたまま翌朝になったときなど）
 const needDayCheck = () => !!worker && workerDay !== dayKey(Date.now());
@@ -706,7 +708,7 @@ function onCode(raw) {
     lastBad = text; lastBadAt = now;
     return;
   }
-  lastText = text; lastSeen = now;
+  lastText = text; lastSeen = now; lastScanAt = now;
   if (!worker) { openPicker(); showMsg('warn', '担当者を選んでください', 'Pilih nama dulu', 3000); return; }
   if (needDayCheck()) { camFlash('dup', '!'); sound.warn(); pendingScan = { text: text, t: now }; openPicker(); showMsg('warn', '日付が変わりました。担当を確かめてください', 'Hari baru — pilih nama', 4000); return; }
   const f = fieldsOf(text);
@@ -736,7 +738,7 @@ function onCode(raw) {
 
 /* ================= カメラと読み取り ================= */
 const video = $('video');
-let startingGen = 0, useRvfc = false, lastZxTry = 0, lastZxMsg = 0, wantCam = false;   // wantCam: 人がカメラを開きたい（止めるを押したら false）   // 開始の世代・届いたコマの監視・読み取り部品の読み直し
+let startingGen = 0, useRvfc = false, lastZxTry = 0, lastZxMsg = 0, wantCam = false, lastMuteFix = 0, lastScanAt = 0;   // wantCam: 人がカメラを開きたい（止めるを押したら false）   // 開始の世代・届いたコマの監視・読み取り部品の読み直し
 const canv = [0, 1, 2].map(() => { const c = document.createElement('canvas'); return { c: c, x: c.getContext('2d', { willReadFrequently: true }) }; });
 
 function loadScript(src) {
@@ -903,7 +905,11 @@ function startCam() {
   if (starting) {
     if (startingGen === camGen) return starting;
     $('startBtn').disabled = true; $('stopBtn').textContent = '準備中…（止める）';
-    return starting.then(() => { if (wantCam) return startCam(); });
+    return starting.then(() => {
+      if (!wantCam) return;
+      if (document.hidden) { resumeOnShow = true; return; }   // 裏にいるあいだは開かず、戻ったら開く
+      return startCam();
+    });
   }
   if (!worker || needDayCheck()) { openPicker(); return Promise.resolve(); }   // 日が変わったら担当を確かめてから
   const gen = ++camGen;
@@ -967,7 +973,10 @@ function startCam() {
     camOn = true;
     $('cam').classList.add('on');
     // 準備中に映像が止まっていた（mute）ときも、開き直す
-    if (tr.muted) setTimeout(() => { if (camOn && track === tr && tr.muted && !document.hidden) restartCam('カメラの映像が止まったので、開き直しました'); }, 3000);
+    if (tr.muted) setTimeout(() => {
+      // 他のアプリがカメラを使い続けているときに開き直しをくり返さないよう、30 秒に 1 回まで
+      if (camOn && track === tr && tr.muted && !document.hidden && Date.now() - lastMuteFix > 30000) { lastMuteFix = Date.now(); restartCam('カメラの映像が止まったので、開き直しました'); }
+    }, 3000);
     LS.set('qrk.autostart', true);
     setupTools();
     keepAwake();
@@ -979,7 +988,8 @@ function startCam() {
       const onFrame = () => { if (!camOn || stream !== s) return; useRvfc = true; lastFrameAt = Date.now(); video.requestVideoFrameCallback(onFrame); };
       video.requestVideoFrameCallback(onFrame);
     }
-    idleMsg(); soundChip();
+    if (Date.now() - lastScanAt > 2500) idleMsg();   // 直前の「読み取りました」は消さない
+    soundChip();
     tick(gen);
   })().finally(() => {
     if (startingGen === gen) starting = null;
@@ -1009,7 +1019,10 @@ function stopCam() {
 function restartCam(why) {
   stopCam();
   showMsg('warn', why, 'Kamera dibuka ulang', 3000);
-  setTimeout(() => { if (!document.hidden && !retired) startCam(); }, 300);
+  setTimeout(() => {
+    if (retired || !wantCam) return;   // その間に「止める」が押された
+    if (document.hidden) resumeOnShow = true; else startCam();   // 裏に回っていたら、戻ったときに開く
+  }, 300);
 }
 $('startBtn').onclick = startCam;
 $('stopBtn').onclick = () => {
