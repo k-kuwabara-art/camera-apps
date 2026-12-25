@@ -411,7 +411,7 @@
     <ul class="list" id="list"></ul>
     <details class="srv" id="srv">
       <summary>本日の作業履歴（サーバー）<button id="srvReload" type="button">↻ 更新</button></summary>
-      <ul id="srvList"><li class="empty">開くと読み込みます（30秒ほどかかります）</li></ul>
+      <ul id="srvList"><li class="empty">開くと読み込みます</li></ul>
     </details>
     <div class="foot">溶接QR記録アプリ v2</div>
   </div>
@@ -481,7 +481,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 const pad = n => String(n).padStart(2, '0');
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
@@ -783,7 +784,8 @@ function cleanLog() {
 function saveLog() {
   if (retired) return;
   if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった
-  const ok = LS.set('ysq.log', log);
+  let ok = LS.set('ysq.log', log);
+  if (!ok) { LS.del('ysq.hist'); ok = LS.set('ysq.log', log); }   // 保存がいっぱいなら、見せるだけの履歴の控えを捨てて空ける
   if (ok !== storeOk) { storeOk = ok; $('storeWarn').style.display = ok ? 'none' : 'block'; }
 }
 // 今日の記録数（作業者ごと）。一覧は古いものから消えるので、数は別に数える
@@ -846,7 +848,7 @@ function itemHtml(x) {
     (x.w !== worker ? '<span>作業者 ' + esc(x.w) + '</span>' : '') +
     (x.tries > 0 && isPend(x) ? '<span>再送 ' + x.tries + '回目</span>' : '') + '</div>' +
     (x.st === 'ok' && x.res && (!x.stage || x.guess) ? '<div class="res">' + esc(x.res) + '</div>' : '') +
-    (x.st === 'chk' ? '<div class="note">通信が途中で切れました。二重に記録しないよう、少し待ってからサーバーの履歴で確かめます' + (x.checking ? '（確認中…30秒ほど）' : '') + '</div>' : '') +
+    (x.st === 'chk' ? '<div class="note">通信が途中で切れました。二重に記録しないよう、少し待ってからサーバーの履歴で確かめます' + (x.checking ? '（確認中…）' : '') + '</div>' : '') +
     (x.st === 'wait' && log.some(i => i !== x && i.text === x.text && i.st === 'ng' && i.t < x.t) ? '<div class="note">同じ札の前の記録が失敗しています。そちらを「再送」か「削除」するまで待ちます（工程の順番を守るため）</div>' : '') +
     (x.st === 'ng' && x.err ? '<div class="err">' + esc(x.err) + '</div>' : '') +
     (x.st === 'full' ? '<div class="note">この札は 仮付・溶接・検査 の3回とも記録済みです（今回は記録していません）</div>' + stagesHtml(x.info) : '') +
@@ -893,7 +895,7 @@ $('list').onclick = ev => {
     if (!confirm(q)) return;
     const wasUnsure = x.unsure;
     log = log.filter(i => i !== x); saveLog(); renderList(); updateAlarm();
-    if (wasUnsure) { $('srv').open = true; loadServerHistory(true); }
+    if (wasUnsure) { LS.del('ysq.hist'); $('srv').open = true; loadServerHistory(true); }
   }
 };
 $('net').onclick = () => {
@@ -1656,7 +1658,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', ev => { if (ev.persisted && !retired) { retired = true; clearTimeout(pumpTimer); location.reload(); } });
 
 /* ================= サーバーの本日の作業履歴 ================= */
-// サーバーの履歴は 1 回に 30〜40 秒かかるので、読むのは「開いたとき」「更新を押したとき」「記録のあと（1 分に 1 回まで）」「確認が要るとき」だけ
+// サーバーの履歴は読むのに時間がかかることがあるので、読むのは「開いたとき」「更新を押したとき」「記録のあと（1 分に 1 回まで）」「確認が要るとき」だけ
 let hist = { p: null, at: 0, startedAt: 0, shownStart: 0 };
 function getHistory(notBefore) {
   if (hist.p && hist.startedAt >= (notBefore || 0)) return hist.p;
@@ -1672,10 +1674,21 @@ function getHistory(notBefore) {
   return p;
 }
 function srvBusy(on) { const b = $('srvReload'); b.disabled = on; b.textContent = on ? '読込中…' : '↻ 更新'; }
+// この端末が今日読んだ、最後の履歴（なければ null）。届いたか分からない札があるときは出さない
+// （古い一覧に「載っていない」のを見て送り直すと、工程が1つ進みすぎるため）
+function lastHist() {
+  if (log.some(x => x.st === 'send' || x.st === 'chk' || x.unsure)) return null;
+  const c = LS.get('ysq.hist', null);
+  return c && Array.isArray(c.d) && c.d.length && dayKey(c.t) === dayKey(Date.now()) ? c : null;
+}
 function loadServerHistory(force) {
   if (hist.p) return;                                    // 読込中なら待つ（何度押しても 1 回だけ）
   if (!force && Date.now() - hist.at < 60000) return;   // 1 分以内に読んだばかりなら読まない
-  if (!hist.shownStart) $('srvList').innerHTML = '<li class="empty"><span class="spin"></span>読込中…（30秒ほどかかります）</li>';
+  if (!hist.shownStart) {
+    // 今日の前回分があれば、待つ間はそれを見せる（見せるだけ。工程の判定や届いたかの確認には使わない）
+    const c = lastHist();
+    $('srvList').innerHTML = '<li class="empty"><span class="spin"></span>' + (c ? '前回（' + hms(c.t) + '）の内容です（このあとの記録は載っていません）<br>新しい内容を読込中…' : '読込中…') + '</li>' + (c ? histRows(c.d) : '');
+  }
   getHistory(0).catch(() => {});
 }
 // 記録したあと、開いている履歴を新しくする（1 分に 1 回まで。間に合わなければあとで）
@@ -1689,16 +1702,20 @@ function refreshAfterWrite() {
 }
 function renderServer(data, started) {
   const ul = $('srvList');
+  LS.set('ysq.hist', { t: started, d: data });   // 次に開いたとき、待つ間に見せる分
   const stamp = '<li class="empty">' + hms(started) + ' に読み込み開始した時点の内容</li>';
   if (!Array.isArray(data) || !data.length) { ul.innerHTML = '<li class="empty">本日の記録はありません</li>' + stamp; return; }
   reconcileStages(data);
-  ul.innerHTML = data.map(line => {
+  ul.innerHTML = histRows(data) + stamp;
+}
+function histRows(data) {
+  return data.map(line => {
     const c = String(line).split('|').map(s => s.trim());
     const k = stageCls(c[2]);
     return '<li class="h zrow ' + k + '"><div class="zb"><div class="t1"><span class="s">⚙️' + esc(c[2]) + '</span><span class="d">⌚' + esc(c[0]) + ' / 👨‍🔧' + esc(c[1]) + '</span></div>' +
       '<div class="t2">' + esc(c[3]) + (c[8] ? '<span class="tag dim" style="margin-left:6px">📏 ' + esc(c[8]) + ' mm</span>' : '') + ' <span style="font-weight:700;font-size:13px;color:#4b5563">(' + esc(c[4]) + '個)</span></div>' +
       '<div class="t3">📅 M工程日 ' + esc(c[7]) + ' / 📍' + esc(c[6]) + (c[5] ? ' / ' + esc(c[5]) : '') + '</div></div>' + zumenHtml(c[3]) + '</li>';
-  }).join('') + stamp;
+  }).join('');
 }
 // サーバー履歴の「状態」から、札ごとの今の工程を覚える。推定だった記録は、履歴で確かめられたら直す
 function reconcileStages(data) {
@@ -1725,7 +1742,10 @@ function reconcileStages(data) {
   });
   if (changed) { saveLog(); renderList(); }
 }
-function renderServerErr(e) { $('srvList').innerHTML = '<li class="empty">読めませんでした：' + esc(e.message) + '<br>「↻ 更新」で読み直せます</li>'; }
+function renderServerErr(e) {
+  const c = lastHist();
+  $('srvList').innerHTML = '<li class="empty">読めませんでした：' + esc(e.message) + '<br>「↻ 更新」で読み直せます' + (c ? '<br>下は前回（' + hms(c.t) + '）の内容です（このあとの記録は載っていません）' : '') + '</li>' + (c ? histRows(c.d) : '');
+}
 $('srv').addEventListener('toggle', () => { LS.set('ysq.srvOpen', $('srv').open); if ($('srv').open) { loadServerHistory(false); refreshAfterWrite(); } });
 $('srvReload').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); $('srv').open = true; loadServerHistory(true); };
 
