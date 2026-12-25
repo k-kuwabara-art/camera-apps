@@ -29,62 +29,83 @@
     font-size: 15px; line-height: 1.55;
     display: flex; flex-direction: column;
   }
-  button, input { font: inherit; }
-  button:focus-visible, input:focus-visible, .wk:focus-visible {
-    outline: 3px solid var(--hi); outline-offset: 1px;
+  button, input, select { font: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 3px solid var(--navy-2); outline-offset: 2px;
   }
 
-  /* ---------- 上部バー ---------- */
+  /* ---------- 上の大きなタブ（検索・品番追跡・日報） ---------- */
   .top {
-    background: var(--navy); color: #fff;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
-    padding: 10px 18px;
+    background: var(--navy); color: #fff; flex: none;
+    display: flex; align-items: flex-end; gap: 0 24px; padding: 8px 16px 0;
   }
-  .top h1 { font-size: 18px; margin: 0 6px 0 0; letter-spacing: .04em; }
-  .dategrp { display: flex; align-items: center; gap: 4px; }
+  .top h1 { font-size: 18px; margin: 0; padding-bottom: 12px; letter-spacing: .04em; white-space: nowrap; }
+  .tabs { display: flex; gap: 6px; flex: 1; min-width: 0; }
+  .tab {
+    height: 52px; min-width: 170px; padding: 0 20px; cursor: pointer; white-space: nowrap;
+    border: 1px solid #ffffff80; border-bottom: 0; border-radius: 6px 6px 0 0;
+    background: #ffffff1f; color: #fff; font-size: 18px; font-weight: 700;
+  }
+  .tab:hover { background: #ffffff38; }
+  .tab.on { background: var(--bg); border-color: var(--bg); color: var(--navy); }
+  .t-day .tab.on { background: var(--panel); border-color: var(--panel); }
+  .tab:focus-visible { outline-color: var(--hi); outline-offset: -5px; }
+  .tab.on:focus-visible { outline-color: var(--navy-2); }
+
+  /* ---------- 日付・再取得・PDF・印刷（日報のタブだけ） ---------- */
+  .daybar {
+    background: var(--panel); border-bottom: 1px solid var(--line-strong); flex: none;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px;
+  }
+  body:not(.t-day) .daybar, body:not(.t-day) #side { display: none; }
+  .dategrp, .dayacts { display: flex; align-items: center; gap: 6px; }
+  .dayacts { margin-left: auto; }
   .dategrp input[type=date] {
-    height: 38px; padding: 0 10px; border: 0; border-radius: 4px;
-    background: #fff; color: var(--ink); font-size: 16px; font-weight: 600;
+    height: 44px; width: 170px; min-width: 0; padding: 0 10px; border: 1px solid var(--sub); border-radius: 4px;
+    background: #fff; color: var(--ink); font-size: 17px; font-weight: 600;
   }
   .btn {
-    height: 38px; min-width: 38px; padding: 0 14px; border-radius: 4px; cursor: pointer;
-    border: 1px solid #ffffff80; background: transparent; color: #fff;
+    height: 44px; min-width: 48px; padding: 0 14px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+    border: 1px solid var(--sub); background: #fff; color: var(--ink); font-weight: 600;
   }
-  .btn:hover:not(:disabled) { background: #ffffff26; }
-  .btn.solid { background: var(--hi); border-color: var(--hi); color: #1b1300; font-weight: 700; }
-  .btn.solid:hover:not(:disabled) { background: #ffbd2e; }
-  .btn:disabled { opacity: .45; cursor: default; }
-  .spacer { flex: 1; }
-  #dateJp { font-size: 15px; opacity: .9; }
+  .btn:hover:not(:disabled) { background: #e8eff8; }
+  .btn.solid { background: var(--navy-2); border-color: var(--navy-2); color: #fff; font-weight: 700; }
+  .btn.solid:hover:not(:disabled) { background: var(--navy); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  #dateJp { font-size: 16px; font-weight: 700; white-space: nowrap; }
 
-  /* ---------- 取得状況 ---------- */
-  .srcbar {
-    background: var(--panel); border-bottom: 1px solid var(--line);
-    padding: 8px 18px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center;
+  /* ---------- 取得状況（ふだんは1つのボタンにまとめる。失敗だけは常に出す） ---------- */
+  .srcbar { display: contents; }
+  .srcsum {
+    min-height: 44px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer;
+    background: #f6f8fb; color: var(--ink); font-size: 14px; text-align: left;
   }
-  .srcbar .lbl { color: var(--sub); font-size: 13px; margin-right: 4px; }
-  .sc {
-    display: inline-flex; align-items: center; gap: 6px;
-    border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px 2px 8px;
-    font-size: 13px; background: #fafbfc; cursor: default;
-  }
-  .sc i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .srcsum:hover { border-color: var(--ink); }
+  .srcsum b { font-variant-numeric: tabular-nums; }
+  .srcsum .tri { color: var(--navy-2); font-weight: 700; margin-left: 8px; white-space: nowrap; }
+  .srcsum.err { background: var(--err); border-color: var(--err); color: #fff; }
+  .srcsum.err .tri { color: #fff; }
+  .srclist { order: 9; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+  .sc { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 14px; color: var(--ink); background: #f6f8fb; border-radius: 4px; }
+  .sc i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
   .sc.wait { color: var(--sub); }
   .sc.wait i { animation: pulse 1s ease-in-out infinite; }
-  .sc.err { border-color: #f0b4ad; background: var(--err-bg); color: var(--err); cursor: pointer; }
+  .sc.err { min-height: 44px; border: 2px solid var(--err); background: var(--err-bg); color: var(--err); font-weight: 700; cursor: pointer; }
+  .sc.err:hover { background: #fff; }
   .sc b { font-variant-numeric: tabular-nums; }
   @keyframes pulse { 50% { opacity: .25; } }
   @media (prefers-reduced-motion: reduce) { .sc.wait i { animation: none; } }
 
   /* ---------- 本体 ---------- */
-  .app { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr; }
+  .app { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .t-day .app { grid-template-columns: 260px minmax(0, 1fr); }
   aside {
-    background: var(--panel); border-right: 1px solid var(--line);
+    background: var(--panel); border-right: 1px solid var(--line-strong);
     overflow-y: auto; padding: 8px 0;
   }
   .wk {
-    display: block; width: 100%; text-align: left; cursor: pointer;
-    padding: 10px 16px 10px 13px; border: 0; border-left: 5px solid transparent;
+    display: block; width: 100%; min-height: 52px; text-align: left; cursor: pointer;
+    padding: 8px 14px 9px 11px; border: 0; border-left: 5px solid transparent;
     background: transparent; color: inherit;
   }
   .wk:hover { background: #f4f7fb; }
@@ -97,10 +118,11 @@
   .stack span { display: block; height: 100%; }
   .sep { height: 1px; background: var(--line); margin: 6px 0; }
 
-  main { overflow-y: auto; padding: 22px 26px 60px; }
-  .wrap { max-width: 1000px; }
+  main { overflow-y: auto; }
+  .wrap { padding: 10px 16px 40px; }   /* 余白は main ではなくここに付ける（動かないようにした見出し行の上にすき間を作らない） */
   .empty { color: var(--sub); padding: 60px 10px; text-align: center; font-size: 16px; }
 
+  /* ===== ここから「一日の流れ」までは印刷でも使う。画面だけの変更は下の @media screen に書く ===== */
   /* 作業者ヘッダ */
   .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 32px; margin-bottom: 18px; }
   .head h2 { margin: 0; font-size: 30px; line-height: 1.2; }
@@ -139,67 +161,150 @@
   .axis .track { height: 22px; }
   .axis .hr { position: absolute; top: 4px; transform: translateX(-50%); font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
 
+  /* ===== 印刷でも使う部分ここまで ===== */
+
+  /* 画面だけの見た目（印刷には効かない） */
+  @media screen {
+    .head { align-items: center; gap: 8px 24px; margin-bottom: 10px; }
+    .head h2 { font-size: 24px; }
+    .head .d { margin-top: 0; }
+    .head .facts { margin-left: 0; }
+    .head .fact { padding: 0 18px; }
+    .head .fact .v { font-size: 21px; }
+    .hact { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+    h3.sec { font-size: 16px; margin: 16px 0 8px; }
+    table { border-collapse: separate; border-spacing: 0; }
+    .tbl { overflow: visible; border-color: var(--line-strong); border-radius: 0; }
+    th, td { padding: 7px 10px; vertical-align: middle; line-height: 1.4; }
+    th { background: var(--line); color: var(--ink); font-size: 14px; font-weight: 700; border-bottom-color: var(--line-strong); z-index: 2; }
+    td { overflow-wrap: anywhere; }
+    tbody tr:nth-child(even) td { background: #f6f8fb; }
+    td.it { min-width: 120px; }
+    td.det { font-size: 14px; min-width: 140px; }
+    .axis .hr { font-size: 13px; top: 2px; }
+  }
+  /* 日報：広い画面では「作業の内訳」と「一日の流れ」を横に並べ、明細を上に上げる */
+  @media screen and (min-width: 1200px) {
+    .two { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr); gap: 0 20px; align-items: start; }
+    .two section { min-width: 0; }
+  }
+
   /* 絞り込み */
   .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
   .fl {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
-    border-radius: 999px; padding: 3px 12px 3px 9px; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer; min-height: 44px;
+    border: 1px solid var(--sub); background: var(--panel); color: var(--ink);
+    border-radius: 4px; padding: 0 12px 0 10px; font-size: 15px;
   }
-  .fl i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-  .fl.off { opacity: .45; background: transparent; }
-  .fl:hover { border-color: var(--ink); }
+  .fl i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+  .fl.off { border-style: dashed; background: var(--bg); color: var(--sub); text-decoration: line-through; }
+  .fl.off i { opacity: .35; }
+  .fl:hover { border-color: var(--ink); background-color: #e8eff8; }
 
   /* 全員まとめ */
   .ov td { vertical-align: middle; }
   .ov tr.go { cursor: pointer; }
-  .ov tr.go:hover td { background: #f4f7fb; }
+  .ov tr.go:hover td { background: #e8eff8; }
   .ov .stack { height: 12px; margin: 0; min-width: 160px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; font-size: 13px; color: var(--sub); }
   .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
 
-  .errbox { background: var(--err-bg); color: var(--err); border: 1px solid #f0b4ad; border-radius: 4px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px; }
+  .errbox { background: var(--err-bg); color: var(--err); border: 1px solid #f0b4ad; border-radius: 4px; padding: 8px 12px; margin-bottom: 10px; font-size: 15px; overflow-wrap: anywhere; }
 
-  /* 検索・PDF */
-  .sform { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 14px; margin-bottom: 16px; }
-  .sform label { display: flex; flex-direction: column; font-size: 13px; color: var(--sub); gap: 3px; }
-  .sform input { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink); font-size: 15px; }
-  .sform .go { background: var(--navy-2); color: #fff; border: 0; height: 38px; padding: 0 22px; border-radius: 4px; cursor: pointer; font-weight: 700; }
-  .sform .go:disabled { opacity: .5; cursor: default; }
-  .pdfbtn { cursor: pointer; border: 1px solid var(--navy-2); background: #fff; color: var(--navy-2); border-radius: 4px; padding: 5px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  /* 検索・品番追跡の条件 */
+  .sform { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 4px; padding: 8px 12px 10px; margin-bottom: 10px; }
+  .frow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+  .frow + .frow { margin-top: 8px; align-items: center; }
+  .sform label { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; }
+  .lt { font-size: 15px; font-weight: 700; line-height: 1.4; }
+  .lt small, .flbl small { font-size: 13px; font-weight: 400; color: var(--sub); margin-left: 4px; }
+  .flbl { font-size: 15px; font-weight: 700; margin-right: 2px; }
+  .sform input, .sform select {
+    height: 46px; width: 100%; min-width: 0; padding: 0 10px; border: 1px solid var(--sub); border-radius: 4px;
+    background: #fff; color: var(--ink); font-size: 16px;
+  }
+  .f-q { flex: 3 1 340px; display: flex; gap: 8px; align-items: flex-end; min-width: 0; }
+  .f-q label { flex: 1 1 0; }
+  .scanb { flex: none; height: 46px; padding: 0 16px; border: 2px solid var(--navy-2); border-radius: 4px; background: #fff; color: var(--navy-2); font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .scanb:hover { background: #e8eff8; }
+  .pnote { color: var(--sub); font-size: 14px; margin-left: 6px; }
+  .alts { margin-top: 18px; color: var(--ink); }
+  .alts .svrow { justify-content: center; margin-top: 8px; }
+  .f-w { flex: 2 1 220px; }
+  .f-q input, .f-w input { font-size: 17px; }
+  .sform .go { background: var(--navy-2); color: #fff; border: 0; height: 46px; min-width: 130px; padding: 0 24px; border-radius: 4px; cursor: pointer; font-size: 18px; font-weight: 700; }
+  .sform .go:hover:not(:disabled) { background: var(--navy); }
+  .sform .go:disabled { opacity: .6; cursor: default; }
+  .ftg, .svrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  .ftg { flex: 1 1 auto; }
+  .ftg .end { margin-left: auto; }
+  .fpanel { border-top: 1px solid var(--line-strong); margin-top: 10px; padding-top: 10px; }
+  .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px 12px; }
+  .fpanel .flbl { display: block; margin: 10px 0 4px; }
+  .cnt { display: inline-block; background: var(--navy-2); color: #fff; border-radius: 4px; padding: 0 7px; font-size: 14px; }
+  .inuse {
+    display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 8px 12px; text-align: left; cursor: pointer;
+    border: 1px solid var(--hi); border-radius: 4px; background: #fff4d1; color: var(--ink); overflow-wrap: anywhere;
+  }
+  .inuse:hover { border-color: var(--ink); }
+
+  .pdfbtn { cursor: pointer; border: 1px solid var(--navy-2); background: #fff; color: var(--navy-2); border-radius: 4px; min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 600; white-space: nowrap; }
   .pdfbtn:hover { background: #e8eff8; }
   .pdfbtn:disabled { opacity: .5; cursor: default; }
+  .qbtn { cursor: pointer; border: 1px solid var(--sub); background: #fff; color: var(--ink); border-radius: 4px; min-height: 44px; max-width: 100%; padding: 0 13px; font-size: 15px; overflow-wrap: anywhere; }
+  .qbtn:hover { border-color: var(--ink); background: #e8eff8; }
+  .qbtn.tg { font-weight: 700; color: var(--navy-2); border-color: var(--navy-2); }
+  .qbtn.tg.open { background: #e8eff8; }
+  .qbtn.on, .qbtn.on:hover { background: var(--navy-2); border-color: var(--navy-2); color: #fff; font-weight: 700; }
 
-  /* 検索の拡張 */
-  .tbl tr.hl td { background: #fff4d1; }
-  .sform .row2 { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .sform .row2 .lbl { color: var(--sub); font-size: 13px; margin-right: 2px; }
-  .qbtn { cursor: pointer; border: 1px solid var(--line-strong); background: #fff; color: var(--ink); border-radius: 4px; padding: 3px 10px; font-size: 13px; }
-  .sform select { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink); font: inherit; font-size: 15px; min-width: 150px; max-width: 100%; }
-  .qbtn:hover { border-color: var(--ink); }
-  .qbtn.on { background: var(--navy-2); border-color: var(--navy-2); color: #fff; font-weight: 700; }
-  .qbtn.on:hover { border-color: var(--navy-2); }
-  .sum { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: var(--sub); margin: 0 0 10px; }
-  .sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  /* 結果の件数・表示の切り替え */
+  .rbar { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; margin: 0 0 8px; }
+  .rbar .filters { margin: 0; }
+  .sum { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; color: var(--sub); }
+  .sum b { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
+  .sum .run { color: var(--navy-2); font-weight: 700; }
+  .filters .lbl { color: var(--sub); font-size: 14px; align-self: center; margin-right: 2px; }
   th.sortable { cursor: pointer; }
-  th.sortable:hover { color: var(--ink); }
+  th.sortable:hover { background: var(--line-strong); }
+  th .so { font-weight: 400; margin-left: 3px; }
+
+  /* 結果の表：日時や数量は中身の幅、残りを品名と備考で使い切る */
+  .rt .fit { width: 1%; white-space: nowrap; }
+  .rt .it { width: 34%; }
+  .rt td.it { font-weight: 600; }
+  .rt td { padding-top: 3px; padding-bottom: 3px; height: 40px; }
+  .rt td.c-m { font-weight: 400; }
+  .rt td.act { text-align: right; }
+  .rt td .pdfbtn { min-height: 34px; padding: 0 10px; font-size: 14px; }
+  .s-det, .s-m { display: none; color: var(--sub); font-size: 13px; font-weight: 400; }
+  .tbl tr.hl td { background: #fff4d1; }
+
+  /* 集計・保存した条件・作業者のしぼり込み */
+  .sg { display: contents; }
+  #wfil { display: block; width: calc(100% - 22px); height: 44px; margin: 4px 11px 8px; padding: 0 10px; border: 1px solid var(--sub); border-radius: 4px; color: var(--ink); font-size: 16px; }
+  .none { color: var(--sub); font-size: 14px; padding: 6px 16px; }
+  .tbl tr.agr { cursor: pointer; }
+  .tbl tr.agr:hover td { background: #e8eff8; }
+  .svd { display: inline-flex; min-width: 0; max-width: 100%; }
+  .svd .qbtn:first-child { border-radius: 4px 0 0 4px; min-width: 0; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .svd .qbtn:last-child { border-radius: 0 4px 4px 0; border-left: 0; color: var(--sub); flex: none; min-width: 44px; font-size: 18px; }
 
   /* 品番追跡 */
-  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; }
   .chip {
     display: inline-flex; align-items: center; gap: 6px;
     border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
-    border-radius: 999px; padding: 3px 12px 3px 9px; font-size: 13px; font-weight: 600;
+    border-radius: 4px; padding: 3px 10px; font-size: 15px; font-weight: 600;
   }
   .chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .arrow { color: var(--sub); }
 
   /* 検索結果の行クリック詳細 */
   .tbl tr.rd, .tbl tr.trd { cursor: pointer; }
-  .tbl tr.rd:hover td, .tbl tr.trd:hover td { background: #f4f7fb; }
+  .tbl tr.rd:hover td, .tbl tr.trd:hover td { background: #e8eff8; }
   #modal { position: fixed; inset: 0; background: rgba(10, 20, 35, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
   #modal[hidden] { display: none; }
-  .mbox { background: #fff; border-radius: 6px; width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .mbox { background: #fff; border-radius: 6px; width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; border: 1px solid var(--sub); }
   .mhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   .mhead b { font-size: 16px; }
   .mhead .acts { display: flex; gap: 6px; flex-shrink: 0; }
@@ -214,35 +319,102 @@
   .card:active { background: #f4f7fb; }
   .card .c1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .card .ctm { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .card .cm { font-size: 12px; color: #7a4a00; background: #fff4d1; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+  .card .cm { font-size: 13px; color: #7a4a00; background: #fff4d1; border-radius: 4px; padding: 1px 8px; white-space: nowrap; }
   .card .c2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 4px; }
   .card .cit { font-size: 17px; font-weight: 700; word-break: break-all; }
   .card .cq { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .card .c3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; }
-  .card .c4 { margin-top: 6px; color: var(--sub); font-size: 13px; word-break: break-all; }
+  .card .c3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; }
+  .card .c3 .cb { display: flex; gap: 6px; flex: none; }
+  .card .c4 { margin-top: 4px; color: var(--sub); font-size: 14px; word-break: break-all; }
   .mob { display: none; }
 
-  /* ---------- 狭い画面 ---------- */
-  @media (max-width: 820px) {
-    body { height: auto; }
-    .app { grid-template-columns: 1fr; }
-    aside { border-right: 0; border-bottom: 1px solid var(--line); display: flex; overflow-x: auto; padding: 6px; gap: 4px; }
-    .wk { width: auto; min-width: 130px; border-left: 0; border-bottom: 4px solid transparent; border-radius: 4px; }
+  /* ---------- 指で使う画面：表の中のボタンも大きく ---------- */
+  @media screen and (max-width: 1099px), screen and (pointer: coarse) {
+    .rt td .pdfbtn { min-height: 44px; padding: 0 9px; }
+    .rt td { padding-top: 2px; padding-bottom: 2px; }
+  }
+  /* ---------- タブレット：備考は品名の下に入れて、横にはみ出さないようにする ---------- */
+  @media screen and (max-width: 1099px) {
+    .wrap { padding: 10px 10px 40px; }
+    .top, .daybar { padding-left: 10px; padding-right: 10px; }
+    .top { gap: 0 16px; }
+    .tabs { max-width: 660px; }
+    .tab { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+    .t-day .app { grid-template-columns: 210px minmax(0, 1fr); }
+    .rt th, .rt td { padding-left: 7px; padding-right: 7px; }
+    .rt .c-det, th .so { display: none; }
+    .rt .it { width: auto; }
+    .rt .c-k { width: auto; white-space: normal; min-width: 104px; }
+    .s-det { display: block; }
+  }
+  @media screen and (max-width: 860px) {
+    .scanb span { display: none; }
+    .scanb { padding: 0 12px; }
+    .f-q { flex-basis: 300px; }
+    .f-w { flex-basis: 170px; }
+    .sform .go { min-width: 100px; }
+    .f-q .lt { white-space: nowrap; }
+    .rt .c-m { display: none; }   /* M工程日は日時の下に出す */
+    .s-m { display: block; }
+    .barcell { display: none; }
+    .lane, .axis { grid-template-columns: 100px 1fr; }
+  }
+  /* ---------- スマホ：ページ全体を動かす。結果はカード ---------- */
+  @media screen and (max-width: 700px) {
+    body { height: auto; min-height: 100%; }
+    .top { position: sticky; top: 0; z-index: 20; padding: 6px 8px 0; }
+    .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+    .tabs { gap: 4px; max-width: none; }
+    .tab { font-size: 17px; }
+    .btn, .dategrp input[type=date], .sform input, .sform select, .sform .go { height: 48px; }
+    .qbtn, .pdfbtn, .fl, .srcsum, .sc.err, .inuse { min-height: 48px; }
+    .daybar { gap: 8px; }
+    .dategrp, .dayacts { flex: 1 0 100%; }
+    .dategrp input[type=date] { flex: 1 1 0; padding: 0 6px; }
+    .dayacts { margin-left: 0; }
+    .dayacts .btn { flex: 1 1 auto; padding: 0 8px; }
+    .srcsum { flex: 1 1 0; }
+    .app, .t-day .app { display: block; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line-strong); display: flex; overflow-x: auto; padding: 6px; gap: 4px; }
+    .wk { width: auto; min-width: 130px; flex: none; border-left: 0; border-bottom: 4px solid transparent; border-radius: 4px; }
     .wk.on { border-bottom-color: var(--navy-2); }
     .sep { display: none; }
-    main { padding: 16px 12px 40px; }
-    .facts { margin-left: 0; }
-    .fact { padding: 0 14px; }
-    .lane, .axis { grid-template-columns: 84px 1fr; }
-    .barcell { display: none; }
+    #wfil { width: 150px; height: 48px; flex: none; align-self: center; margin: 0; }
+    .none { align-self: center; white-space: nowrap; }
+    main { overflow: visible; }
+    .scroll { overflow-x: auto; }
     .tbl.rt { display: none; }
     .cards { display: flex; }
     .mob { display: inline-block; }
-    .sform { padding: 12px; }
-    .sform label { flex: 1 1 140px; }
-    .sform input, .sform select { width: 100%; min-width: 0; }
-    .sform .go { width: 100%; height: 44px; }
-    .head h2 { font-size: 24px; }
+    .ftg .end { order: 1; }
+    .ftg [data-fold="sav"] { order: 2; flex: 1 1 100%; }
+    #res { scroll-margin-top: 66px; }
+    #res:not(.idle) { min-height: calc(100vh - 70px); }   /* 検索を押したら、すぐ結果の先頭まで動かせるようにする */
+    .hact { margin-left: 0; }
+    .head .fact { padding: 0 12px; }
+    .head .fact:first-child { padding-left: 0; }
+    .head .fact .v { font-size: 19px; }
+    .lane, .axis { grid-template-columns: 84px 1fr; }
+    .axis .hr:nth-child(even) { display: none; }
+    .sform { padding: 8px 10px 10px; }
+    .f-q { flex: 1 1 100%; }
+    .f-w { flex: 1 1 0; }
+    .sform .go { min-width: 0; padding: 0 22px; }
+    .sform .go.wide { flex: 1 1 100%; }
+    .scanb { height: 48px; padding: 0 14px; }
+    .tbl.scroll:not(.rt) td:first-child { min-width: 136px; }
+    .tbl.scroll:not(.rt) td.tm:first-child { min-width: 0; }
+    .pnote { order: 3; flex: 1 1 100%; margin-left: 2px; }
+    .dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dgrid .w2 { grid-column: 1 / -1; }
+    .rbar { gap: 8px; }
+    .sum { gap: 6px 12px; }
+    .sum .pdfbtn { padding: 0 10px; }
+    .rbar .filters { gap: 4px; width: 100%; }
+    .rbar .filters .lbl { display: none; }
+    .rbar .filters .qbtn { padding: 0 9px; }
+    .mhead { flex-wrap: wrap; }
+    .mhead b { flex: 1 1 100%; }
   }
 
   /* ---------- 印刷（全員分を1人1ページ） ---------- */
@@ -250,7 +422,12 @@
   @media print {
     @page { size: A4; margin: 12mm; }
     body { background: #fff; display: block; height: auto; font-size: 11px; }
-    .top, .srcbar, .app { display: none !important; }
+    /* A4縦は幅が狭いので、もとから狭い画面と同じ並びで印刷している */
+    .facts { margin-left: 0; }
+    .fact { padding: 0 14px; }
+    .lane, .axis { grid-template-columns: 84px 1fr; }
+    .barcell { display: none; }
+    .top, .daybar, .srcbar, .app { display: none !important; }
     #printAll { display: block; }
     #printAll .pg { page-break-after: always; }
     #printAll .pg:last-child { page-break-after: auto; }
@@ -261,12 +438,35 @@
     .tl { break-inside: avoid; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
+
+  /* QR・バーコードの読み取り画面 */
+  #scan{position:fixed;inset:0;z-index:200;background:#0b1420;color:#fff;overflow:hidden}
+  #scan[hidden],#scan [hidden]{display:none}
+  #scvideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+  #scan.on #scvideo{opacity:1}
+  #scframe{position:absolute;left:50%;top:46%;width:min(86vw,560px);height:min(46vh,380px);transform:translate(-50%,-50%);border:3px solid #fff;border-radius:14px;visibility:hidden}
+  #scan.on #scframe{visibility:visible;box-shadow:0 0 0 200vmax rgba(5,12,22,.55)}
+  .sctop,.scbot{position:absolute;left:0;right:0;z-index:1;padding:12px 16px}
+  .sctop{top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px}
+  .scbot{bottom:0;padding-bottom:max(16px,env(safe-area-inset-bottom));text-align:center}
+  #scmsg{font-size:17px;font-weight:700;line-height:1.5;margin:0 auto 12px;max-width:640px}
+  #scmsg.bad{background:#fff;color:#b3261e;border-radius:10px;padding:10px 14px}
+  .scbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .sctop button,.scbtns button,.scbtns a{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#fff;color:#14304f;font:inherit;font-size:16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
 </style>
 </head>
-<body>
+<body class="t-search">
 
 <header class="top">
   <h1>作業者別日報</h1>
+  <nav class="tabs" id="tabs" aria-label="画面の切り替え">
+    <button class="tab on" data-k="SEARCH" aria-current="page">検索</button>
+    <button class="tab" data-k="TRACE">品番追跡</button>
+    <button class="tab" data-k="DAY">日報</button>
+  </nav>
+</header>
+
+<div class="daybar">
   <div class="dategrp">
     <button class="btn" id="prev" title="前日" aria-label="前日">◀</button>
     <input type="date" id="date" aria-label="日付">
@@ -274,26 +474,42 @@
     <button class="btn" id="today">今日</button>
   </div>
   <span id="dateJp"></span>
-  <span class="spacer"></span>
-  <button class="btn" id="reload" title="キャッシュを使わず取り直す">再取得</button>
-  <button class="btn" id="pdfAll" disabled>全員分PDF</button>
-  <button class="btn solid" id="print" disabled>全員分を印刷</button>
-</header>
-
-<div class="srcbar" id="srcbar"></div>
+  <div class="srcbar" id="srcbar"></div>
+  <div class="dayacts">
+    <button class="btn" id="reload" title="キャッシュを使わず取り直す">再取得</button>
+    <button class="btn" id="pdfAll" disabled>全員分PDF</button>
+    <button class="btn solid" id="print" disabled>全員分を印刷</button>
+  </div>
+</div>
 
 <div class="app">
-  <aside id="side" aria-label="作業者"></aside>
+  <aside id="side" aria-label="作業者"><div class="sg" id="sideTop"></div><input id="wfil" type="search" placeholder="作業者をしぼる" aria-label="作業者名でしぼる"><div class="sg" id="sideWk"></div></aside>
   <main id="pane"><div class="wrap"><div class="empty">読み込み中…</div></div></main>
 </div>
 
 <div id="printAll"></div>
 
+<div id="scan" role="dialog" aria-modal="true" aria-labelledby="sctitle" hidden>
+  <video id="scvideo" playsinline muted></video>
+  <div id="scframe"></div>
+  <div class="sctop"><b id="sctitle"></b><button type="button" id="scclose">✕ 閉じる</button></div>
+  <div class="scbot">
+    <div id="scmsg" role="status"></div>
+    <div class="scbtns">
+      <button type="button" id="sclight" hidden>💡 ライト</button>
+      <button type="button" id="sczoom" hidden>🔍 1倍</button>
+      <button type="button" id="scphoto">🖼 写真から読む</button>
+      <a id="sclink" href="https://k-kuwabara-art.github.io/camera-apps/nippo/?openExternalBrowser=1" target="_blank" rel="noopener" hidden>カメラが使える画面で開く</a>
+    </div>
+  </div>
+  <input type="file" id="scfile" accept="image/*" hidden>
+</div>
 <div id="modal" hidden>
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle">
     <div class="mhead">
       <b id="mtitle"></b>
       <div class="acts">
+        <button class="pdfbtn" id="mtrace">この品番を追跡</button>
         <button class="pdfbtn" id="mgo">日報へ</button>
         <button class="pdfbtn" id="mclose">閉じる</button>
       </div>
@@ -319,9 +535,10 @@
     { i: 10, src: 'ベンダー(フォーム)', g: 5 },
     { i: 11, src: '集中合成管理', g: 6 },
     { i: 12, src: '集積管理', g: 7 },
-    { i: 13, src: '三重集積管理', g: 8 }
+    { i: 13, src: '三重集積管理', g: 8 },
+    { i: 14, src: '溶接部材集積', g: 9 }
   ];
-  var COLORS = ['#1d4e89', '#c8553d', '#2a9d8f', '#8a5cc2', '#d18a00', '#3d8bd9', '#5f7a2e', '#b5446e', '#00838f', '#7d5a3c', '#6b7280', '#e0218a', '#4b3fbf', '#3f9b0b'];
+  var COLORS = ['#1d4e89', '#c8553d', '#2a9d8f', '#8a5cc2', '#d18a00', '#3d8bd9', '#5f7a2e', '#b5446e', '#00838f', '#7d5a3c', '#6b7280', '#e0218a', '#4b3fbf', '#3f9b0b', '#8c1d18'];
   function color(i) { return COLORS[i % COLORS.length]; }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -361,26 +578,31 @@
   /* ---------- 検索の状態 ---------- */
   var n0 = new Date();
   var srch = {
-    q: '', m: '', worker: '', minQty: '', tag: '', deliv: '', made: '', off: {}, desc: false, limit: 500, view: [],
+    q: '', m: '', worker: '', minQty: '', tag: '', deliv: '', made: '', off: {}, desc: true, limit: 500, view: [],
     started: false, running: false, run: 0, rows: [], status: {},
-    from: dtl(new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() - 7, 0, 0)),
+    detOpen: false, savOpen: null,   // くわしい条件・保存した条件を開いているか（null=おまかせ：検索前で保存があれば開く）
+    key: 't', agg: '', picks: [], groups: [], delAsk: '', rk: '90',   // 並べ替えの列 / 集計の種類 / 集計から選んだしぼり込み / 表示中の集計 / 削除の確認中の条件 / 期間の種類（''=日時を指定）
+    from: dtl(new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() - 90, 0, 0)),
     to: dtl(new Date(n0.getFullYear(), n0.getMonth(), n0.getDate(), 23, 59))
   };
 
   /* ---------- 品番追跡の状態 ---------- */
   var trc = {
-    q: '', limit: 500, view: [],
+    detOpen: false, rk: '90', autoQ: '',   // 期間の日時を開いているか / 期間の種類（''=日時を指定） / 古い記録に合わせて期間を自動で決めたときの品番
+    q: '', limit: 500, view: [], back: null,   // back: 検索結果から来たときの、戻り先のスクロール位置
     started: false, running: false, run: 0, rows: [], status: {},
-    from: dtl(new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() - 30, 0, 0)),
+    from: dtl(new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() - 90, 0, 0)),
     to: dtl(new Date(n0.getFullYear(), n0.getMonth(), n0.getDate(), 23, 59))
   };
 
   /* ---------- 読み込み（ソース別に並列） ---------- */
+  var loadAt = 0;            // 日報を最後に読んだ時刻
   function load(force, keep) {
     var date = $('date').value;
     if (!date) return;
     if (!keep) { focus = null; backTo = ''; }
     var my = ++gen;
+    loadAt = Date.now(); detCache = {};
     store = { date: date, entries: [], status: {} };
     $('dateJp').textContent = jpDate(date);
     $('print').disabled = true;
@@ -408,17 +630,53 @@
     });
   }
 
+  var srcOpen = false;       // 取得状況の内訳を開いているか
+  /** 取得状況。ふだんは1つのボタンにまとめ、失敗したソースだけは閉じていても出す */
   function renderSrc() {
-    var html = '<span class="lbl">取得状況</span>';
+    var nWait = 0, nErr = 0, total = 0;
     SPECS.forEach(function (s) {
       var st = store.status[s.i];
-      var cls = st.state === 'ok' ? '' : (st.state === 'err' ? ' err' : ' wait');
-      var val = st.state === 'ok' ? '<b>' + st.n + '</b>件' : (st.state === 'err' ? '失敗' : '取得中');
-      html += '<span class="sc' + cls + '" data-i="' + s.i + '"' +
-        (st.state === 'err' ? ' title="' + esc(st.msg) + '（クリックで再取得）"' : '') + '>' +
-        '<i style="background:' + color(s.i) + '"></i>' + esc(s.src) + ' ' + val + '</span>';
+      if (st.state === 'wait') nWait++;
+      if (st.state === 'err') nErr++;
+      total += st.n;
     });
-    $('srcbar').innerHTML = html;
+    var msg = (nErr ? '<b>失敗 ' + nErr + 'ソース</b> ' : '') +
+      (nWait ? '<b>取得中… ' + (SPECS.length - nWait) + '/' + SPECS.length + '</b>' : (nErr ? '' : '<b>✓ 全部そろいました</b>')) +
+      ' <b>' + num(total) + '</b>件';
+    var html = '<button type="button" class="srcsum' + (nErr ? ' err' : '') + '" data-srctg="1" aria-expanded="' + srcOpen + '">取得状況 ' + msg +
+      '<span class="tri">内訳 ' + (srcOpen ? '▲' : '▼') + '</span></button>';
+    var list = SPECS.filter(function (s) { return srcOpen || store.status[s.i].state === 'err'; }).map(function (s) {
+      var st = store.status[s.i], err = st.state === 'err', tag = err ? 'button' : 'span';
+      var val = st.state === 'ok' ? '<b>' + st.n + '</b>件' : (err ? '失敗（押すと再取得）' : '取得中');
+      return '<' + tag + ' class="sc' + (err ? ' err' : st.state === 'ok' ? '' : ' wait') + '" data-i="' + s.i + '"' +
+        (err ? ' type="button" title="' + esc(st.msg) + '（クリックで再取得）"' : '') + '>' +
+        '<i style="background:' + color(s.i) + '"></i><span>' + esc(s.src) + ' ' + val + '</span></' + tag + '>';
+    }).join('');
+    $('srcbar').innerHTML = html + (list ? '<div class="srclist">' + list + '</div>' : '');
+  }
+
+  /* ---------- 上のタブ ---------- */
+  var lastDay = 'ALL';       // 日報のタブで最後に見ていた人（'ALL' / 作業者key）
+  var tabPos = {};           // タブごとの、見ていた位置
+  function tabOf(k) { return k === 'SEARCH' || k === 'TRACE' ? k : 'DAY'; }
+  function keepPos() { tabPos[tabOf(selected)] = { pane: $('pane').scrollTop, win: window.pageYOffset }; }
+  function putPos() {
+    var p = tabPos[tabOf(selected)] || { pane: 0, win: 0 };
+    $('pane').scrollTop = p.pane; window.scrollTo(0, p.win);
+  }
+  function renderTabs() {
+    var t = tabOf(selected);
+    document.body.className = t === 'SEARCH' ? 't-search' : t === 'TRACE' ? 't-trace' : 't-day';
+    Array.prototype.forEach.call($('tabs').children, function (b) {
+      var on = b.getAttribute('data-k') === t;
+      b.className = 'tab' + (on ? ' on' : '');
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+  /** スマホでは、検索・追跡を押したら結果の先頭まで動かす */
+  function showRes() {
+    var r = $('res');
+    if (r && window.innerWidth <= 700) r.scrollIntoView({ block: 'start' });
   }
 
   function scheduleRender() {
@@ -426,7 +684,7 @@
     renderTimer = setTimeout(function () {
       renderTimer = null;
       // 検索・追跡の入力中に画面を作り直さない
-      if ((selected === 'SEARCH' || selected === 'TRACE') && document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if ((selected === 'SEARCH' || selected === 'TRACE') && document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.id !== 'wfil') return;
       render();
     }, 120);
   }
@@ -463,30 +721,32 @@
   }
 
   /* ---------- 描画 ---------- */
+  /** しぼり込み用に文字をそろえる（全角半角・大小文字・空白・ひらがなカタカナの違いを無視） */
+  function kana(v) {
+    return String(v == null ? '' : v).normalize('NFKC').toLowerCase().replace(/[\s\u3000]+/g, '')
+      .replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); });
+  }
+
+  function renderSideWorkers(workers) {
+    var f = kana($('wfil').value);
+    var list = f ? workers.filter(function (w) { return kana(w.name).indexOf(f) >= 0; }) : workers;
+    $('sideWk').innerHTML = list.map(function (w) {
+      return '<button class="wk' + (selected === w.key ? ' on' : '') + '" data-k="' + esc(w.key) + '">' +
+        '<div class="r1"><span class="nm">' + esc(w.name) + '</span><span class="ct"><b>' + w.entries.length + '</b>件</span></div>' +
+        stackHtml(w) + '</button>';
+    }).join('') || (f && workers.length ? '<div class="none">該当する作業者がいません</div>' : '');
+  }
+
   function render() {
     var workers = buildWorkers();
     var allDone = SPECS.every(function (s) { return store.status[s.i].state !== 'wait'; });
     $('print').disabled = !(allDone && workers.length);
     $('pdfAll').disabled = pdfBusy || !(allDone && workers.length);
 
-    // サイドバー
-    var side = '<button class="wk' + (selected === 'SEARCH' ? ' on' : '') + '" data-k="SEARCH">' +
-      '<div class="r1"><span class="nm">🔍 検索</span></div></button>';
-    side += '<button class="wk' + (selected === 'TRACE' ? ' on' : '') + '" data-k="TRACE">' +
-      '<div class="r1"><span class="nm">🧭 品番追跡</span></div></button><div class="sep"></div>';
-    side += '<button class="wk' + (selected === 'ALL' ? ' on' : '') + '" data-k="ALL">' +
-      '<div class="r1"><span class="nm">全員まとめ</span><span class="ct"><b>' + workers.length + '</b>名</span></div></button><div class="sep"></div>';
-    workers.forEach(function (w) {
-      side += '<button class="wk' + (selected === w.key ? ' on' : '') + '" data-k="' + esc(w.key) + '">' +
-        '<div class="r1"><span class="nm">' + esc(w.name) + '</span><span class="ct"><b>' + w.entries.length + '</b>件</span></div>' +
-        stackHtml(w) + '</button>';
-    });
-    $('side').innerHTML = side;
-
     // 本体
     var errs = SPECS.filter(function (s) { return store.status[s.i].state === 'err'; });
     var errHtml = errs.length
-      ? '<div class="errbox">読み込めなかったソースがあります（上の取得状況の赤いラベルをクリックで再取得）: ' +
+      ? '<div class="errbox">読み込めなかったソースがあります（上の取得状況の赤いボタンを押すと再取得）: ' +
         errs.map(function (s) { return esc(s.src) + '（' + esc(store.status[s.i].msg) + '）'; }).join(' ／ ') + '</div>'
       : '';
 
@@ -513,7 +773,15 @@
         selected = 'ALL';
         body = overviewHtml(workers);
       }
+      lastDay = selected;
     }
+
+    // タブと作業者の一覧（表示する人が決まってから描く）
+    renderTabs();
+    $('sideTop').innerHTML = '<button class="wk' + (selected === 'ALL' ? ' on' : '') + '" data-k="ALL">' +
+      '<div class="r1"><span class="nm">全員まとめ</span><span class="ct"><b>' + workers.length + '</b>名</span></div></button><div class="sep"></div>';
+    renderSideWorkers(workers);
+
     var pane = $('pane');
     var top = pane.scrollTop;
     pane.innerHTML = '<div class="wrap">' + errHtml + body + '</div>';
@@ -545,18 +813,19 @@
   }
 
   function workerHtml(w, interactive) {
+    var wait = SPECS.some(function (s) { return store.status[s.i].state === 'wait'; });
     var visible = w.entries.filter(function (e) { return !interactive || !hidden[e.src]; });
 
     // 見出し
-    var head = '<div class="head"><div><h2>' + esc(w.name) + '</h2><div class="d">' + esc(jpDate(store.date)) + '</div>' +
-      (interactive && backTo ? '<div style="margin-top:8px"><button class="pdfbtn" data-back="1">← ' + (backTo === 'TRACE' ? '品番追跡' : '検索結果') + 'へ戻る</button></div>' : '') +
-      (interactive ? '<div style="margin-top:8px"><button class="pdfbtn" data-pdf="' + esc(w.key) + '"' + (pdfBusy ? ' disabled' : '') + '>📄 この人のPDFを作成</button></div>' : '') +
-      '</div>' +
+    var head = (interactive && backTo ? '<p style="margin:0 0 8px"><button class="pdfbtn" data-back="1">← ' + (backTo === 'TRACE' ? '品番追跡' : '検索結果') + 'へ戻る</button></p>' : '') +
+      '<div class="head"><div><h2>' + esc(w.name) + '</h2><div class="d">' + esc(jpDate(store.date)) + '</div></div>' +
       '<div class="facts">' +
       '<div class="fact"><div class="v">' + w.entries.length + '</div><div class="k">記録数</div></div>' +
       '<div class="fact"><div class="v">' + hm(w.first) + '〜' + hm(w.last) + '</div><div class="k">最初〜最後の記録</div></div>' +
       '<div class="fact"><div class="v">' + Object.keys(w.byKind).length + '</div><div class="k">作業の種類</div></div>' +
-      '</div></div>';
+      '</div>' +
+      (interactive ? '<div class="hact"><button class="pdfbtn" data-pdf="' + esc(w.key) + '"' + (pdfBusy || wait ? ' disabled' : '') + '>📄 ' + (wait ? '読み込み中…' : 'この人のPDFを作成') + '</button></div>' : '') +
+      '</div>';
 
     // 作業内訳
     var kinds = Object.keys(w.byKind).map(function (k) { return w.byKind[k]; })
@@ -573,13 +842,14 @@
     var filt = '';
     if (interactive) {
       filt = '<div class="filters">' + SPECS.filter(function (s) { return w.bySrc[s.i]; }).map(function (s) {
-        return '<button class="fl' + (hidden[s.i] ? ' off' : '') + '" data-src="' + s.i + '"><i style="background:' + color(s.i) + '"></i>' +
+        return '<button class="fl' + (hidden[s.i] ? ' off' : '') + '" data-src="' + s.i + '" aria-pressed="' + !hidden[s.i] + '" title="押すと表示を切り替え"><i style="background:' + color(s.i) + '"></i>' +
           esc(s.src) + ' ' + w.bySrc[s.i] + '</button>';
       }).join('') + '</div>';
     }
 
-    return head + kindHtml +
-      '<h3 class="sec">一日の流れ</h3>' + filt + timelineHtml(visible) +
+    var flowHtml = '<h3 class="sec">一日の流れ</h3>' + filt + timelineHtml(visible);
+    // 印刷（interactive=false）の中身は変えず、画面のときだけ横に並べる囲いを付ける
+    return head + (interactive ? '<div class="two"><section>' + kindHtml + '</section><section>' + flowHtml + '</section></div>' : kindHtml + flowHtml) +
       '<h3 class="sec">明細</h3>' + detailHtml(visible);
   }
 
@@ -620,7 +890,7 @@
       var isF = focus && e.s === focus.s && e.item === focus.item && e.kind === focus.kind;
       return '<tr' + (isF ? ' class="hl"' : '') + '><td class="tm">' + hm(e.s) + (e.e ? '〜' + hm(e.e) : '') + '</td>' +
         '<td><i class="dot" style="background:' + color(e.src) + '"></i>' + esc(e.kind) + '</td>' +
-        '<td>' + esc(e.item) + '</td>' +
+        '<td class="it">' + esc(e.item) + '</td>' +
         '<td class="num">' + (e.qty ? num(e.qty) : '') + '</td>' +
         '<td class="det">' + esc(e.detail) + '</td></tr>';
     }).join('');
@@ -630,13 +900,44 @@
   /* ---------- 検索 ---------- */
   function gotoReport(e) {
     var d = new Date(e.t);
+    keepPos();
     backTo = (selected === 'TRACE') ? 'TRACE' : 'SEARCH';
     selected = e.wk;
     hidden = {};
-    focus = { s: d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(), item: e.item, kind: e.kind };
+    focus = { s: Math.round((e.t - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 1000), item: e.item, kind: e.kind };
     focusScroll = true;
     $('date').value = ymd(d);
     load(false, true);
+  }
+
+  /** 品番追跡で探す言葉。品番のない記録は空文字（追跡ボタンを出さない） */
+  function traceWord(e) {
+    if (e.kind === 'レーザーバラシ' || e.kind === 'シャーリング') return '';
+    var w = String(e.item || '').trim();
+    return e.kind === 'プレス' ? w.replace(/^\S+[\s\u3000]+/, '') : w;   // プレスは「材質板厚 品名」なので品名だけにする
+  }
+  /** 検索結果や詳細から、その品番の追跡へ（その記録の日が期間に入るように広げる） */
+  function gotoTrace(e) {
+    var w = traceWord(e);
+    if (!w) return;
+    keepPos();
+    if (selected === 'SEARCH') trc.back = { pane: $('pane').scrollTop, win: window.pageYOffset };
+    closeDetail();
+    if (trc.autoQ) { applyRange(trc, { r: '90' }); trc.autoQ = ''; }
+    freshRange(trc);
+    var day = dtl(new Date(e.t)), len = new Date(trc.to) - new Date(trc.from);   // 空欄なら NaN
+    if (!(len >= 0 && len <= 92 * 86400000 - 60000) || day < trc.from || day > trc.to) {
+      var r = rangeOf('90'), d = new Date(e.t);
+      trc.rk = day < r[0] || day > r[1] ? '' : '90';
+      if (!trc.rk) r = [dtl(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 45, 0, 0)), dtl(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 45, 23, 59))];
+      trc.from = r[0]; trc.to = r[1]; trc.autoQ = trc.rk ? '' : w;
+    }
+    trc.q = w;
+    selected = 'TRACE'; focus = null; backTo = '';
+    runTrace();
+    $('pane').scrollTop = 0;
+    window.scrollTo(0, 0);
+    showRes();
   }
 
   var detCache = {};
@@ -644,6 +945,7 @@
   function openDetail(e) {
     modalEntry = e;
     $('mtitle').textContent = e.ts + '　' + e.wl + '　' + e.kind;
+    $('mtrace').hidden = !traceWord(e);
     $('mbody').innerHTML = '<div class="empty" style="padding:30px">読み込み中…</div>';
     $('modal').hidden = false;
     var key = e.src + ':' + e.row;
@@ -668,16 +970,210 @@
   function closeDetail() { $('modal').hidden = true; modalEntry = null; }
 
   function csvDownload(list, prefix) {
-    var head = ['日時', 'M工程日', '作業者', '作業', '品名・記号', '数量', '備考'];
+    csvSave(['日時', 'M工程日', '作業者', '作業', '品名・記号', '数量', '備考'], list.map(function (e) {
+      return [e.ts, e.m, e.wl, e.kind, e.item, e.qty || '', e.detail];
+    }), prefix);
+  }
+  function csvSave(head, body, prefix) {
     var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-    var lines = [head.map(q).join(',')].concat(list.map(function (e) {
-      return [e.ts, e.m, e.wl, e.kind, e.item, e.qty || '', e.detail].map(q).join(',');
-    }));
+    var lines = [head].concat(body).map(function (r) { return r.map(q).join(','); });
     var url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
     var a = document.createElement('a');
     a.href = url; a.download = prefix + '_' + ymd(new Date()) + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+
+  /* ---------- 期間（ふだんは90日前から今日まで。リンクと保存した条件には r:'90' と入る） ---------- */
+  var RANGES = [['90日', '90']];
+  /** 期間の種類（日数） → [その日数前の0時, 今日の23:59] */
+  function rangeOf(k) {
+    var n = new Date(), y = n.getFullYear(), m = n.getMonth(), d = n.getDate();
+    return [dtl(new Date(y, m, d - k)), dtl(new Date(y, m, d, 23, 59))];
+  }
+  /** 今の期間の種類。日時を指定しているときは '' */
+  function rangeKey(s) {
+    if (s.rk) return s.rk;
+    var hit = RANGES.filter(function (r) { var x = rangeOf(r[1]); return x[0] === s.from && x[1] === s.to; })[0];
+    return hit ? hit[1] : '';
+  }
+  /** 画面を開いたまま日付が変わっても、今日までの期間になるように計算し直す */
+  function freshRange(s) { if (s.rk) { var x = rangeOf(s.rk); s.from = x[0]; s.to = x[1]; } }
+  /** 保存・リンクの期間を戻す。種類のある期間なら、開いた日を基準に計算し直す */
+  function applyRange(s, c) {
+    var re = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+    if (RANGES.some(function (r) { return r[1] === c.r; })) { var x = rangeOf(c.r); s.from = x[0]; s.to = x[1]; s.rk = c.r; }
+    else if (re.test(c.from) && re.test(c.to)) { s.from = c.from; s.to = c.to; s.rk = ''; }
+  }
+
+  /* ---------- 検索条件の保存・リンク ---------- */
+  var PAGE_URL = 'https://k-kuwabara-art.github.io/camera-apps/nippo/';
+  var SAVE_KEY = 'nippo.saved', SAVE_MAX = 20;
+  var CKEYS = ['q', 'worker', 'minQty', 'tag', 'deliv', 'made', 'm'];
+  function rangeCond(s, c) {
+    var k = rangeKey(s);
+    if (k) c.r = k; else { c.from = s.from; c.to = s.to; }
+    return c;
+  }
+  function condNow() {
+    var c = {};
+    CKEYS.forEach(function (k) { var v = String(srch[k] == null ? '' : srch[k]).trim(); if (v) c[k] = v; });
+    var off = SPECS.filter(function (x) { return srch.off[x.i]; }).map(function (x) { return x.src; });
+    if (off.length) c.off = off;
+    return tidyCond(rangeCond(srch, c));
+  }
+  /** 保存データやリンクの中身を、使える形（文字と、文字の配列）だけにそろえる */
+  function tidyCond(c) {
+    var o = {};
+    CKEYS.concat(['r', 'from', 'to']).forEach(function (k) {
+      if (typeof c[k] === 'string' || typeof c[k] === 'number') { var v = String(c[k]).slice(0, 200); if (v) o[k] = v; }
+    });
+    var off = Array.isArray(c.off) ? c.off.filter(function (x) { return typeof x === 'string'; }) : [];
+    if (off.length) o.off = off;
+    return o;
+  }
+  /** 期間がいつもの90日で、ほかの条件が1つもない */
+  function noCond(c) { return c.r === '90' && Object.keys(c).length === 1; }
+  /** 期間が空欄のままでは保存・リンク作成をしない */
+  function rangeOk(s) {
+    var len = new Date(s.to) - new Date(s.from);   // 空欄なら NaN
+    if (len >= 0 && len <= 92 * 86400000 - 60000) return true;
+    alert(!(s.from && s.to) ? '期間の開始と終了を入れてください'
+      : len < 0 ? '期間の終了は、開始より後にしてください'
+      : '期間は92日以内にしてください（今は約' + Math.round(len / 86400000) + '日です）');
+    s.detOpen = true;
+    render();
+    return false;
+  }
+  function applyCond(c) {
+    CKEYS.forEach(function (k) { srch[k] = c[k] || ''; });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(srch.m)) srch.m = '';
+    srch.off = {};
+    if (c.off) SPECS.forEach(function (x) { if (c.off.indexOf(x.src) >= 0) srch.off[x.i] = true; });
+    if (Object.keys(srch.off).length === SPECS.length) srch.off = {};
+    applyRange(srch, c);
+  }
+  /** 条件の内容から、ボタンに出す名前を作る */
+  function condName(c) {
+    var p = [c.q, c.worker, c.tag && 'タグ ' + c.tag, c.deliv && '納入 ' + c.deliv, c.made && '作成 ' + c.made,
+      c.minQty && '数量' + c.minQty + '以上', c.m && 'M工程日 ' + c.m];
+    if (c.off) {
+      var on = SPECS.filter(function (x) { return c.off.indexOf(x.src) < 0; });
+      p.push(on.length <= 2 ? on.map(function (x) { return x.src; }).join('＋') : on.length + 'ソース');
+    }
+    var r = RANGES.filter(function (x) { return x[1] === c.r; })[0];
+    if (c.r !== '90' || !p.some(Boolean)) p.push(r ? r[0] : String(c.from || '').slice(5, 10).replace('-', '/') + '〜' + String(c.to || '').slice(5, 10).replace('-', '/'));
+    return p.filter(Boolean).join('・');
+  }
+  function savedList() {
+    try {
+      var a = JSON.parse(localStorage.getItem(SAVE_KEY));
+      return Array.isArray(a) ? a.filter(function (c) { return c && typeof c === 'object'; }).map(tidyCond) : [];
+    } catch (e) { return []; }
+  }
+  function savedPut(a) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(a)); } catch (e) { alert('この端末のブラウザでは条件を保存できません'); }
+  }
+  var savedShown = [];   // 画面に出している順の条件。別のタブで増減していても、押したボタンの条件を使うため
+  /** 押したボタンの条件が、今の保存一覧の何番目か（もう無ければ -1） */
+  function savedAt(list, i) { return list.map(function (c) { return JSON.stringify(c); }).indexOf(savedShown[i]); }
+  function savedHtml() {
+    var all = savedList();
+    savedShown = all.map(function (c) { return JSON.stringify(c); });
+    return all.map(function (c, i) {
+      var n = esc(condName(c));
+      if (srch.delAsk === savedShown[i]) {
+        return '<button type="button" class="qbtn" style="color:var(--err);border-color:var(--err)" data-sdel="' + i + '">「' + n + '」を削除する</button>' +
+          '<button type="button" class="qbtn" data-sask="-1">やめる</button>';
+      }
+      return '<span class="svd"><button type="button" class="qbtn" data-sapply="' + i + '" title="' + n + ' で検索">' + n + '</button>' +
+        '<button type="button" class="qbtn" data-sask="' + i + '" title="削除" aria-label="' + n + ' を削除">×</button></span>';
+    }).join('') +
+      '<button type="button" class="qbtn" data-ssave="1">＋ 今の条件を保存</button>' +
+      '<button type="button" class="qbtn" data-slink="s">🔗 今の条件のリンクをコピー</button>';
+  }
+  function copyText(t, b) {
+    function ok() {
+      var o = b.textContent;
+      b.textContent = '✓ コピーしました'; b.disabled = true;
+      setTimeout(function () { b.textContent = o; b.disabled = false; }, 2000);
+    }
+    function old() {   // 新しいコピー方法が使えないブラウザ用
+      var a = document.createElement('textarea'), done = false;
+      a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select();
+      try { done = document.execCommand('copy'); } catch (e) { /* 下で知らせる */ }
+      a.remove();
+      if (done) ok(); else alert('コピーできませんでした。次のリンクを使ってください\n' + t);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+  }
+  /** リンク（#s=検索 / #t=品番追跡）で開いたとき、その条件ですぐ検索する */
+  function openHash() {
+    var h = location.hash.match(/^#([st])=(.+)$/), c;
+    if (!h) return;
+    try { c = JSON.parse(decodeURIComponent(h[2])); } catch (e) { return; }
+    if (!c || typeof c !== 'object') return;
+    c = tidyCond(c);
+    focus = null; backTo = ''; closeDetail();
+    if (h[1] === 's') { applyCond(c); selected = 'SEARCH'; runSearch(); return; }
+    if (!(c.q || '').trim()) return;
+    trc.q = c.q; trc.back = null;
+    applyRange(trc, c); trc.autoQ = '';
+    selected = 'TRACE';
+    runTrace();
+  }
+
+  /* ---------- 検索結果の並べ替え・集計 ---------- */
+  var AGG = [['', '一覧'], ['wk', '作業者別'], ['item', '品名別'], ['kind', '作業別'], ['day', '日別']];
+  var AGG_HEAD = { wk: '作業者', item: '品名・記号', kind: '作業', day: '日付' };
+  var collator = new Intl.Collator('ja', { numeric: true });
+  function sorter(s) {
+    var k = s.key, n = k === 't' || k === 'qty', sign = s.desc ? -1 : 1;
+    return function (a, b) {
+      return sign * (n ? (a[k] || 0) - (b[k] || 0) : collator.compare(a[k] || '', b[k] || '')) || a.t - b.t;
+    };
+  }
+  function aggKey(e, by) {
+    return by === 'day' ? e.ts.slice(0, 10) : by === 'wk' ? e.wk : by === 'item' ? (e.item || '（品名なし）') : e.kind;
+  }
+  function aggregate(rows, by) {
+    var m = new Map();
+    rows.forEach(function (e) {
+      var k = aggKey(e, by), g = m.get(k);
+      if (!g) m.set(k, g = { key: k, name: by === 'wk' ? e.wl : k, src: e.src, n: 0, q: 0, a: e, b: e, kinds: new Set(), wks: new Map() });
+      g.n++; g.q += e.qty || 0;
+      if (e.t < g.a.t) g.a = e;
+      if (e.t > g.b.t) g.b = e;
+      g.kinds.add(e.kind); g.wks.set(e.wk, e.wl);
+    });
+    return Array.from(m.values()).sort(function (x, y) {
+      if (by === 'day') return x.key < y.key ? -1 : 1;
+      return (by === 'item' ? y.q - x.q : 0) || y.n - x.n || collator.compare(x.name, y.name);
+    });
+  }
+  function some(list, max) { return list.slice(0, max).join('、') + (list.length > max ? ' 他' + (list.length - max) : ''); }
+  function aggCols(g, by, max) {
+    return (by === 'kind' ? [] : [some(Array.from(g.kinds), max)]).concat(by === 'wk' ? [] : [some(Array.from(g.wks.values()), max)]);
+  }
+  function aggHeads(by) { return (by === 'kind' ? [] : ['作業']).concat(by === 'wk' ? [] : ['作業者']); }
+  function aggHtml(s) {
+    var by = s.agg, day = by === 'day';
+    return '<div class="tbl scroll"><table><thead><tr><th>' + AGG_HEAD[by] + '</th><th class="num">件数</th><th class="num">数量</th>' +
+      aggHeads(by).map(function (h) { return '<th>' + h + '</th>'; }).join('') + '<th>最初〜最後</th></tr></thead><tbody>' +
+      s.groups.slice(0, s.limit).map(function (g, i) {
+        return '<tr class="agr" data-ag="' + i + '" title="クリックでこの分だけの一覧"><td>' + (by === 'kind' ? '<i class="dot" style="background:' + color(g.src) + '"></i>' : '') + '<b>' + esc(g.name) + '</b></td>' +
+          '<td class="num">' + num(g.n) + '</td><td class="num">' + (g.q ? num(g.q) : '') + '</td>' +
+          aggCols(g, by, 4).map(function (v) { return '<td class="det">' + esc(v) + '</td>'; }).join('') +
+          '<td class="det">' + esc(day ? g.a.ts.slice(11) + '〜' + g.b.ts.slice(11) : g.a.ts.slice(5) + '〜' + g.b.ts.slice(5)) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p style="color:var(--sub);font-size:13px;margin:6px 0 0">行をクリックすると、その分だけの一覧になります。数量は記録の合計です（同じ品物が複数の工程で記録されていれば、その分も足されます）。</p>' +
+      (s.groups.length > s.limit ? '<p><button class="pdfbtn" data-more="1">さらに表示（残り ' + num(s.groups.length - s.limit) + '件）</button></p>' : '');
+  }
+  function aggCsv(s) {
+    csvSave([AGG_HEAD[s.agg], '件数', '数量'].concat(aggHeads(s.agg), ['最初', '最後']), s.groups.map(function (g) {
+      return [g.name, g.n, g.q || ''].concat(aggCols(g, s.agg, 1000), [g.a.ts, g.b.ts]);
+    }), '集計_' + AGG.filter(function (x) { return x[0] === s.agg; })[0][1]);
   }
 
   /** 対象ソースのプルダウン（下のボタンと連動）。複数選択中は「複数選択中」を表示 */
@@ -693,72 +1189,143 @@
     return h + '</select>';
   }
 
+  /* ---------- 条件欄の部品 ---------- */
+  /** 項目の名前と、横に添える短い説明 */
+  function lt(t, hint) { return '<span class="lt">' + t + (hint ? '<small>' + hint + '</small>' : '') + '</span>'; }
+  /** 開け閉めするボタン。n=閉じていても見せる件数 */
+  function foldBtn(id, name, open, n, cls) {
+    return '<button type="button" class="qbtn tg' + (open ? ' open' : '') + (cls || '') + '" data-fold="' + id + '" aria-expanded="' + open + '">' + name +
+      (n ? ' <b class="cnt">' + n + '件</b>' : '') + (open ? ' ▲' : ' ▼') + '</button>';
+  }
+  function scanBtn(to) {
+    return '<button type="button" class="scanb" data-scan="' + to + '" title="カメラで札のQR・バーコードを読む" aria-label="QR・バーコードを読む">📷 QR<span>・バーコード</span></button>';
+  }
+  /** 期間がいつもの90日のときだけ、そのことを添える（違うときは黄色い帯で知らせる） */
+  function perNote(s) { return rangeKey(s) === '90' ? '<span class="pnote">直近90日の記録から探します</span>' : ''; }
+  function dtText(v) { return v ? v.replace('T', ' ').replace(/-/g, '/') : '未入力'; }
+  /** 「くわしい条件」に入っている中身（閉じているときに見せる） */
+  function detList() {
+    var s = srch, p = [];
+    [['数量', s.minQty, '以上'], ['印刷タグ', s.tag, ''], ['納入場所', s.deliv, ''], ['作成場所', s.made, ''], ['M工程日', s.m, '']].forEach(function (x) {
+      var v = String(x[1] == null ? '' : x[1]).trim();
+      if (v) p.push(x[0] + ' ' + v + x[2]);
+    });
+    var on = SPECS.filter(function (x) { return !s.off[x.i]; });
+    if (on.length < SPECS.length) p.push('対象ソース ' + (!on.length ? 'なし（1つ以上選んでください）' : on.length <= 3 ? on.map(function (x) { return x.src; }).join('＋') : on.length + 'ソース'));
+    if (rangeKey(s) !== '90') p.push('作業日時 ' + dtText(s.from) + '〜' + dtText(s.to));
+    return p;
+  }
+  /** 保存した条件を開いて見せるか */
+  function savShown(n) { return srch.savOpen === null ? n > 0 && !srch.started : srch.savOpen; }
+  /** 開け閉めのボタンが押されたとき */
+  function foldClick(id) {
+    if (id === 'top') { $('pane').scrollTop = 0; window.scrollTo(0, 0); return; }
+    if (id === 'det') srch.detOpen = !srch.detOpen;
+    else if (id === 'sav') { srch.savOpen = !savShown(savedList().length); srch.delAsk = ''; }
+    else if (id === 'tdet') trc.detOpen = !trc.detOpen;
+    render();
+    var b = $('pane').querySelector('[data-fold="' + id + '"]');
+    if (b) b.focus({ preventScroll: true });
+  }
+  /** 0件のときの案内。全部のソースが失敗したときは「記録なし」と言わない */
+  function noneHtml(s, nErr, tip) {
+    var read = SPECS.some(function (x) { return s.status[x.i] && s.status[x.i].state === 'ok'; });
+    return '<div class="empty" style="padding:30px 10px">' + (!read ? 'データを読み込めませんでした。少し待ってから、もう一度お試しください。'
+      : (nErr ? '読めたソースには、' : '') + '該当する記録がありません。' + tip + 'などをお試しください。') + (read ? altHtml(s) : '') + '</div>';
+  }
+  /** 読んだQRの1つ目の項目で見つからなかったとき、ほかの項目で探すボタンを出す */
+  function altHtml(s) {
+    var to = s === trc ? 't' : 's';
+    if (scan.altTo !== to || scan.alts.indexOf(s.q) < 0 || scan.alts.length < 2) return '';
+    return '<div class="alts"><b>読んだQRの、ほかの項目で探す</b><div class="svrow">' + scan.alts.map(function (w, i) {
+      return w === s.q ? '' : '<button type="button" class="qbtn" data-scalt="' + i + '">' + esc(w) + '</button>';
+    }).join('') + '</div></div>';
+  }
+  /** スマホ用の1件分のカード。trace=true は品番追跡の画面 */
+  function cardHtml(e, idx, trace) {
+    return '<div class="card ' + (trace ? 'trd" data-td="' : 'rd" data-d="') + idx + '" style="border-left-color:' + color(e.src) + '">' +
+      '<div class="c1"><span class="ctm">' + esc(e.ts) + '</span>' + (e.m ? '<span class="cm">M工程日 ' + esc(e.m) + '</span>' : '') + '</div>' +
+      '<div class="c2"><span class="cit">' + esc(e.item) + '</span>' + (e.qty ? '<span class="cq">×' + num(e.qty) + '</span>' : '') + '</div>' +
+      '<div class="c3"><span><i class="dot" style="background:' + color(e.src) + '"></i>' + esc(e.kind) + '　' + esc(e.wl) + '</span>' +
+      '<span class="cb">' + (!trace && traceWord(e) ? '<button class="pdfbtn" data-tr="' + idx + '" aria-label="この品番を追跡">追跡</button>' : '') +
+      '<button class="pdfbtn" data-' + (trace ? 'tgo' : 'go') + '="' + idx + '">日報へ</button></span></div>' +
+      (e.detail ? '<div class="c4">' + esc(e.detail) + '</div>' : '') + '</div>';
+  }
+
   function searchHtml() {
-    var s = srch;
+    freshRange(srch);
+    var s = srch, dl = detList(), nsv = savedList().length, sv = savShown(nsv);
     var form = '<div class="sform">' +
-      '<label>品名（一部だけでOK／スペースでAND／-語で除外）<input id="sq" type="search" size="26" value="' + esc(s.q) + '" placeholder="例: NVC-217B → 217B だけでもOK"></label>' +
-      '<label>作業者（スペースでOR）<input id="sw" type="search" size="16" value="' + esc(s.worker) + '" placeholder="例: 田中 佐藤"></label>' +
-      '<label>対象ソース' + srcSelectHtml() + '</label>' +
-      '<label>数量（以上）<input id="smin" type="number" min="0" style="width:90px" value="' + esc(s.minQty) + '"></label>' +
-      '<label>印刷タグ（スペースでOR）<input id="stag" type="search" size="14" value="' + esc(s.tag) + '"></label>' +
-      '<label>納入場所（スペースでOR）<input id="sdel" type="search" size="14" value="' + esc(s.deliv) + '"></label>' +
-      '<label>作成場所（スペースでOR）<input id="smade" type="search" size="14" value="' + esc(s.made) + '"></label>' +
-      '<label>作業日時（開始）<input id="sf" type="datetime-local" value="' + esc(s.from) + '"></label>' +
-      '<label>作業日時（終了）<input id="st" type="datetime-local" value="' + esc(s.to) + '"></label>' +
-      '<label>M工程日（全ソース）<input id="sm" type="date" value="' + esc(s.m) + '"></label>' +
-      '<button class="go" id="sgo"' + (s.running ? ' disabled' : '') + '>' + (s.running ? '検索中…' : '検索') + '</button>' +
-      '<div class="row2"><span class="lbl">期間</span>' +
-      [['今日', 0], ['7日', 7], ['30日', 30], ['90日', 90]].map(function (r) {
-        var nn = new Date();
-        var on = s.from === dtl(new Date(nn.getFullYear(), nn.getMonth(), nn.getDate() - r[1], 0, 0)) &&
-                 s.to === dtl(new Date(nn.getFullYear(), nn.getMonth(), nn.getDate(), 23, 59));
-        return '<button type="button" class="qbtn' + (on ? ' on' : '') + '" data-range="' + r[1] + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + r[0] + '</button>';
-      }).join('') +
-      '<button type="button" class="qbtn" data-clear="1" style="margin-left:12px">条件クリア</button></div>' +
-      '<div class="row2"><span class="lbl">対象ソース</span>' +
-      SPECS.map(function (x) {
-        return '<button type="button" class="fl' + (s.off[x.i] ? ' off' : '') + '" data-ssrc="' + x.i + '"><i style="background:' + color(x.i) + '"></i>' + esc(x.src) + '</button>';
-      }).join('') + '</div></div>';
-    var head = '<div class="head"><div><h2>検索</h2><div class="d">品名・作業者・数量・印刷タグ・納入場所・作成場所・作業日時・M工程日／期間は最大92日</div></div></div>';
-    if (!s.started) return head + form;
+      '<div class="frow">' +
+      '<div class="f-q"><label>' + lt('品名', '一部だけでOK／スペースでAND／-語で除外') + '<input id="sq" type="search" value="' + esc(s.q) + '" placeholder="例: NVC-217B → 217B だけでもOK"></label>' + scanBtn('s') + '</div>' +
+      '<label class="f-w">' + lt('作業者', 'スペースでOR') + '<input id="sw" type="search" value="' + esc(s.worker) + '" placeholder="例: 田中 佐藤"></label>' +
+      '<button class="go" id="sgo"' + (s.running ? ' disabled' : '') + '>' + (s.running ? '検索中…' : '検索') + '</button></div>' +
+      '<div class="frow"><div class="ftg">' +
+      foldBtn('det', 'くわしい条件', s.detOpen, s.detOpen ? 0 : dl.length) +
+      foldBtn('sav', '保存した条件・リンク', sv, nsv) + perNote(s) +
+      '<button type="button" class="qbtn end" data-clear="1">条件クリア</button></div></div>' +
+      (!s.detOpen && dl.length ? '<button type="button" class="inuse" data-fold="det" title="押すと、くわしい条件を開きます"><b>くわしい条件に入っています：</b>' + esc(dl.join(' ／ ')) + '</button>' : '') +
+      (s.detOpen ? '<div class="fpanel"><div class="dgrid">' +
+        '<label>' + lt('数量（以上）') + '<input id="smin" type="number" min="0" value="' + esc(s.minQty) + '"></label>' +
+        '<label>' + lt('M工程日', '全ソース') + '<input id="sm" type="date" value="' + esc(s.m) + '"></label>' +
+        '<label>' + lt('印刷タグ', 'スペースでOR') + '<input id="stag" type="search" value="' + esc(s.tag) + '"></label>' +
+        '<label>' + lt('納入場所', 'スペースでOR') + '<input id="sdel" type="search" value="' + esc(s.deliv) + '"></label>' +
+        '<label>' + lt('作成場所', 'スペースでOR') + '<input id="smade" type="search" value="' + esc(s.made) + '"></label>' +
+        '<label class="w2">' + lt('作業日時（開始）', '最大92日') + '<input id="sf" type="datetime-local" value="' + esc(s.from) + '"></label>' +
+        '<label class="w2">' + lt('作業日時（終了）') + '<input id="st" type="datetime-local" value="' + esc(s.to) + '"></label>' +
+        '<label class="w2">' + lt('対象ソース') + srcSelectHtml() + '</label></div>' +
+        '<span class="flbl">対象ソース<small>押すと入／切。いくつでも選べます</small></span><div class="svrow">' +
+        SPECS.map(function (x) {
+          return '<button type="button" class="fl' + (s.off[x.i] ? ' off' : '') + '" data-ssrc="' + x.i + '" aria-pressed="' + !s.off[x.i] + '"><i style="background:' + color(x.i) + '"></i>' + esc(x.src) + '</button>';
+        }).join('') + '</div></div>' : '') +
+      (sv ? '<div class="fpanel"><div class="svrow"><span class="flbl" style="margin:0 2px 0 0">保存した条件</span>' + savedHtml() + '</div></div>' : '') + '</div>';
+    if (!s.started) return form + '<div id="res" class="idle"><div class="empty">品名か作業者を入れて「検索」を押すか、「QR・バーコード」で札を読むと、ここに結果が出ます。</div></div>';
 
     var waiting = SPECS.filter(function (x) { return s.status[x.i] && s.status[x.i].state === 'wait'; }).length;
     var errs = SPECS.filter(function (x) { return s.status[x.i] && s.status[x.i].state === 'err'; });
     var over = SPECS.some(function (x) { return s.status[x.i] && s.status[x.i].over; });
-    var rows = s.rows.slice().sort(function (a, b) { return s.desc ? b.t - a.t : a.t - b.t; });
+    var rows = s.rows.filter(function (e) {
+      return s.picks.every(function (p) { return aggKey(e, p.by) === p.key; });
+    }).sort(sorter(s));
     s.view = rows;
+    s.groups = s.agg ? aggregate(rows, s.agg) : [];
 
     var qtySum = 0, wset = {};
     rows.forEach(function (e) { qtySum += e.qty || 0; wset[e.wk] = 1; });
 
     var tr = rows.slice(0, s.limit).map(function (e, idx) {
-      return '<tr class="rd" data-d="' + idx + '" title="クリックで詳細"><td class="tm">' + esc(e.ts) + '</td>' +
-        '<td class="tm">' + esc(e.m) + '</td><td>' + esc(e.wl) + '</td>' +
-        '<td><i class="dot" style="background:' + color(e.src) + '"></i>' + esc(e.kind) + '</td>' +
-        '<td>' + esc(e.item) + '</td><td class="num">' + (e.qty ? num(e.qty) : '') + '</td>' +
-        '<td class="det">' + esc(e.detail) + '</td>' +
-        '<td><button class="pdfbtn" data-go="' + idx + '">日報へ</button></td></tr>';
+      return '<tr class="rd" data-d="' + idx + '" title="クリックで詳細"><td class="tm fit">' + esc(e.ts) + (e.m ? '<div class="s-m">M工程日 ' + esc(e.m) + '</div>' : '') + '</td>' +
+        '<td class="tm fit c-m">' + esc(e.m) + '</td><td class="fit">' + esc(e.wl) + '</td>' +
+        '<td class="fit c-k"><i class="dot" style="background:' + color(e.src) + '"></i>' + esc(e.kind) + '</td>' +
+        '<td class="it">' + esc(e.item) + (e.detail ? '<div class="s-det">' + esc(e.detail) + '</div>' : '') + '</td><td class="num fit">' + (e.qty ? num(e.qty) : '') + '</td>' +
+        '<td class="det c-det">' + esc(e.detail) + '</td>' +
+        '<td class="fit act">' + (traceWord(e) ? '<button class="pdfbtn" data-tr="' + idx + '" title="この品番を追跡" aria-label="この品番を追跡">追跡</button> ' : '') +
+        '<button class="pdfbtn" data-go="' + idx + '">日報へ</button></td></tr>';
     }).join('');
 
-    var info = '<div class="sum">' + (s.running ? '<span>検索中… 残り' + waiting + 'ソース</span>' : '') + freshHtml(s) +
+    var info = '<div class="rbar"><div class="sum">' + (s.running ? '<span class="run">検索中… 残り' + waiting + 'ソース</span>' : '') + freshHtml(s) +
       '<span><b>' + num(rows.length) + '</b>件</span>' +
       '<span>数量合計 <b>' + num(qtySum) + '</b></span>' +
       '<span>作業者 <b>' + Object.keys(wset).length + '</b>名</span>' +
       (rows.length ? '<button class="pdfbtn" data-csv="1">CSV出力</button>' : '') +
-      (rows.length ? '<button class="pdfbtn mob" data-sort="1">日時 ' + (s.desc ? '▼ 新しい順' : '▲ 古い順') + '</button>' : '') +
-      (over ? '<span style="color:var(--err)">一部ソースは3000件で打ち切り。条件を絞ってください</span>' : '') + '</div>';
+      (rows.length && !s.agg ? '<button class="pdfbtn mob" data-sort="t">日時 ' + (s.key !== 't' ? '順にする' : s.desc ? '▼ 新しい順' : '▲ 古い順') + '</button>' : '') +
+      '<button type="button" class="pdfbtn mob" data-fold="top">↑ 条件へ</button>' +
+      (over ? '<span style="color:var(--err)">多すぎるソースは、新しい3000件だけ出しています。条件を絞ってください</span>' : '') + '</div>';
+    if (s.rows.length) {
+      info += '<div class="filters"><span class="lbl">表示</span>' + AGG.map(function (a) {
+        var on = s.agg === a[0];
+        return '<button type="button" class="qbtn' + (on ? ' on' : '') + '" data-agg="' + a[0] + '" aria-pressed="' + on + '">' + a[1] + '</button>';
+      }).join('') + s.picks.map(function (p, i) {
+        return '<button type="button" class="qbtn tg open" data-pick="' + i + '" title="クリックで解除">' + AGG_HEAD[p.by] + '：' + esc(p.name) + ' ×</button>';
+      }).join('') + '</div>';
+    }
+    info += '</div>';
+    if (!s.running && !s.rows.length) info += noneHtml(s, errs.length, '品名を短くする、' + (rangeKey(s) === '90' ? 'ほかの条件を外す' : '期間を広げる'));
     var eb = errs.length ? '<div class="errbox">失敗: ' + errs.map(function (x) { return esc(x.src) + '（' + esc(s.status[x.i].msg) + '）'; }).join(' ／ ') + '</div>' : '';
-    var cards = rows.slice(0, s.limit).map(function (e, idx) {
-      return '<div class="card rd" data-d="' + idx + '" style="border-left-color:' + color(e.src) + '">' +
-        '<div class="c1"><span class="ctm">' + esc(e.ts) + '</span>' + (e.m ? '<span class="cm">M工程日 ' + esc(e.m) + '</span>' : '') + '</div>' +
-        '<div class="c2"><span class="cit">' + esc(e.item) + '</span>' + (e.qty ? '<span class="cq">×' + num(e.qty) + '</span>' : '') + '</div>' +
-        '<div class="c3"><span><i class="dot" style="background:' + color(e.src) + '"></i>' + esc(e.kind) + '　' + esc(e.wl) + '</span>' +
-        '<button class="pdfbtn" data-go="' + idx + '">日報へ</button></div>' +
-        (e.detail ? '<div class="c4">' + esc(e.detail) + '</div>' : '') + '</div>';
-    }).join('');
+    var cards = rows.slice(0, s.limit).map(function (e, idx) { return cardHtml(e, idx, false); }).join('');
 
     var dg = '';
-    if (s.m && !rows.length && !s.running) {
+    if (s.m && !s.rows.length && !s.running) {
       dg = '<div class="errbox" style="background:#fff8e1;color:#5d4a00;border-color:#f0dc9a"><b>M工程日 ' + esc(s.m) +
         ' に一致なし。各ソースの状況（作業日時の期間内の行が対象）</b><br>' +
         SPECS.filter(function (x) { return s.status[x.i] && s.status[x.i].diag; }).map(function (x) {
@@ -770,10 +1337,15 @@
     }
     var more = rows.length > s.limit
       ? '<p><button class="pdfbtn" data-more="1">さらに表示（残り ' + num(rows.length - s.limit) + '件）</button></p>' : '';
-    return head + form + '<div id="res">' + eb + info + dg +
+    function th(k, t, cls) {
+      return '<th class="sortable' + (cls || '') + '" data-sort="' + k + '" title="クリックで並べ替え"' + (s.key === k ? ' aria-sort="' + (s.desc ? 'descending' : 'ascending') + '"' : '') + '>' + t +
+        (s.key === k ? (s.desc ? ' ▼' : ' ▲') : '<span class="so">⇅</span>') + '</th>';
+    }
+    if (s.agg && rows.length) return form + '<div id="res">' + eb + info + dg + aggHtml(s) + '</div>';
+    return form + '<div id="res">' + eb + info + dg +
       (rows.length ? '<div class="tbl scroll rt"><table><thead><tr>' +
-        '<th class="sortable" data-sort="1" title="クリックで昇順/降順">日時 ' + (s.desc ? '▼' : '▲') + '</th>' +
-        '<th>M工程日</th><th>作業者</th><th>作業</th><th>品名・記号</th><th class="num">数量</th><th>備考</th><th></th></tr></thead><tbody>' + tr + '</tbody></table></div><div class="cards">' + cards + '</div>' + more : '') + '</div>';
+        th('t', '日時', ' fit') + th('m', 'M工程日', ' fit c-m') + th('wl', '作業者', ' fit') + th('kind', '作業', ' fit c-k') + th('item', '品名・記号', ' it') + th('qty', '数量', ' num fit') +
+        '<th class="c-det">備考</th><th class="fit"></th></tr></thead><tbody>' + tr + '</tbody></table></div><div class="cards">' + cards + '</div>' + more : '') + '</div>';
   }
 
   /** 検索・品番追跡の共通部。まず手元のデータですぐ出し、古かったソースは続けて最新を取り直して差し替える */
@@ -811,7 +1383,7 @@
   }
 
   function freshHtml(s) {
-    return (s.fresh > 0 ? '<span>最新のデータを確認中…</span>' : '') +
+    return (s.fresh > 0 ? '<span class="run">最新のデータを確認中…</span>' : '') +
       (s.late ? '<span style="color:var(--err)">一部は最新のデータを確認できませんでした。もう一度検索してください</span>' : '');
   }
 
@@ -825,6 +1397,8 @@
       d.innerHTML = s === trc ? traceHtml() : searchHtml();
       r.innerHTML = d.querySelector('#res').innerHTML;
       pane.scrollTop = top;
+      var go = $(s === trc ? 'tgo' : 'sgo');
+      if (go) { go.disabled = false; go.textContent = s === trc ? '追跡' : '検索'; }
     }
     clearInterval(s.quietTimer);
     if (!mine()) return;
@@ -843,15 +1417,25 @@
 
   function runSearch() {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    var s = srch, my = ++s.run;
+    var s = srch;
+    freshRange(s);
+    if (noCond(condNow())) {
+      render();
+      alert('品名か作業者などを入れてください。\n全部の記録を見るときは、「くわしい条件」で作業日時を短くしてください。');
+      return;
+    }
+    if (!rangeOk(s)) return;
+    var my = ++s.run;
     var targets = SPECS.filter(function (x) { return !s.off[x.i]; });
     if (!targets.length) { alert('対象ソースを1つ以上選んでください'); return; }
-    s.started = true; s.running = true; s.rows = []; s.status = {}; s.limit = 500;
+    detCache = {};
+    s.started = true; s.running = true; s.rows = []; s.status = {}; s.limit = 500; s.picks = [];
     SPECS.forEach(function (sp) { s.status[sp.i] = { state: s.off[sp.i] ? 'skip' : 'wait' }; });
     render();
+    showRes();
     function fin() {
       s.running = SPECS.some(function (x) { return s.status[x.i].state === 'wait'; });
-      if (s.running) scheduleRender(); else render();
+      if (s.running) scheduleRender(); else quietRender(s);
     }
     var opt = { worker: s.worker, minQty: s.minQty, tag: s.tag, deliv: s.deliv, made: s.made };
     askParts(s, my, targets, { q: s.q, from: s.from, to: s.to, m: s.m, opt: opt }, fin);
@@ -860,20 +1444,18 @@
   /* ---------- 品番追跡 ---------- */
   function traceHtml() {
     var s = trc;
-    var form = '<div class="sform">' +
-      '<label>品番（一部だけでOK／スペースでAND／-語で除外）<input id="tq" type="search" size="30" value="' + esc(s.q) + '" placeholder="例: 217B"></label>' +
-      '<label>期間（開始）<input id="tf" type="datetime-local" value="' + esc(s.from) + '"></label>' +
-      '<label>期間（終了）<input id="tt" type="datetime-local" value="' + esc(s.to) + '"></label>' +
-      '<button class="go" id="tgo"' + (s.running ? ' disabled' : '') + '>' + (s.running ? '追跡中…' : '追跡') + '</button>' +
-      '<div class="row2"><span class="lbl">期間</span>' +
-      [['7日', 7], ['30日', 30], ['90日', 90]].map(function (r) {
-        var nn = new Date();
-        var on = s.from === dtl(new Date(nn.getFullYear(), nn.getMonth(), nn.getDate() - r[1], 0, 0)) &&
-                 s.to === dtl(new Date(nn.getFullYear(), nn.getMonth(), nn.getDate(), 23, 59));
-        return '<button type="button" class="qbtn' + (on ? ' on' : '') + '" data-trange="' + r[1] + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + r[0] + '</button>';
-      }).join('') + '</div></div>';
-    var head = '<div class="head"><div><h2>品番追跡</h2><div class="d">品番を入れると、全ソースの記録を時系列に並べて、どの工程まで進んだかを確認できます／期間は最大92日</div></div></div>';
-    if (!s.started) return head + form;
+    freshRange(s);
+    var form = (s.back ? '<p style="margin:0 0 8px"><button class="pdfbtn" data-tback="1">← 検索結果へ戻る</button></p>' : '') + '<div class="sform"><div class="frow">' +
+      '<div class="f-q"><label>' + lt('品番', '一部だけでOK／スペースでAND／-語で除外') + '<input id="tq" type="search" value="' + esc(s.q) + '" placeholder="例: 217B"></label>' + scanBtn('t') + '</div>' +
+      '<button class="go wide" id="tgo"' + (s.running ? ' disabled' : '') + '>' + (s.running ? '追跡中…' : '追跡') + '</button></div>' +
+      '<div class="frow"><div class="ftg">' + foldBtn('tdet', '期間を変える', s.detOpen, 0) +
+      '<button type="button" class="qbtn" data-slink="t">🔗 この追跡のリンクをコピー</button>' + perNote(s) + '</div></div>' +
+      (!s.detOpen && rangeKey(s) !== '90' ? '<button type="button" class="inuse" data-fold="tdet" title="押すと、期間を変えられます"><b>期間を指定しています：</b>' + esc(dtText(s.from) + '〜' + dtText(s.to)) + '</button>' : '') +
+      (s.detOpen ? '<div class="fpanel"><div class="dgrid">' +
+        '<label class="w2">' + lt('期間（開始）', '最大92日') + '<input id="tf" type="datetime-local" value="' + esc(s.from) + '"></label>' +
+        '<label class="w2">' + lt('期間（終了）') + '<input id="tt" type="datetime-local" value="' + esc(s.to) + '"></label></div>' +
+        '<div class="svrow" style="margin-top:8px"><button type="button" class="qbtn" data-treset="1">いつもの直近90日に戻す</button></div></div>' : '') + '</div>';
+    if (!s.started) return form + '<div id="res" class="idle"><div class="empty">品番を入れて「追跡」を押すと、全ソースの記録を時系列に並べて、どの工程まで進んだかを確認できます。</div></div>';
 
     var waiting = SPECS.filter(function (x) { return s.status[x.i] && s.status[x.i].state === 'wait'; }).length;
     var errs = SPECS.filter(function (x) { return s.status[x.i] && s.status[x.i].state === 'err'; });
@@ -882,14 +1464,16 @@
     s.view = rows;
 
     var eb = errs.length ? '<div class="errbox">失敗: ' + errs.map(function (x) { return esc(x.src) + '（' + esc(s.status[x.i].msg) + '）'; }).join(' ／ ') + '</div>' : '';
-    var info = '<div class="sum">' + (s.running ? '<span>追跡中… 残り' + waiting + 'ソース</span>' : '') + freshHtml(s) +
+    var info = '<div class="rbar"><div class="sum">' + (s.running ? '<span class="run">追跡中… 残り' + waiting + 'ソース</span>' : '') + freshHtml(s) +
       '<span><b>' + num(rows.length) + '</b>件</span>' +
       (rows.length ? '<button class="pdfbtn" data-tcsv="1">CSV出力</button>' : '') +
-      (over ? '<span style="color:var(--err)">一部ソースは3000件で打ち切り。品番や期間を絞ってください</span>' : '') + '</div>';
+      '<button type="button" class="pdfbtn mob" data-fold="top">↑ 条件へ</button>' +
+      (s.back ? '<button class="pdfbtn mob" data-tback="1">← 検索結果へ戻る</button>' : '') +
+      (over ? '<span style="color:var(--err)">多すぎるソースは、新しい3000件だけ出しています。品番や期間を絞ってください</span>' : '') + '</div></div>';
 
     if (!rows.length) {
-      return head + form + '<div id="res">' + eb + info +
-        (s.running ? '' : '<div class="empty" style="padding:30px 10px">該当する記録がありません。品番の一部だけ入れる、期間を広げるなどをお試しください。</div>') + '</div>';
+      return form + '<div id="res">' + eb + info +
+        (s.running ? '' : noneHtml(s, errs.length, '品番の一部だけ入れる' + (rangeKey(s) === '90' ? '' : '、期間を広げる'))) + '</div>';
     }
 
     // 工程ごとにまとめ（最初に記録された順）
@@ -914,33 +1498,47 @@
       '<p style="color:var(--sub);font-size:13px;margin:6px 0 0">※ 数量は工程ごとの合計です。同じ品番でも、記録の付け方（ロット単位など）が工程で違う場合があります。</p>';
 
     var tr = rows.slice(0, s.limit).map(function (e, idx) {
-      return '<tr class="trd" data-td="' + idx + '" title="クリックで詳細"><td class="tm">' + esc(e.ts) + '</td>' +
-        '<td class="tm">' + esc(e.m) + '</td>' +
-        '<td><i class="dot" style="background:' + color(e.src) + '"></i>' + esc(e.kind) + '</td>' +
-        '<td>' + esc(e.wl) + '</td>' +
-        '<td>' + esc(e.item) + '</td><td class="num">' + (e.qty ? num(e.qty) : '') + '</td>' +
-        '<td class="det">' + esc(e.detail) + '</td>' +
-        '<td><button class="pdfbtn" data-tgo="' + idx + '">日報へ</button></td></tr>';
+      return '<tr class="trd" data-td="' + idx + '" title="クリックで詳細"><td class="tm fit">' + esc(e.ts) + (e.m ? '<div class="s-m">M工程日 ' + esc(e.m) + '</div>' : '') + '</td>' +
+        '<td class="tm fit c-m">' + esc(e.m) + '</td>' +
+        '<td class="fit c-k"><i class="dot" style="background:' + color(e.src) + '"></i>' + esc(e.kind) + '</td>' +
+        '<td class="fit">' + esc(e.wl) + '</td>' +
+        '<td class="it">' + esc(e.item) + (e.detail ? '<div class="s-det">' + esc(e.detail) + '</div>' : '') + '</td><td class="num fit">' + (e.qty ? num(e.qty) : '') + '</td>' +
+        '<td class="det c-det">' + esc(e.detail) + '</td>' +
+        '<td class="fit act"><button class="pdfbtn" data-tgo="' + idx + '">日報へ</button></td></tr>';
     }).join('');
+    var cards = rows.slice(0, s.limit).map(function (e, idx) { return cardHtml(e, idx, true); }).join('');
     var more = rows.length > s.limit
       ? '<p><button class="pdfbtn" data-tmore="1">さらに表示（残り ' + num(rows.length - s.limit) + '件）</button></p>' : '';
     var timeline = '<h3 class="sec">時系列</h3>' +
-      '<div class="tbl scroll"><table><thead><tr><th>日時</th><th>M工程日</th><th>作業</th><th>作業者</th><th>品名・記号</th><th class="num">数量</th><th>備考</th><th></th></tr></thead><tbody>' + tr + '</tbody></table></div>' + more;
+      '<div class="tbl scroll rt"><table><thead><tr><th class="fit">日時</th><th class="fit c-m">M工程日</th><th class="fit c-k">作業</th><th class="fit">作業者</th><th class="it">品名・記号</th><th class="num fit">数量</th><th class="c-det">備考</th><th class="fit"></th></tr></thead><tbody>' + tr + '</tbody></table></div><div class="cards">' + cards + '</div>' + more;
 
-    return head + form + '<div id="res">' + eb + info + summary + timeline + '</div>';
+    return form + '<div id="res">' + eb + info + summary + timeline + '</div>';
+  }
+
+  /** 追跡の言葉が、元の品番と同じものを指しているか（語を足した・全角や小文字で入れた場合も同じとみなす） */
+  function sameItem(q, base) {
+    var b = kana(base);
+    return String(q).split(/[\s\u3000]+/).map(kana).some(function (w) {
+      return w && w.charAt(0) !== '-' && (b.indexOf(w) >= 0 || w.indexOf(b) >= 0);
+    });
   }
 
   function runTrace() {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var s = trc;
     if (!String(s.q).trim()) { alert('品番を入力してください'); return; }
+    if (s.autoQ && !sameItem(s.q, s.autoQ)) { applyRange(s, { r: '90' }); s.autoQ = ''; }
+    freshRange(s);
+    if (!rangeOk(s)) return;
     var my = ++s.run;
+    detCache = {};
     s.started = true; s.running = true; s.rows = []; s.status = {}; s.limit = 500;
     SPECS.forEach(function (sp) { s.status[sp.i] = { state: 'wait' }; });
     render();
+    showRes();
     function fin() {
       s.running = SPECS.some(function (x) { return s.status[x.i].state === 'wait'; });
-      if (s.running) scheduleRender(); else render();
+      if (s.running) scheduleRender(); else quietRender(s);
     }
     askParts(s, my, SPECS, { q: s.q, from: s.from, to: s.to, m: '', opt: {} }, fin);
   }
@@ -977,15 +1575,27 @@
   }
 
   /* ---------- 印刷（ブラウザ） ---------- */
+  var printBtn = false;      // 「全員分を印刷」から始めた印刷か
   function printAll() {
-    var workers = buildWorkers();
+    fillPrint(buildWorkers());
+    printBtn = true;
+    window.print();
+    setTimeout(function () { printBtn = false; }, 3000);
+  }
+  /** ブラウザのメニューや Ctrl+P で印刷したとき。日報なら今見ている人（全員まとめなら全員）、ほかの画面なら案内を出す */
+  window.addEventListener('beforeprint', function () {
+    if (printBtn) return;
+    var day = tabOf(selected) === 'DAY', ready = SPECS.every(function (s) { return store && store.status[s.i].state !== 'wait'; });
+    if (day && ready) fillPrint(buildWorkers().filter(function (w) { return selected === 'ALL' || w.key === selected; }));
+    else $('printAll').innerHTML = '<p style="font-size:16px">' + (day ? '日報を読み込んでいる途中です。全部そろってから印刷してください。' : '印刷できるのは日報だけです。上の「日報」タブを開いてから印刷してください。') + '</p>';
+  });
+  function fillPrint(workers) {
     var saved = hidden, savedFocus = focus;
     hidden = {}; focus = null;
     $('printAll').innerHTML = workers.map(function (w) {
       return '<div class="pg">' + workerHtml(w, false) + '</div>';
     }).join('');
     hidden = saved; focus = savedFocus;
-    window.print();
   }
 
   /* ---------- イベント ---------- */
@@ -1003,46 +1613,121 @@
   $('print').addEventListener('click', printAll);
   $('pdfAll').addEventListener('click', function () { makePdf(buildWorkers()); });
 
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab'); if (!b) return;
+    var k = b.getAttribute('data-k'), same = k === tabOf(selected);
+    if (!same) { keepPos(); selected = k === 'DAY' ? lastDay : k; }
+    focus = null; backTo = ''; trc.back = null;
+    if (k === 'DAY' && store && store.date >= ymd(new Date()) && Date.now() - loadAt > 120000) load(false, true);   // 朝に開いたままでも、今の記録を出す
+    render();
+    if (same) { $('pane').scrollTop = 0; window.scrollTo(0, 0); } else putPos();
+  });
+
   $('side').addEventListener('click', function (e) {
     var b = e.target.closest('.wk'); if (!b) return;
     selected = b.getAttribute('data-k');
-    focus = null; backTo = '';
+    focus = null; backTo = ''; trc.back = null;
     render();
-    $('pane').scrollTop = 0;
+    $('pane').scrollTop = 0; window.scrollTo(0, 0);
   });
+
+  $('wfil').addEventListener('input', function () { renderSideWorkers(buildWorkers()); });
 
   $('pane').addEventListener('input', function (e) {
     var v = e.target.value, id = e.target.id;
+    if ((id === 'sq' || id === 'tq') && scan.focusV && v.indexOf(scan.focusV) !== 0) scan.focusV = '';   // 消した・書き換えたら、前の文字はもう無い
     if (id === 'sq') srch.q = v;
     else if (id === 'sw') srch.worker = v;
     else if (id === 'smin') srch.minQty = v;
     else if (id === 'stag') srch.tag = v;
     else if (id === 'sdel') srch.deliv = v;
     else if (id === 'smade') srch.made = v;
-    else if (id === 'sf') srch.from = v;
-    else if (id === 'st') srch.to = v;
+    else if (id === 'sf') { srch.from = v; srch.rk = ''; }
+    else if (id === 'st') { srch.to = v; srch.rk = ''; }
     else if (id === 'sm') srch.m = v;
     else if (id === 'tq') trc.q = v;
-    else if (id === 'tf') trc.from = v;
-    else if (id === 'tt') trc.to = v;
+    else if (id === 'tf') { trc.from = v; trc.rk = trc.autoQ = ''; }
+    else if (id === 'tt') { trc.to = v; trc.rk = trc.autoQ = ''; }
   });
   $('pane').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
+    if (e.target.id === 'sq') srch.q = wedgeItem(e.target.value, 's');
+    if (e.target.id === 'tq') trc.q = wedgeItem(e.target.value, 't');
     if (['sq', 'sw', 'smin', 'stag', 'sdel', 'smade'].indexOf(e.target.id) >= 0) runSearch();
     else if (e.target.id === 'tq') runTrace();
   });
+  /** 集計・保存した条件・リンク・追跡への移動。処理したら true */
+  function extraClick(e) {
+    function at(n) { var b = e.target.closest('[' + n + ']'); return b ? b.getAttribute(n) : null; }
+    var v, list;
+    if ((v = at('data-scan')) !== null) { openScan(v); return true; }
+    if ((v = at('data-scalt')) !== null) {
+      if (scan.altTo === 't') { trc.q = scan.alts[+v]; runTrace(); } else { srch.q = scan.alts[+v]; runSearch(); }
+      return true;
+    }
+    if ((v = at('data-fold')) !== null) { foldClick(v); return true; }
+    if ((v = at('data-tr')) !== null) { if (srch.view[+v]) gotoTrace(srch.view[+v]); return true; }
+    if (at('data-tback') !== null) {
+      var b = trc.back || { pane: 0, win: 0 };
+      trc.back = null; selected = 'SEARCH';
+      render();
+      $('pane').scrollTop = b.pane; window.scrollTo(0, b.win);
+      return true;
+    }
+    if ((v = at('data-agg')) !== null) { srch.agg = v; srch.limit = 500; render(); return true; }
+    if ((v = at('data-ag')) !== null) {
+      var g = srch.groups[+v];
+      if (g) {
+        srch.picks = srch.picks.filter(function (p) { return p.by !== srch.agg; }).concat({ by: srch.agg, key: g.key, name: g.name });
+        srch.agg = ''; srch.limit = 500;
+        render();
+        if ($('res').getBoundingClientRect().top < Math.max(0, $('pane').getBoundingClientRect().top)) $('res').scrollIntoView({ block: 'start' });
+      }
+      return true;
+    }
+    if ((v = at('data-pick')) !== null) { srch.picks.splice(+v, 1); srch.limit = 500; render(); return true; }
+    if ((v = at('data-sapply')) !== null) {
+      list = savedList(); srch.delAsk = '';
+      var ai = savedAt(list, +v);
+      if (ai >= 0) { applyCond(list[ai]); runSearch(); } else render();
+      return true;
+    }
+    if ((v = at('data-sask')) !== null) { srch.delAsk = savedShown[+v] || ''; render(); return true; }
+    if ((v = at('data-sdel')) !== null) {
+      list = savedList(); srch.delAsk = '';
+      var di = savedAt(list, +v);
+      if (di >= 0) { list.splice(di, 1); savedPut(list); }
+      render();
+      return true;
+    }
+    if (at('data-ssave') !== null) {
+      if (!rangeOk(srch)) return true;
+      var c = condNow();
+      if (noCond(c)) { alert('品名か作業者などを入れてから保存してください'); return true; }
+      list = savedList(); srch.delAsk = '';
+      if (list.some(function (x) { return JSON.stringify(x) === JSON.stringify(c); })) alert('同じ条件がすでに保存されています');
+      else if (list.length >= SAVE_MAX) alert('保存できる条件は' + SAVE_MAX + '件までです。使わないものを × で削除してください');
+      else savedPut(list.concat(c));
+      render();
+      return true;
+    }
+    if ((v = at('data-slink')) !== null) {
+      if (v === 't' && !String(trc.q).trim()) { alert('品番を入力してください'); return true; }
+      if (!rangeOk(v === 't' ? trc : srch)) return true;
+      if (v === 's' && noCond(condNow())) { alert('品名か作業者などを入れてから、リンクをコピーしてください'); return true; }
+      copyText(PAGE_URL + '#' + v + '=' + encodeURIComponent(JSON.stringify(v === 't' ? rangeCond(trc, { q: trc.q.trim() }) : condNow())), e.target.closest('[data-slink]'));
+      return true;
+    }
+    return false;
+  }
+
   $('pane').addEventListener('click', function (e) {
+    if (extraClick(e)) return;
     // 品番追跡まわり（検索の判定より先に処理する）
     var tg = e.target.closest('[data-tgo]');
     if (tg) { var tr0 = trc.view[+tg.getAttribute('data-tgo')]; if (tr0) gotoReport(tr0); return; }
     if (e.target.closest('#tgo')) { runTrace(); return; }
-    var trg = e.target.closest('[data-trange]');
-    if (trg) {
-      var tn = new Date(), td0 = +trg.getAttribute('data-trange');
-      trc.from = dtl(new Date(tn.getFullYear(), tn.getMonth(), tn.getDate() - td0, 0, 0));
-      trc.to = dtl(new Date(tn.getFullYear(), tn.getMonth(), tn.getDate(), 23, 59));
-      render(); return;
-    }
+    if (e.target.closest('[data-treset]')) { applyRange(trc, { r: '90' }); trc.autoQ = ''; trc.detOpen = false; render(); return; }
     if (e.target.closest('[data-tcsv]')) { csvDownload(trc.view, '品番追跡'); return; }
     if (e.target.closest('[data-tmore]')) { trc.limit += 500; render(); return; }
     var trd = e.target.closest('.trd');
@@ -1051,20 +1736,18 @@
     // 検索まわり（.pdfbtn / .fl の汎用処理より先に判定する）
     var gb = e.target.closest('[data-go]');
     if (gb) { var r = srch.view[+gb.getAttribute('data-go')]; if (r) gotoReport(r); return; }
-    if (e.target.closest('[data-back]')) { selected = backTo || 'SEARCH'; backTo = ''; focus = null; render(); return; }
+    if (e.target.closest('[data-back]')) { selected = backTo || 'SEARCH'; backTo = ''; focus = null; render(); putPos(); return; }
     var ss = e.target.closest('[data-ssrc]');
     if (ss) { var si = ss.getAttribute('data-ssrc'); if (srch.off[si]) delete srch.off[si]; else srch.off[si] = true; render(); return; }
-    var rg = e.target.closest('[data-range]');
-    if (rg) {
-      var nn = new Date(), dd = +rg.getAttribute('data-range');
-      srch.from = dtl(new Date(nn.getFullYear(), nn.getMonth(), nn.getDate() - dd, 0, 0));
-      srch.to = dtl(new Date(nn.getFullYear(), nn.getMonth(), nn.getDate(), 23, 59));
+    if (e.target.closest('[data-clear]')) { srch.q = ''; srch.worker = ''; srch.minQty = ''; srch.m = ''; srch.tag = ''; srch.deliv = ''; srch.made = ''; srch.off = {}; applyRange(srch, { r: '90' }); render(); return; }
+    if (e.target.closest('[data-csv]')) { if (srch.agg) aggCsv(srch); else csvDownload(srch.view, '検索結果'); return; }
+    if (e.target.closest('[data-more]')) { srch.limit += 500; render(); return; }
+    var so = e.target.closest('[data-sort]');
+    if (so) {
+      var sk = so.getAttribute('data-sort');
+      if (srch.key === sk) srch.desc = !srch.desc; else { srch.key = sk; srch.desc = sk === 'qty'; }
       render(); return;
     }
-    if (e.target.closest('[data-clear]')) { srch.q = ''; srch.worker = ''; srch.minQty = ''; srch.m = ''; srch.tag = ''; srch.deliv = ''; srch.made = ''; srch.off = {}; render(); return; }
-    if (e.target.closest('[data-csv]')) { csvDownload(srch.view, '検索結果'); return; }
-    if (e.target.closest('[data-more]')) { srch.limit += 500; render(); return; }
-    if (e.target.closest('[data-sort]')) { srch.desc = !srch.desc; render(); return; }
     var rd = e.target.closest('.rd');
     if (rd) { var re = srch.view[+rd.getAttribute('data-d')]; if (re) openDetail(re); return; }
 
@@ -1083,10 +1766,16 @@
       return;
     }
     var tr = e.target.closest('tr.go');
-    if (tr) { selected = tr.getAttribute('data-k'); focus = null; backTo = ''; render(); $('pane').scrollTop = 0; }
+    if (tr) { selected = tr.getAttribute('data-k'); focus = null; backTo = ''; render(); $('pane').scrollTop = 0; window.scrollTo(0, 0); }
   });
 
   $('srcbar').addEventListener('click', function (e) {
+    if (e.target.closest('[data-srctg]')) {
+      srcOpen = !srcOpen;
+      renderSrc();
+      $('srcbar').querySelector('[data-srctg]').focus();
+      return;
+    }
     var sc = e.target.closest('.sc.err'); if (!sc) return;
     var i = +sc.getAttribute('data-i');
     var my = gen, date = $('date').value;
@@ -1117,6 +1806,7 @@
   });
 
   $('mclose').addEventListener('click', closeDetail);
+  $('mtrace').addEventListener('click', function () { if (modalEntry) gotoTrace(modalEntry); });
   $('mgo').addEventListener('click', function () {
     var en = modalEntry;
     closeDetail();
@@ -1127,8 +1817,230 @@
     if (e.key === 'Escape' && !$('modal').hidden) closeDetail();
   });
 
+  /* ---------- QR・バーコードの読み取り（品名の欄に入れて、すぐ検索・追跡する） ---------- */
+  var ZX_URL = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.6/dist/iife/reader/index.js';
+  var scan = { run: 0, to: 's', stream: null, det: null, zx: null, zxOk: false, last: '', at: 0, zoom: 1, light: false, focusV: '', alts: [], altTo: '' };   // alts=読んだQRの全部の項目（1つ目で見つからないときに使う）
+  var scanCv = document.createElement('canvas');
+
+  /** 読んだ文字から品名・記号だけを取り出す。札のQRは「記号,数量,印刷タグ,…」なので1つ目の項目を使う */
+  function scanItem(text) {
+    var v = String(text == null ? '' : text).split(/[,\t\r\n]/)[0].replace(/[\s\u3000]+/g, '').replace(/^\*+|\*+$/g, '');
+    if (/^[a-z]+:\/\//i.test(v) || v.indexOf('\ufffd') >= 0) return '';
+    v = v.replace(/^(?:[★☆●○◎×■□◆◇▲△▼▽※①-⑳][-－]?|[-－])+/, '').normalize('NFKC');   // 札の頭の印はほかの工程の記録に付かない
+    return v.replace(/^P[MZ]?[\d.]+-(?=.{3})/i, '');                                        // 頭の板厚（P3.2-NHC-13 → NHC-13）も同じ
+  }
+  /** 読んだQRの項目を覚えておく。数量や日付だけの項目は探しても意味がないので除く */
+  function keepAlts(text, to) {
+    var a = [];
+    String(text).split(/[,\t\r\n]/).forEach(function (x, i) {
+      var w = scanItem(x);
+      if (w.length < 2 || a.indexOf(w) >= 0 || (i && /^(?:\d{1,4}|20\d{2}[-\/]?\d{1,2}[-\/]?\d{1,2})$/.test(w))) return;
+      a.push(w);
+    });
+    scan.alts = a; scan.altTo = to;
+  }
+  /** 手持ちの読み取り機で品名の欄にQRの中身がそのまま入ったとき、品名だけにする */
+  function wedgeItem(v, to) {
+    v = String(v || '');
+    if (v.split(',').length < 4) return v;
+    if (scan.focusV && v.indexOf(scan.focusV) === 0) v = v.slice(scan.focusV.length);   // 前に入っていた文字の後ろに読まれた分だけ使う
+    keepAlts(v, to);
+    return scanItem(v) || v;
+  }
+  function scanMsg(t, bad) { $('scmsg').textContent = t; $('scmsg').className = bad ? 'bad' : ''; }
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+  /** 読み取りの部品。使うときに初めて読み込む（ふだんの表示を遅くしない） */
+  function loadZx() {
+    if (!scan.zx) {
+      scan.zx = (window.ZXingWASM ? Promise.resolve() : new Promise(function (ok, ng) {
+        var s = document.createElement('script');
+        s.src = ZX_URL; s.onload = ok;
+        s.onerror = function () { s.remove(); ng(new Error('読み込み失敗')); };
+        document.head.appendChild(s);
+      })).then(function () { return window.ZXingWASM.prepareZXingModule({ fireImmediately: true }); })
+        .then(function () { scan.zxOk = true; return true; }, function () {
+          try { window.ZXingWASM.purgeZXingModule(); } catch (e) { /* 次に読み直す */ }
+          scan.zx = null;
+          return false;
+        });
+    }
+    return scan.zx;
+  }
+  async function loadDet() {
+    if (scan.det || !('BarcodeDetector' in window)) return;
+    try {
+      var f = (await BarcodeDetector.getSupportedFormats()).filter(function (x) { return ['qr_code', 'code_39', 'code_128', 'itf', 'codabar'].indexOf(x) >= 0; });
+      if (f.indexOf('qr_code') >= 0 && f.indexOf('code_39') >= 0 && f.indexOf('code_128') >= 0) scan.det = new BarcodeDetector({ formats: f });
+    } catch (e) { scan.det = null; }
+  }
+
+  function openScan(to) {
+    scan.to = to; scan.last = ''; scan.at = 0;
+    $('sctitle').textContent = to === 't' ? 'QR・バーコードを読んで追跡' : 'QR・バーコードを読んで品名検索';
+    $('sclink').hidden = !/Line\//i.test(navigator.userAgent) && !/googleusercontent\.com$/.test(location.hostname);
+    $('sczoom').hidden = true; $('sclight').hidden = true;
+    $('scan').hidden = false; $('scan').className = '';
+    $('scclose').focus();
+    startScan(++scan.run);
+  }
+  function closeScan() {
+    scan.run++;
+    if (scan.stream) scan.stream.getTracks().forEach(function (t) { t.stop(); });
+    scan.stream = null;
+    $('scvideo').srcObject = null;
+    $('scan').hidden = true;
+  }
+
+  async function startScan(my) {
+    scanMsg('カメラを準備しています…');
+    var v = $('scvideo'), md = navigator.mediaDevices, st = null;
+    if (!md || !md.getUserMedia) { scanMsg('この画面ではカメラを使えません。下の「写真から読む」を使ってください。', true); return; }
+    var parts = Promise.all([loadDet(), loadZx()]);
+    try {
+      try {
+        st = await md.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      } catch (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError')) throw e;
+        st = await md.getUserMedia({ audio: false, video: true });
+      }
+    } catch (e) {
+      if (my !== scan.run) return;
+      var n = e && e.name;
+      scanMsg(n === 'NotAllowedError' ? 'カメラが許可されていません。ブラウザの設定でこのページのカメラを「許可」にするか、下の「写真から読む」を使ってください。'
+        : n === 'NotFoundError' ? 'この端末にカメラが見つかりません。手持ちの読み取り機なら、品名の欄を押してから読むと検索できます。'
+        : 'カメラを開けませんでした。ほかのアプリでカメラを使っていたら閉じて、もう一度押してください。', true);
+      return;
+    }
+    if (my !== scan.run) { st.getTracks().forEach(function (t) { t.stop(); }); return; }   // 準備中に閉じられた
+    scan.stream = st;
+    v.srcObject = st;
+    try { await v.play(); } catch (e) { /* 映像が来れば読める */ }
+    scanTools(st.getVideoTracks()[0]);
+    $('scan').className = 'on';
+    await Promise.race([parts, wait(15000)]);
+    if (my !== scan.run) return;
+    if (!scan.det && !scan.zxOk) { scanMsg('読み取りの部品を読み込めませんでした。電波を確認して、もう一度押してください。', true); return; }
+    scanMsg('枠の中にQRかバーコードを入れてください');
+    for (var turn = 0; my === scan.run; turn++) {
+      if (v.readyState >= 2 && v.videoWidth) {
+        var hit = null;
+        try { hit = await readFrame(v, turn % 3); } catch (e) { if (scan.zxOk) scan.det = null; }   // 端末の部品が失敗したら、もう一つの部品で読む
+        if (my !== scan.run) return;
+        if (hit && takeScan(hit)) return;
+      }
+      await wait(50);
+    }
+  }
+  function scanTools(track) {
+    var c = track.getCapabilities ? track.getCapabilities() : {};
+    if (c.focusMode && c.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+    scan.zoom = 1; scan.light = false;
+    $('sczoom').hidden = !(c.zoom && c.zoom.max >= 2); $('sczoom').textContent = '🔍 1倍';
+    $('sclight').hidden = !c.torch; $('sclight').textContent = '💡 ライト';
+  }
+
+  /** 画面の枠が映像のどこに当たるかを出し、その部分だけを読む（となりの札を読まない） */
+  function readFrame(v, mode) {
+    var vr = v.getBoundingClientRect(), fr = $('scframe').getBoundingClientRect(), vw = v.videoWidth, vh = v.videoHeight;
+    var k = Math.max(vr.width / vw, vr.height / vh);   // object-fit: cover の拡大率
+    var x = Math.max(0, (fr.left - vr.left - (vr.width - vw * k) / 2) / k), y = Math.max(0, (fr.top - vr.top - (vr.height - vh * k) / 2) / k);
+    var w = Math.min(vw - x, fr.width / k), h = Math.min(vh - y, fr.height / k);
+    if (mode === 2) { y += h * 0.3; h *= 0.4; }        // 横長のバーコード用に、真ん中の帯を細かく読む
+    return readArea(v, x, y, w, h, mode === 0 ? 900 : 1800, mode);
+  }
+  async function readArea(src, x, y, w, h, max, mode) {
+    var k = Math.min(max / Math.max(w, h), 2), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+    scanCv.width = cw; scanCv.height = ch;
+    var g = scanCv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(src, x, y, w, h, 0, 0, cw, ch);
+    var list = [], keep = [], ng = /[^\x20-\x7e\t\r\n]/;
+    if (scan.det) {
+      list = (await scan.det.detect(scanCv)).map(function (b) {
+        var r = b.boundingBox;
+        return { text: b.rawValue, qr: b.format === 'qr_code', x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      // 日本語や★が入ったQRは、端末の部品だと文字化けすることがあるので、もう一つの部品で読み直す。読み直せなければ英数字の項目だけ使う
+      if (list.some(function (b) { return ng.test(b.text); })) {
+        keep = list.filter(function (b) { return !ng.test(b.text.split(/[,\t\r\n]/)[0]); });
+        if (scan.zxOk && keep.length < list.length) keep = [];
+        keep.forEach(function (b) { b.text = b.text.split(/[,\t\r\n]/).filter(function (x) { return !ng.test(x); }).join(','); });
+        list = [];
+      }
+    }
+    if (!list.length && scan.zxOk && (!scan.det || mode !== 0 || keep.length)) {
+      list = (await window.ZXingWASM.readBarcodes(g.getImageData(0, 0, cw, ch), {
+        formats: ['QRCode', 'Code39', 'Code128', 'ITF', 'Codabar'], tryHarder: true, tryRotate: mode === 1, tryInvert: false,
+        binarizer: mode === 2 ? 'GlobalHistogram' : 'LocalAverage', maxNumberOfSymbols: 4
+      })).filter(function (b) { return b.isValid !== false && b.text; }).map(function (b) {
+        var p = b.position;
+        return { text: b.text, qr: b.format === 'QRCode', x: (p.topLeft.x + p.bottomRight.x) / 2, y: (p.topLeft.y + p.bottomRight.y) / 2 };
+      });
+    }
+    if (!list.length) list = keep;
+    function far(b) { return Math.hypot(b.x - cw / 2, b.y - ch / 2); }
+    return list.filter(function (b) { return b.text; }).sort(function (a, b) { return far(a) - far(b); })[0] || null;   // 真ん中に一番近いもの
+  }
+
+  /** 読めた文字を使う。バーコードは読み違いを防ぐため、同じ文字が続けて2回読めてから使う */
+  function takeScan(hit, once) {
+    var w = scanItem(hit.text), now = Date.now();
+    if (!w) { scanMsg('品名の入ったコードではありません：' + hit.text.slice(0, 40), true); return false; }
+    if (!hit.qr && !once && (scan.last !== hit.text || now - scan.at > 3000)) {
+      scan.last = hit.text; scan.at = now;
+      scanMsg('読んでいます… そのまま動かさないでください');
+      return false;
+    }
+    if (navigator.vibrate) navigator.vibrate(80);
+    closeScan();
+    keepAlts(hit.text, scan.to);
+    if (scan.to === 't') { trc.q = w; trc.back = null; runTrace(); } else { srch.q = w; runSearch(); }
+    return true;
+  }
+  async function scanPhoto(file) {
+    var my = ++scan.run, url = URL.createObjectURL(file), img = new Image();   // カメラの読み取りは止めて、写真を優先する
+    if (scan.stream) { scan.stream.getTracks().forEach(function (t) { t.stop(); }); scan.stream = null; $('scvideo').srcObject = null; $('scan').className = ''; }
+    $('scan').hidden = false; $('scan').className = ''; $('sczoom').hidden = true; $('sclight').hidden = true;   // 写真を選ぶ間に裏に回って閉じていたら開き直す
+    scanMsg('写真を読んでいます…');
+    try {
+      await Promise.all([loadDet(), loadZx(), new Promise(function (ok, ng) { img.onload = ok; img.onerror = ng; img.src = url; })]);
+      var w = img.naturalWidth, h = img.naturalHeight, hit = null;
+      var tries = [[0, 1600, 0], [0, 2600, 1], [0.2, 1800, 1], [0, 1600, 2], [0.3, 1800, 1]];   // [まわりを切る割合, 大きさ, 読み方]
+      for (var i = 0; i < tries.length && !hit && my === scan.run; i++) {
+        var c = tries[i][0];
+        hit = await readArea(img, w * c, h * c, w * (1 - 2 * c), h * (1 - 2 * c), tries[i][1], tries[i][2]);
+      }
+      if (my !== scan.run) return;
+      if (!hit) scanMsg('写真からQR・バーコードを読めませんでした。近くで、ぶれないように撮り直してください。', true);
+      else takeScan(hit, true);
+    } catch (e) {
+      if (my === scan.run) scanMsg('写真を読めませんでした。電波を確認して、もう一度お試しください。', true);
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  $('scclose').addEventListener('click', closeScan);
+  $('scphoto').addEventListener('click', function () { $('scfile').click(); });
+  $('scfile').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) scanPhoto(f); });
+  $('sczoom').addEventListener('click', function () {
+    if (!scan.stream) return;
+    scan.zoom = scan.zoom === 1 ? 2 : 1;
+    this.textContent = '🔍 ' + scan.zoom + '倍';
+    scan.stream.getVideoTracks()[0].applyConstraints({ advanced: [{ zoom: scan.zoom }] }).catch(function () {});
+  });
+  $('sclight').addEventListener('click', function () {
+    if (!scan.stream) return;
+    scan.light = !scan.light;
+    this.textContent = scan.light ? '💡 消す' : '💡 ライト';
+    scan.stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: scan.light }] }).catch(function () {});
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('scan').hidden) closeScan(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && scan.stream) closeScan(); });   // 裏に回ったらカメラを止める
+  $('pane').addEventListener('focusin', function (e) { if (e.target.id === 'sq' || e.target.id === 'tq') scan.focusV = e.target.value; });
+
   $('date').value = ymd(new Date());
   load(false);
+  window.addEventListener('hashchange', openHash);
+  openHash();
 })();
 </script>
 </body>
