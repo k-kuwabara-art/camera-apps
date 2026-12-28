@@ -215,8 +215,7 @@
   #dimZumen a.zumen small { font-size: 13px; margin-left: 10px; font-weight: 700; }
   .dimSee { margin-top: 6px; font-size: 14px; font-weight: 800; color: var(--ng); line-height: 1.35; text-align: center; }
   .dimSee.ok { color: var(--ok); }
-  .zq { display: flex; gap: 8px; margin-top: 6px; }
-  .zq button { flex: 1; min-height: 48px; border-radius: 12px; border: 2px solid #1d4e89; background: #fff; color: #1d4e89; font-size: 16px; font-weight: 800; }
+  .dlg .btns .go.noz, .dlg .btns .go.noz:disabled { background: #b45309; border-color: #b45309; } .dlg .btns .go.noz:disabled { opacity: .45; }
   .dimSee.ok { display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
   .zno { min-height: 38px; padding: 2px 10px; border-radius: 10px; border: 2px solid #9ca3af; background: #fff; color: #374151; font-size: 12px; font-weight: 800; line-height: 1.2; vertical-align: middle; }
   #dimYes:disabled { background: #9ca3af; border-color: #9ca3af; opacity: 1; }
@@ -300,7 +299,7 @@
     #dimPad button { min-height: 46px; font-size: 22px; }
     #dimZumen a.zumen { min-height: 48px; margin-top: 6px; font-size: 18px; }
     .dimSee { margin-top: 3px; font-size: 12px; }
-    .zq { margin-top: 3px; } .zq button { min-height: 40px; font-size: 14px; } .zno { min-height: 28px; font-size: 11px; }
+    .zno { min-height: 28px; font-size: 11px; }
     #dimBox .tagline .code { font-size: 16px; } #dimZumen a.zumen { min-height: 44px; } #dimView { min-height: 42px; font-size: 28px; }
     #dimBox .tagline { margin-top: 4px; padding: 5px 8px; } #dimInput .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; }
     #dimBox .btns { margin-top: 8px; }
@@ -1185,19 +1184,18 @@ $('againYes').onclick = () => {
 
 // --- 3H の寸法 ---
 // 図面を開くまで「記録する」を押せない（2026-12-28 ユーザー指定）。図面は別の画面で開くので、その間にこの画面が消えても続けられるよう、札を覚えておく
-const keepDim = () => { if (dimState) LS.set('ysq.h3', { text: dimState.text, seen: dimState.seen, ask: dimState.ask, off: dimState.off, miss: dimState.miss, val: dimState.val, w: worker, t: Date.now() }); };
+const keepDim = () => { if (dimState) LS.set('ysq.h3', { text: dimState.text, seen: dimState.seen, miss: dimState.miss, val: dimState.val, w: worker, t: Date.now() }); };
 function drawDimZumen() {
   const s = dimState;
   if (!s) return;
   const z = zumenHtml(fieldsOf(s.text)[0]);
-  s.zok = !z || s.seen;
+  s.zst = zumenState(z, s); s.zok = s.zst >= 0;
   $('dimZumen').innerHTML = z.replace('>図面</a>', '>📐 図面を見る<small>Lihat gambar</small></a>') +
-    '<div class="dimSee' + (z && s.zok ? ' ok' : '') + '">' + zumenSee(z, s) + '</div>';
+    '<div class="dimSee' + (s.zst === 1 ? ' ok' : '') + '">' + zumenSee(z, s) + '</div>';
 }
 $('dimZumen').addEventListener('click', ev => {
   if (!dimState) return;
-  const q = ev.target.closest('button[data-zq]');
-  if (q) { zumenAnswer(dimState, q.dataset.zq === '1'); keepDim(); renderDim(); return; }
+  if (ev.target.closest('.zno')) { zumenMiss(dimState); keepDim(); renderDim(); return; }
   if (!ev.target.closest('a.zumen')) return;
   zumenOpened(dimState); keepDim();
   setTimeout(renderDim, 0);   // 押したボタンが開き終わってから描き直す
@@ -1212,7 +1210,7 @@ function resumeDim() {
 function openDim(text, back) {
   const f = fieldsOf(text);
   const my = ++dimSeq;
-  dimState = { text: text, n: my, val: back && /^[\d.]*$/.test(back.val) ? back.val : '', mode: 'load', prev: '', seen: !!(back && back.seen), ask: !!(back && back.ask), off: !!(back && back.off), miss: !!(back && back.miss) };
+  dimState = { text: text, n: my, val: back && /^[\d.]*$/.test(back.val) ? back.val : '', mode: 'load', prev: '', seen: !!(back && back.seen), miss: !!(back && back.miss) };
   keepDim();
   $('dimCode').textContent = f[0] + '  ' + qtyOf(text);
   $('dimTags').innerHTML = tagsHtml(text);
@@ -1254,6 +1252,7 @@ function renderDim() {
   const v = $('dimView');
   v.innerHTML = esc(s.val || '0') + '<span>mm</span>';
   v.classList.toggle('bad', !dimOk(s.val));
+  zumenYes($('dimYes'), s.zst, '記録する', 'Catat');
   $('dimYes').disabled = !s.zok || s.mode === 'load' || (s.mode === 'input' && !dimOk(s.val));
 }
 function cancelDim() {
@@ -1281,29 +1280,47 @@ document.addEventListener('keydown', ev => {
 $('dimNo').onclick = () => { cancelDim(); LS.del('ysq.h3'); showMsg('', 'やめました（記録していません）', 'Dibatalkan', 2000); };
 $('dimYes').onclick = () => {
   const s = dimState;
-  if (!s || s.mode === 'load' || !s.zok) return;
+  if (!s || s.mode === 'load') return;
+  drawDimZumen();   // 電波はいま変わったかもしれないので、もう一度見る
+  if (!s.zok) { renderDim(); return; }
   const v = s.mode === 'confirm' ? s.prev : s.val;
   if (!dimOk(String(v)) && s.mode === 'input') return;
   cancelDim(); LS.del('ysq.h3');
-  logH3(s.text, s);
+  logH3(s.text, s.zst);
   addItem(s.text, String(v));
 };
 
-/* ================= 社内 Wi-Fi につながっていないとき ================= */
-// 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（記録は携帯の電波でも送れる）。2026-12-28 ユーザー指定「対策も」
-// この画面からは図面が本当に出たか分からない。携帯の電波・圏外と分かるとき（Android）は、開いただけでは進めず「見えましたか？」と聞く
-// iPhone は電波の種類が分からないので、「出ない」を押してもらう
+// ===== 社内 Wi-Fi につながっていないとき =====
+// 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（チェックや記録は携帯の電波でもできる）。2026-12-28 ユーザー指定
+// 携帯の電波・圏外と分かるのは Android だけ。iPhone は圏外のときだけ分かる
 function offWifi() { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); }
-function zumenOpened(s) { s.miss = false; s.off = false; s.ask = offWifi(); s.seen = !s.ask; }
-function zumenAnswer(s, yes) { s.ask = false; s.seen = yes; s.off = yes; s.miss = !yes; if (!yes) loadZumen(); }   // 番地が変わったせいかもしれないので聞き直す
+let zumenWarnAt = 0;
+document.addEventListener('click', e => {      // 一覧の「図面」：開けない画面へ行く前に知らせる。すぐもう一度押せば、そのまま開く
+  const a = e.target.closest && e.target.closest('a.zumen');
+  if (!a || a.closest('#h3, #dim') || !offWifi()) return;
+  if (Date.now() - zumenWarnAt < 5000) { zumenWarnAt = 0; return; }
+  zumenWarnAt = Date.now(); e.preventDefault();
+  showMsg('warn', '⚠ 図面は社内 Wi-Fi でだけ見られます', 'Wi-Fi につないでください。それでも開くときは、もう一度押す / Sambungkan ke Wi-Fi kantor', 5000);
+}, true);
+// 3H の窓：図面を開くまで押せない。ただし社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのまま記録できる（2026-12-28 ユーザー指定「そのままチェック入れたい」）
+// この画面からは図面が本当に出たか分からないので、出なかったら「出ない」を押してもらう
+function zumenOpened(s) { if (!offWifi()) { s.seen = true; s.miss = false; } }
+function zumenMiss(s) { s.seen = false; s.miss = true; loadZumen(); }   // 番地が変わったせいかもしれないので聞き直す
+/** 1 図面を開いた／0 図面の登録なし／3 見ていない（社内 Wi-Fi なし）／4 見ていない（図面が出ない）／-1 まだ押せない */
+function zumenState(z, s) { return s.seen ? 1 : !z ? 0 : offWifi() ? 3 : s.miss ? 4 : -1; }
 function zumenSee(z, s) {
-  if (!z) return 'この記号の図面は登録されていません / Tidak ada gambar';
-  if (s.ask) return '図面は見えましたか？ / Gambar terlihat?<div class="zq"><button type="button" data-zq="1">見えた / Ya</button><button type="button" data-zq="0">出ない / Tidak</button></div>';
-  if (s.seen) return '<span>✓ 図面を開きました</span><button type="button" class="zno" data-zq="0">出ない / Tidak</button>';
-  if (s.miss || offWifi()) return '⚠ 社内 Wi-Fi につないで、もう一度開く<br>Sambungkan Wi-Fi kantor, buka lagi';
-  return '先に図面を見てください / Buka gambar dulu';
+  switch (zumenState(z, s)) {
+    case 0: return 'この記号の図面は登録されていません / Tidak ada gambar';
+    case 1: return '<span>✓ 図面を開きました</span>' + (z ? '<button type="button" class="zno">出ない / Tidak</button>' : '');
+    case 3: return '⚠ 社内 Wi-Fi なし：図面は見られません<br>Tidak ada Wi-Fi kantor';
+    case 4: return '⚠ もう一度開くか、見ずに記録できます<br>Buka lagi, atau catat tanpa gambar';
+    default: return '先に図面を見てください / Buka gambar dulu';
+  }
 }
-const onNet = () => renderDim();
+function zumenYes(b, st, ja, id) {   // 見ていないときは、ボタンの色と言葉を変える
+  const skip = st >= 3; b.classList.toggle('noz', skip);
+  b.innerHTML = skip ? '図面を見ずに記録<small>Catat tanpa gambar</small>' : ja + '<small>' + id + '</small>';
+}const onNet = () => renderDim();
 window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
 if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', onNet);
 
@@ -1312,8 +1329,8 @@ if (navigator.connection && navigator.connection.addEventListener) navigator.con
 const H3LOG_URL = ZUMEN_NONE_URL.split('?')[0];
 let h3Log = LS.get('ysq.h3log', []), h3Sending = false, h3Timer = 0;
 if (!Array.isArray(h3Log)) h3Log = [];
-function logH3(text, s) {
-  h3Log.push({ id: newId(), t: Date.now(), w: worker, text: text, z: !s.seen ? 0 : s.off ? 2 : 1 });   // z：1 図面を開いた／2 Wi-Fi の外で「見えた」と答えた／0 図面の登録なし
+function logH3(text, st) {
+  h3Log.push({ id: newId(), t: Date.now(), w: worker, text: text, z: st });   // z：zumenState の番号
   if (h3Log.length > 500) h3Log = h3Log.slice(-500);
   LS.set('ysq.h3log', h3Log);
   sendH3();
