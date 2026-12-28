@@ -568,7 +568,10 @@ const isPend = x => x.st === 'wait' || x.st === 'send';
 
 /* ================= 図面 ================= */
 // 集積チェック・集中合成チェックと同じ仕組み：社内ネットワークの中だけで、共有フォルダの図面を見る。窓口は PC「LASER」の 図面サーバー.ps1
-const ZUMEN_URL = 'http://192.168.0.61:8090/z?k=';
+// 窓口の番地は PC の都合で変わることがある。PC が1時間ごとに今の番地を知らせ、下の一覧と一緒に受け取って、この端末にも覚えておく（決まった形の番地だけ使う）
+const zumenBase = u => /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:8090$/.test(u || '') ? u : '';
+let ZUMEN_URL = (zumenBase(LS.get('qrk.zumenUrl', '')) || 'http://192.168.0.2:8090') + '/z?k=';
+let zumenAt = 0;   // 最後に番地と一覧を聞いた時刻（聞けなかったときは 0 に戻し、次の機会にすぐ聞き直す）
 // 図面フォルダに無いと確かめてある記号の一覧（集中合成チェックの GAS が持っている。読むだけ）。1時間ごとに、この履歴に出た記号も調べている。読めないとき・まだ調べていない新しい記号はボタンを出す
 const ZUMEN_NONE_URL = 'https://script.google.com/macros/s/AKfycbx34kPwe5wlhKUTMoBknh8Dbjqs5T530-QAQccJkg8yB5be-bmSDRkxbudswuRPS39y/exec?api=getZumen';
 // 札の頭に付く印（★- ●- ☆- ×- ①- や「-」だけ）は図面の名前には付いていないので外す。①は NFKC で 1 に変わる前に外す
@@ -585,14 +588,21 @@ function zumenHtml(sym) {
   return '<a class="zumen" data-k="' + esc(zkey(k)) + '" href="' + esc(ZUMEN_URL + encodeURIComponent(k)) + '" target="zumen" rel="noopener">図面</a>';
 }
 async function loadZumen() {
+  zumenAt = Date.now();
   try {
     const j = await (await fetch(ZUMEN_NONE_URL + '&t=' + Date.now(), { cache: 'no-store' })).json();
-    if (!j || !j.ok || !j.result || !Array.isArray(j.result.none)) return;
+    if (!j || !j.ok || !j.result || !Array.isArray(j.result.none)) { zumenAt = 0; return; }
     zumenNone = new Set(j.result.none.map(zkey));
     LS.set('qrk.zumen', j.result.none);
+    const base = zumenBase(j.result.url);
+    if (base) LS.set('qrk.zumenUrl', base);
+    if (base && base + '/z?k=' !== ZUMEN_URL) {   // 番地が変わっていたら、もう出ているボタンの行き先も直す
+      const old = ZUMEN_URL; ZUMEN_URL = base + '/z?k=';
+      document.querySelectorAll('a.zumen').forEach(a => { const h = a.getAttribute('href') || ''; if (h.startsWith(old)) a.setAttribute('href', ZUMEN_URL + h.slice(old.length)); });
+    }
     document.querySelectorAll('a.zumen').forEach(a => { if (zumenNone.has(a.dataset.k)) a.remove(); });   // もう出ているボタンも消す
     if (!retired) renderList();
-  } catch (e) {}
+  } catch (e) { zumenAt = 0; }
 }
 function itemHtml(x) {
   const f = fieldsOf(x.text);
@@ -1234,6 +1244,8 @@ $('srvReload').onclick = ev => {
   renderWorker(); renderList();
   if (LS.get('qrk.srvOpen', false)) $('srv').open = true;   // 前回開いていたら開く（toggle で読み込む）
   loadZumen(); setInterval(loadZumen, 30 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!retired && !document.hidden && Date.now() - zumenAt > 60000) loadZumen(); });   // 画面に戻ったら番地を聞き直す
+  window.addEventListener('online', () => { if (!retired && !zumenAt) loadZumen(); });   // 電波が無くて聞けなかったときは、戻ったら聞き直す
   loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
   pump();
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
