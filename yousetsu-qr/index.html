@@ -215,6 +215,10 @@
   #dimZumen a.zumen small { font-size: 13px; margin-left: 10px; font-weight: 700; }
   .dimSee { margin-top: 6px; font-size: 14px; font-weight: 800; color: var(--ng); line-height: 1.35; text-align: center; }
   .dimSee.ok { color: var(--ok); }
+  .zq { display: flex; gap: 8px; margin-top: 6px; }
+  .zq button { flex: 1; min-height: 48px; border-radius: 12px; border: 2px solid #1d4e89; background: #fff; color: #1d4e89; font-size: 16px; font-weight: 800; }
+  .dimSee.ok { display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+  .zno { min-height: 38px; padding: 2px 10px; border-radius: 10px; border: 2px solid #9ca3af; background: #fff; color: #374151; font-size: 12px; font-weight: 800; line-height: 1.2; vertical-align: middle; }
   #dimYes:disabled { background: #9ca3af; border-color: #9ca3af; opacity: 1; }
   #srvList li.zrow { display: flex; align-items: center; gap: 8px; }
   #srvList li.zrow > .zb { flex: 1; min-width: 0; }
@@ -287,6 +291,7 @@
   #dimPad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px; }
   #dimPad button { min-height: 56px; border-radius: 12px; border: 2px solid #d1d5db; background: #f8fafc; font-size: 26px; font-weight: 800; }
   #dimPad button:active { background: #e5e7eb; }
+  @media (max-height: 800px) { #dimPad button { min-height: 50px; } #dimPad { gap: 6px; margin-top: 8px; } #dimView { min-height: 52px; } }
   @media (max-height: 700px) {
     .dlg .box { padding: 10px 12px; }
     .dlg h3 { font-size: 19px; }
@@ -295,6 +300,8 @@
     #dimPad button { min-height: 46px; font-size: 22px; }
     #dimZumen a.zumen { min-height: 48px; margin-top: 6px; font-size: 18px; }
     .dimSee { margin-top: 3px; font-size: 12px; }
+    .zq { margin-top: 3px; } .zq button { min-height: 40px; font-size: 14px; } .zno { min-height: 28px; font-size: 11px; }
+    #dimBox .tagline .code { font-size: 16px; } #dimZumen a.zumen { min-height: 44px; } #dimView { min-height: 42px; font-size: 28px; }
     #dimBox .tagline { margin-top: 4px; padding: 5px 8px; } #dimInput .sub { margin-top: 2px; font-size: 11.5px; line-height: 1.3; }
     #dimBox .btns { margin-top: 8px; }
     .dlg .btns button { min-height: 54px; }
@@ -1178,18 +1185,21 @@ $('againYes').onclick = () => {
 
 // --- 3H の寸法 ---
 // 図面を開くまで「記録する」を押せない（2026-12-28 ユーザー指定）。図面は別の画面で開くので、その間にこの画面が消えても続けられるよう、札を覚えておく
-const keepDim = () => { if (dimState) LS.set('ysq.h3', { text: dimState.text, seen: dimState.seen, val: dimState.val, w: worker, t: Date.now() }); };
+const keepDim = () => { if (dimState) LS.set('ysq.h3', { text: dimState.text, seen: dimState.seen, ask: dimState.ask, off: dimState.off, miss: dimState.miss, val: dimState.val, w: worker, t: Date.now() }); };
 function drawDimZumen() {
   const s = dimState;
   if (!s) return;
   const z = zumenHtml(fieldsOf(s.text)[0]);
   s.zok = !z || s.seen;
   $('dimZumen').innerHTML = z.replace('>図面</a>', '>📐 図面を見る<small>Lihat gambar</small></a>') +
-    '<div class="dimSee' + (z && s.zok ? ' ok' : '') + '">' + (!z ? 'この記号の図面は登録されていません / Tidak ada gambar' : s.zok ? '✓ 図面を開きました / Sudah dibuka' : '先に図面を見てください / Buka gambar dulu') + '</div>';
+    '<div class="dimSee' + (z && s.zok ? ' ok' : '') + '">' + zumenSee(z, s) + '</div>';
 }
 $('dimZumen').addEventListener('click', ev => {
-  if (!dimState || !ev.target.closest('a.zumen')) return;
-  dimState.seen = true; keepDim();
+  if (!dimState) return;
+  const q = ev.target.closest('button[data-zq]');
+  if (q) { zumenAnswer(dimState, q.dataset.zq === '1'); keepDim(); renderDim(); return; }
+  if (!ev.target.closest('a.zumen')) return;
+  zumenOpened(dimState); keepDim();
   setTimeout(renderDim, 0);   // 押したボタンが開き終わってから描き直す
 });
 // 図面を見ている間に画面が消えて読み込み直しになったとき、窓を出し直す（打ちかけの寸法も）
@@ -1202,7 +1212,7 @@ function resumeDim() {
 function openDim(text, back) {
   const f = fieldsOf(text);
   const my = ++dimSeq;
-  dimState = { text: text, n: my, val: back && /^[\d.]*$/.test(back.val) ? back.val : '', mode: 'load', prev: '', seen: !!(back && back.seen) };
+  dimState = { text: text, n: my, val: back && /^[\d.]*$/.test(back.val) ? back.val : '', mode: 'load', prev: '', seen: !!(back && back.seen), ask: !!(back && back.ask), off: !!(back && back.off), miss: !!(back && back.miss) };
   keepDim();
   $('dimCode').textContent = f[0] + '  ' + qtyOf(text);
   $('dimTags').innerHTML = tagsHtml(text);
@@ -1275,11 +1285,60 @@ $('dimYes').onclick = () => {
   const v = s.mode === 'confirm' ? s.prev : s.val;
   if (!dimOk(String(v)) && s.mode === 'input') return;
   cancelDim(); LS.del('ysq.h3');
+  logH3(s.text, s);
   addItem(s.text, String(v));
 };
 
-/* ================= QR を受け取ったとき ================= */
-function onCode(raw) {
+/* ================= 社内 Wi-Fi につながっていないとき ================= */
+// 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（記録は携帯の電波でも送れる）。2026-12-28 ユーザー指定「対策も」
+// この画面からは図面が本当に出たか分からない。携帯の電波・圏外と分かるとき（Android）は、開いただけでは進めず「見えましたか？」と聞く
+// iPhone は電波の種類が分からないので、「出ない」を押してもらう
+function offWifi() { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); }
+function zumenOpened(s) { s.miss = false; s.off = false; s.ask = offWifi(); s.seen = !s.ask; }
+function zumenAnswer(s, yes) { s.ask = false; s.seen = yes; s.off = yes; s.miss = !yes; if (!yes) loadZumen(); }   // 番地が変わったせいかもしれないので聞き直す
+function zumenSee(z, s) {
+  if (!z) return 'この記号の図面は登録されていません / Tidak ada gambar';
+  if (s.ask) return '図面は見えましたか？ / Gambar terlihat?<div class="zq"><button type="button" data-zq="1">見えた / Ya</button><button type="button" data-zq="0">出ない / Tidak</button></div>';
+  if (s.seen) return '<span>✓ 図面を開きました</span><button type="button" class="zno" data-zq="0">出ない / Tidak</button>';
+  if (s.miss || offWifi()) return '⚠ 社内 Wi-Fi につないで、もう一度開く<br>Sambungkan Wi-Fi kantor, buka lagi';
+  return '先に図面を見てください / Buka gambar dulu';
+}
+const onNet = () => renderDim();
+window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
+if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', onNet);
+
+/* ================= 3H の図面確認の記録 ================= */// 確認したことを「集中合成管理」の 3H図面確認 シートにも 1 行残す（2026-12-28 ユーザー指定）
+// 送れなくても上の記録は止めない。端末に残しておき、あとで送り直す（同じ id は 1 行だけになる）
+const H3LOG_URL = ZUMEN_NONE_URL.split('?')[0];
+let h3Log = LS.get('ysq.h3log', []), h3Sending = false, h3Timer = 0;
+if (!Array.isArray(h3Log)) h3Log = [];
+function logH3(text, s) {
+  h3Log.push({ id: newId(), t: Date.now(), w: worker, text: text, z: !s.seen ? 0 : s.off ? 2 : 1 });   // z：1 図面を開いた／2 Wi-Fi の外で「見えた」と答えた／0 図面の登録なし
+  if (h3Log.length > 500) h3Log = h3Log.slice(-500);
+  LS.set('ysq.h3log', h3Log);
+  sendH3();
+}
+async function sendH3() {
+  clearTimeout(h3Timer);
+  if (h3Sending || retired || !h3Log.length || !isOwner()) return;
+  h3Sending = true;
+  let done = [];
+  const ctl = 'AbortController' in window ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
+  try {
+    const res = await fetch(H3LOG_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify({ api: 'addH3', app: '溶接', rows: h3Log.slice(0, 50) })
+    });
+    const j = JSON.parse(await res.text());
+    if (j && j.ok && j.result && Array.isArray(j.result.done)) done = j.result.done;
+  } catch (e) {} finally { clearTimeout(tm); h3Sending = false; }
+  if (retired || !isOwner()) return;   // 続きは新しく開いた画面が送る
+  if (done.length) { h3Log = h3Log.filter(x => !done.includes(x.id)); LS.set('ysq.h3log', h3Log); }
+  if (h3Log.length) h3Timer = setTimeout(sendH3, done.length ? 500 : 120000);
+}
+window.addEventListener('online', sendH3);
+
+/* ================= QR を受け取ったとき ================= */function onCode(raw) {
   const text = String(raw || '').trim();
   if (!text || paused()) return;
   if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった（鳴らさない・消える記録を作らない）
@@ -1805,7 +1864,7 @@ $('srvReload').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); $('s
   document.addEventListener('visibilitychange', () => { if (!retired && !document.hidden && Date.now() - zumenAt > 60000) loadZumen(); });   // 画面に戻ったら番地を聞き直す
   window.addEventListener('online', () => { if (!retired && !zumenAt) loadZumen(); });   // 電波が無くて聞けなかったときは、戻ったら聞き直す
   loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
-  pump();
+  pump(); sendH3();
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
   if (newDay || !worker) { openPicker(); idleMsg(); return; }
   resumeDim();
