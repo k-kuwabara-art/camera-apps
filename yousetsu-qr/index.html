@@ -29,32 +29,25 @@
   /* ===== ヘッダー ===== */
   header {
     background: var(--dark); color: #fff; display: flex; align-items: center; gap: 8px;
-    padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
+    padding: calc(env(safe-area-inset-top) + 5px) 8px 5px;
   }
-  .ttl { font-weight: 800; font-size: 17px; white-space: nowrap; }
+  .swap { flex: none; display: flex; align-items: center; min-height: 46px; padding: 0 10px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+  .swap i { font-style: normal; font-size: 19px; margin-left: 5px; }
   #workerBtn {
-    flex: 1; min-width: 0; min-height: 50px; border: 2px solid #fff; border-radius: 12px;
+    flex: 1; min-width: 0; min-height: 46px; border: 2px solid #9ca3af; border-radius: 10px;
     background: transparent; color: #fff; font-size: clamp(16px, 5.4vw, 22px); font-weight: 800;
     display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px;
   }
   #workerBtn small { font-size: 12px; font-weight: 700; opacity: .75; }
   #workerBtn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #workerBtn.need { background: #f59e0b; border-color: #f59e0b; color: #111; }
-  #net {
-    min-width: 74px; min-height: 50px; border-radius: 12px; border: 0; padding: 2px 8px;
-    font-size: 12px; font-weight: 800; line-height: 1.25; background: #374151; color: #fff;
-  }
-  #net b { display: block; font-size: 19px; }
-  #net.ok { background: #166534; }
-  #net.busy { background: #b45309; }
-  #net.off { background: var(--ng); }
-  @media (max-width: 380px) { .ttl, #workerBtn small.ar { display: none; } #net { min-width: 64px; } }
+  @media (max-width: 380px) { #workerBtn small.ar { display: none; } }
 
   /* ===== カメラ ===== */
-  .cam { position: relative; background: #000; height: clamp(210px, 40vh, 470px); height: clamp(210px, 40dvh, 470px); overflow: hidden; }
+  .cam { position: relative; background: #000; height: clamp(200px, 30vh, 470px); height: clamp(200px, 30dvh, 470px); overflow: hidden; }
   #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   #frame {
-    position: absolute; left: 50%; top: 50%; height: 84%; aspect-ratio: 1 / 1; max-width: 80%;
+    position: absolute; left: 50%; top: 50%; height: 90%; aspect-ratio: 1 / 1; max-width: 80%;
     transform: translate(-50%, -50%); border-radius: 14px; pointer-events: none;
     box-shadow: 0 0 0 100vmax rgba(0,0,0,.42); overflow: hidden;
   }
@@ -74,8 +67,8 @@
   .cam.dup #frame i { border-color: #fbbf24; }
   .cam:not(.on) #frame, .cam:not(.on) .camHint, .cam:not(.on) #flash { display: none; }
   .camHint {
-    position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #fff;
-    font-size: 14px; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none;
+    position: absolute; left: 6px; bottom: 8px; width: var(--sw, 80px); color: #fff;
+    font-size: 12px; font-weight: 700; line-height: 1.35; text-shadow: 0 1px 3px #000; pointer-events: none;
   }
   /* 読めた瞬間に大きく知らせる（音が出ない iPhone でも分かるように） */
   #flash {
@@ -110,106 +103,140 @@
     font-size: 13px; font-weight: 800; padding: 4px 9px; border-radius: 8px; display: none;
   }
   .zoomTag { left: 8px; }
-  #soundChip { right: 8px; border: 0; font-size: 14px; padding: 8px 10px; }
+  #soundChip { right: 6px; max-width: max(76px, var(--sw, 80px)); border: 0; font-size: 14px; padding: 8px 10px; }
 
-  /* ===== 結果表示 ===== */
+  /* ===== 結果の板（ふだんは最後に読んだ札を出し続ける。2026-12-28 ユーザー指定のA案） ===== */
   #msg {
     min-height: 78px; padding: 8px 14px; display: flex; flex-direction: column; justify-content: center;
-    background: #fff; border-bottom: 1px solid var(--line); transition: background-color .12s;
+    background: #fff; border-bottom: 3px solid var(--line); transition: background-color .12s;
   }
   #msg .m1 { font-size: 21px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
   #msg .m2 { font-size: 14px; font-weight: 700; color: var(--sub); margin-top: 3px; line-height: 1.35; overflow-wrap: anywhere; }
-  #msg.ok { background: var(--okbg); } #msg.ok .m1 { color: var(--ok); }
-  #msg.warn { background: var(--warnbg); } #msg.warn .m1 { color: var(--warn); }
-  #msg.ng { background: var(--ngbg); } #msg.ng .m1 { color: var(--ng); }
-  /* 記録した工程を大きく出す（色：仮付=青 / 溶接=橙 / 工程検査=緑） */
-  #msg.sg { padding: 6px 12px; }
-  #msg.sg1 { background: #e0ecff; } #msg.sg2 { background: #ffedd5; } #msg.sg3 { background: #dcfce7; }
-  .sgTop { display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; }
-  .sgBig { font-size: 28px; font-weight: 900; line-height: 1.15; white-space: nowrap; }
-  @media (max-width: 360px) { .sgBig { font-size: 24px; } }
-  #msg.sg1 .sgBig { color: var(--s1); } #msg.sg2 .sgBig { color: var(--s2); } #msg.sg3 .sgBig { color: var(--s3); }
-  .sgBig small { font-size: 13px; font-weight: 800; color: var(--sub); margin-left: 4px; }
-  .sgCode { margin-left: auto; font-size: 15px; font-weight: 800; text-align: right; overflow-wrap: anywhere; min-width: 0; }
-  .sgBar { display: flex; gap: 4px; margin: 5px 0 3px; }
-  .sgBar i { flex: 1; font-style: normal; text-align: center; font-size: 13px; font-weight: 800; padding: 3px 0; border-radius: 6px; background: #fff; color: #9ca3af; border: 2px solid #d1d5db; }
-  .sgBar i.d1 { background: var(--s1); border-color: var(--s1); color: #fff; }
-  .sgBar i.d2 { background: var(--s2); border-color: var(--s2); color: #fff; }
-  .sgBar i.d3 { background: var(--s3); border-color: var(--s3); color: #fff; }
-  .sgBar i.cur { box-shadow: 0 0 0 3px #111827; }
-  .sgNext { font-size: 14px; font-weight: 800; color: #374151; }
-  #msg .m2 .pv { font-weight: 900; }
+  #msg.ok { background: var(--okbg); border-color: var(--ok); } #msg.ok .m1 { color: var(--ok); }
+  #msg.warn { background: var(--warnbg); border-color: #f59e0b; } #msg.warn .m1 { color: var(--warn); }
+  #msg.ng { background: var(--ngbg); border-color: var(--ng); } #msg.ng .m1 { color: var(--ng); }
+  #msg > a.zumen { margin-top: 6px; }
+  #msg.cd { padding: 7px 12px 9px; justify-content: flex-start; --c: var(--ink); }
+  #msg.go { --c: #1e40af; border-color: #93b4e8; }
+  #msg.warn { --c: var(--warn); } #msg.ng { --c: var(--ng); } #msg.ok { --c: var(--ok); }
+  .cS { display: flex; align-items: baseline; gap: 8px; font-size: 19px; font-weight: 800; line-height: 1.3; color: var(--c); white-space: nowrap; }
+  .cS > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .cS small { font-size: 14px; font-weight: 700; } .cS .cT { flex: none; margin-left: auto; font-size: 14px; color: var(--sub); }
+  .cK { display: flex; align-items: center; gap: 8px; min-height: 50px; line-height: 1.15; }
+  .cC { flex: 1; min-width: 0; font-size: 38px; font-weight: 800; overflow-wrap: anywhere; }
+  .cC.l2 { font-size: 30px; } .cC.l3 { font-size: 22px; } .cC.l4 { font-size: 18px; }
+  .cQ { font-size: 36px; font-weight: 800; white-space: nowrap; } .cQ small, .qty small { font-size: 14px; margin-left: 2px; }
+  .cB { display: flex; gap: 8px; margin-top: 5px; }
+  .cB > * { flex: 1 1 0; min-width: 0; min-height: 48px; }
+  .cB button { border-radius: 10px; border: 2px solid var(--ink); background: #fff; font-size: 16px; font-weight: 800; padding: 0 4px; }
+  .cB button small, .cB a.zumen small { font-size: 13px; font-weight: 700; }
+  .cB .re { border-color: var(--blue); color: var(--blue); }
+  .cB a.zumen { border-radius: 10px; font-size: 16px; gap: 6px; }
+  .cB a.zumen svg { width: 22px; height: 22px; }
+  .cI { display: flex; flex-direction: column; justify-content: center; font-size: 13px; font-weight: 700; color: var(--sub); line-height: 1.4; }
+  .cI span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cB.t3 .cI { flex: .9 1 0; } .cB.t3 small { display: block; line-height: 1.1; } .cB.t3 button { line-height: 1.15; }
+  .cB.t3 a.zumen { text-align: center; line-height: 1.15; } .cB.t3 a.zumen svg { display: none; }
+  .h3c.dm { background: #fef3c7; color: #92400e; }
+  .sd { background: #ffe066; border-radius: 4px; padding: 0 2px; }   /* 似た記号と違う所 */
+  .w { display: inline-block; max-width: 100%; }
+  .h3c { font-style: normal; display: inline-block; font-size: 13px; line-height: 1.4; font-weight: 800; background: #fee2e2; color: #b91c1c; padding: 0 5px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
 
-  /* ===== 道具 ===== */
-  .tools { display: flex; gap: 8px; padding: 8px 10px; background: #fff; border-bottom: 1px solid var(--line); }
+  /* ===== 下の帯（いつも画面のいちばん下） ===== */
+  .tools { display: flex; gap: 8px; padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); background: #fff; border-top: 2px solid var(--line); }
   .tools button {
-    flex: 1; min-height: 52px; border: 2px solid #9ca3af; border-radius: 12px; background: #fff;
-    font-size: 16px; font-weight: 800; padding: 0 4px;
+    flex: none; min-width: 66px; min-height: 58px; border: 2px solid #9ca3af; border-radius: 12px; background: #fff;
+    font-size: 14px; font-weight: 800; padding: 0 4px;
   }
   .tools button.on { background: #fde68a; border-color: #d97706; }
   .tools button[hidden] { display: none; }
-  #stopBtn { border-color: var(--blue); color: var(--blue); }
-  #stopBtn.run { border-color: var(--ng); color: var(--ng); }
+  #stopBtn { flex: 1; border-color: #0b57c8; background: #0b57c8; color: #fff; font-size: 20px; line-height: 1.2; }
+  #stopBtn small { display: block; font-size: 13px; font-weight: 700; }
 
-  /* ===== 下の一覧（ここだけスクロール） ===== */
-  .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
-  #storeWarn { display: none; margin: 8px 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--ngbg); color: var(--ng); font-weight: 800; font-size: 14px; line-height: 1.4; }
-  .stat { display: flex; gap: 8px; padding: 8px 10px 4px; }
-  .stat div { flex: 1; background: #fff; border-radius: 12px; padding: 6px 10px; border: 1px solid var(--line); }
-  .stat span { display: block; font-size: 12px; font-weight: 700; color: var(--sub); }
-  .stat b { font-size: 24px; font-weight: 800; }
-  .stat .pend b { color: var(--warn); }
-  .sec { padding: 8px 10px 4px; font-size: 14px; font-weight: 800; color: var(--sub); }
-  .list { list-style: none; margin: 0; padding: 0 10px; display: flex; flex-direction: column; gap: 6px; }
-  .it {
-    background: var(--card); border-radius: 10px; border: 1px solid var(--line); border-left: 7px solid var(--ok);
-    padding: 8px 10px; display: flex; gap: 8px; align-items: center;
-  }
-  .it.wait, .it.send, .it.chk { border-left-color: #f59e0b; }
-  .it.full { border-left-color: #f59e0b; background: #fffbeb; flex-wrap: wrap; }
-  .it.ng { border-left-color: var(--ng); background: #fff7f7; flex-wrap: wrap; }
-  .it .bd { flex: 1; min-width: 0; }
-  .it .r1 { display: flex; align-items: baseline; gap: 8px; }
-  .it .code { font-size: 17px; font-weight: 800; overflow-wrap: anywhere; flex: 1; min-width: 0; }
-  .it .qty { font-size: 17px; font-weight: 800; white-space: nowrap; }
+  /* ===== 下の一覧（ここだけスクロール。1件1行、押すとくわしく） ===== */
+  .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
+  #storeWarn { display: none; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; background: var(--ngbg); color: var(--ng); font-weight: 800; font-size: 14px; line-height: 1.4; }
+  .sum { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 3px 10px; background: #fff; border-bottom: 2px solid var(--line); }
+  .sum .td { font-size: 14px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+  .sum .td b { font-size: 24px; color: var(--ink); margin: 0 2px; }
+  #net { min-width: 0; min-height: 38px; border: 2px solid transparent; border-radius: 10px; padding: 0 8px; background: #fff; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #net.ok { color: var(--ok); }
+  #net.busy { color: var(--warn); background: var(--warnbg); border-color: #f59e0b; }
+  #net.off { color: #fff; background: var(--ng); }
+  .sec { padding: 3px 10px; font-size: 12px; font-weight: 700; color: var(--sub); }
+  .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .it { background: var(--card); border-bottom: 1px solid var(--line); border-left: 6px solid var(--ok); padding-right: 8px; }
+  .rl { display: flex; align-items: center; gap: 6px; min-height: 45px; }
+  .rw { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 2px 0 2px 8px; text-align: left; }
+  .rw .code { min-width: 0; font-size: 20px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+  .rw .code.l2 { font-size: 18px; } .rw .code.l3, .rw .code.l4 { font-size: 16px; }
+  .rs { flex: none; display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--sub); }
+  .qty { margin-left: auto; flex: none; font-size: 21px; font-weight: 800; white-space: nowrap; }
+  .st { font-weight: 800; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+  .st.ok { background: var(--okbg); color: var(--ok); }
+  .st.wait, .st.send, .st.chk, .st.full, .st.dup { background: var(--warnbg); color: var(--warn); }
+  .st.ng { background: var(--ngbg); color: var(--ng); }
+  .rl > .del { flex: none; min-width: 48px; min-height: 40px; border-radius: 9px; border: 2px solid var(--ng); background: #fff; color: var(--ng); font-size: 14px; font-weight: 800; padding: 0 4px; }
+  a.zumen.zi { flex: none; width: 46px; min-width: 46px; min-height: 40px; padding: 0; flex-direction: column; font-size: 10px; line-height: 1.1; }
+  a.zumen.zi svg { width: 20px; height: 20px; }
+  .more { padding: 0 2px 8px 8px; }
   .r2 { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .tag { background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
-  .tag.h3 { background: #fee2e2; color: #b91c1c; }
-  .tag.dim { background: #fef3c7; color: #92400e; font-size: 13px; }
-  .it .r3 { font-size: 12px; color: var(--sub); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .st { font-weight: 800; padding: 1px 6px; border-radius: 4px; font-size: 12px; }
-  .st.ok { background: var(--okbg); color: var(--ok); }
-  .st.wait, .st.send, .st.chk, .st.full { background: var(--warnbg); color: var(--warn); }
-  .st.ng { background: var(--ngbg); color: var(--ng); }
-  .st.sk1, .st.sk2, .st.sk3 { color: #fff; font-size: 13px; padding: 2px 8px; }
-  .st.sk1 { background: var(--s1); } .st.sk2 { background: var(--s2); } .st.sk3 { background: var(--s3); }
-  .pips { display: inline-flex; gap: 3px; vertical-align: middle; }
-  .pips i { width: 10px; height: 10px; border-radius: 50%; background: #e5e7eb; }
-  .pips i.d1 { background: var(--s1); } .pips i.d2 { background: var(--s2); } .pips i.d3 { background: var(--s3); }
-  .it.ok.sk1 { border-left-color: var(--s1); } .it.ok.sk2 { border-left-color: var(--s2); } .it.ok.sk3 { border-left-color: var(--s3); }
-  .sgPrev { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f3f4f6; font-size: 15px; font-weight: 800; line-height: 1.5; }
-  .res { font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--ok); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .more .tag { font-size: 14px; }
+  .r3 { font-size: 13px; color: var(--sub); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .err { color: var(--ng); font-weight: 700; font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
   .note { color: var(--warn); font-weight: 700; font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+  .ln { display: flex; flex-wrap: wrap; gap: 0 10px; padding: 0 0 4px 8px; margin-top: -2px; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--sub); }
+  .it.wait, .it.send, .it.chk { border-left-color: #f59e0b; }
+  .it.dup, .it.full { border-left-color: #f59e0b; background: #fffbeb; }
+  .it.ng { border-left-color: var(--ng); background: #fff7f7; }
+  .it > .h3rec { margin: 0 0 0 8px; }
+  .it:not(.open) > .h3rec span:not(.ng) { display: none; }   /* 閉じているときは、図面を見ていない注意だけ */
+  .acts { display: flex; gap: 6px; margin-top: 8px; }
+  .acts button { flex: 1; min-width: 64px; min-height: 46px; border-radius: 9px; border: 2px solid #9ca3af; background: #fff; font-size: 15px; font-weight: 800; }
+  .acts .re { border-color: var(--blue); color: var(--blue); }
+  .acts .del { border-color: var(--ng); color: var(--ng); }
+
+  /* 幅がせまい・背がひくい画面 */
+  @media (max-width: 429px) { .sum .td { font-size: 13px; } #net { font-size: 14px; padding: 0 5px; } }
+  @media (max-width: 379px) { .sum { gap: 4px; padding: 3px 8px; } .sum .td { font-size: 12px; } #net { font-size: 13px; padding: 0 4px; } }
+  @media (max-height: 700px) and (orientation: portrait) { .scroll > .sec { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; padding: 1px 10px; } }
+  .tag.h3 { background: #fee2e2; color: #b91c1c; }
+  .tag.dim { background: #fef3c7; color: #92400e; font-size: 13px; }
+  /* 工程の印（色：仮付=青 / 溶接=橙 / 工程検査=緑） */
+  #msg.s1 { background: #e0ecff; border-color: var(--s1); --c: #174fb0; } #msg.s2 { background: #ffedd5; border-color: var(--s2); --c: #a84f00; } #msg.s3 { background: #dcfce7; border-color: var(--s3); --c: var(--s3); }
+  .st.sk1, .st.sk2, .st.sk3 { color: #fff; font-size: 14px; padding: 2px 7px; }
+  .st.sk1 { background: var(--s1); } .st.sk2 { background: #b85600; } .st.sk3 { background: var(--s3); }
+  .it.ok.sk1 { border-left-color: var(--s1); } .it.ok.sk2 { border-left-color: var(--s2); } .it.ok.sk3 { border-left-color: var(--s3); }
+  .cBar { display: flex; gap: 6px; margin-top: 3px; }
+  .cBar i { flex: 1 1 0; min-width: 0; font-style: normal; text-align: center; font-size: 16px; font-weight: 800; line-height: 1.2; padding: 4px 2px; border-radius: 8px; background: #fff; color: #6b7280; border: 2px solid #c3c8d0; white-space: nowrap; }
+  .cBar i small { display: block; font-size: 12px; font-weight: 700; }
+  .cBar .d1 { background: var(--s1); border-color: var(--s1); color: #fff; } .cBar .d2 { background: #b85600; border-color: #b85600; color: #fff; } .cBar .d3 { background: var(--s3); border-color: var(--s3); color: #fff; }
+  .cBar .n1 { border-color: var(--s1); color: #174fb0; } .cBar .n2 { border-color: #b85600; color: #a84f00; } .cBar .n3 { border-color: var(--s3); color: var(--s3); }
+  .cRes { margin-top: 3px; padding: 3px 8px; border-radius: 8px; background: #fff; font-size: 14px; font-weight: 800; line-height: 1.3; } .cRes small { display: block; font-size: 12px; }
+  /* 続けて読んだとき、前の札がどの工程で記録されたかをカメラの上に出す */
+  #doneChip { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); max-width: 94%; padding: 5px 12px; border-radius: 9px; border: 2px solid #fff; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  #doneChip[hidden] { display: none; } #doneChip.k0, #doneChip.k3 { background: var(--s3); } #doneChip.k1 { background: var(--s1); } #doneChip.k2 { background: #b85600; }
+  .sgBar { display: flex; gap: 4px; margin: 5px 0 3px; }
+  .sgBar i { flex: 1; font-style: normal; text-align: center; font-size: 13px; font-weight: 800; padding: 3px 0; border-radius: 6px; background: #fff; color: #6b7280; border: 2px solid #d1d5db; }
+  .sgBar i.d1 { background: var(--s1); border-color: var(--s1); color: #fff; }
+  .sgBar i.d2 { background: #b85600; border-color: #b85600; color: #fff; }
+  .sgBar i.d3 { background: var(--s3); border-color: var(--s3); color: #fff; }
+  .sgPrev { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f3f4f6; font-size: 15px; font-weight: 800; line-height: 1.5; }
+  .res { font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--ok); overflow-wrap: anywhere; white-space: pre-wrap; }
   .stages { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
   .stages div { font-size: 12px; background: #fff; border: 1px solid #e5e7eb; border-left: 5px solid; border-radius: 4px; padding: 3px 6px; }
   .stages b { font-size: 13px; }
   .k1 { border-left-color: var(--s1) !important; } .k1 b { color: var(--s1); }
-  .k2 { border-left-color: var(--s2) !important; } .k2 b { color: var(--s2); }
+  .k2 { border-left-color: var(--s2) !important; } .k2 b { color: #a84f00; }
   .k3 { border-left-color: var(--s3) !important; } .k3 b { color: var(--s3); }
-  .acts { display: flex; flex-direction: column; gap: 6px; }
-  .it.ng .acts, .it.full .acts { flex-direction: row; width: 100%; }
-  .it.ng .acts button, .it.full .acts button { flex: 1; }
-  .acts button { min-width: 64px; min-height: 44px; border-radius: 9px; border: 2px solid #9ca3af; background: #fff; font-size: 15px; font-weight: 800; }
-  .acts .re { border-color: var(--blue); color: var(--blue); }
-  .acts .del { border-color: var(--ng); color: var(--ng); }
   /* ===== 図面ボタン ===== */
   a.zumen {
     display: flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 8px;
     border-radius: 9px; border: 2px solid #1d4e89; background: #fff; color: #1d4e89;
     font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap;
   }
-  .it.ng .acts a.zumen, .it.full .acts a.zumen { flex: 1; }
+
   /* 3H の寸法の窓の中：手袋でも押せる大きさ */
   #dimZumen a.zumen { min-height: 58px; margin-top: 10px; border-radius: 12px; border-width: 3px; background: #1d4e89; color: #fff; font-size: 20px; }
   #dimZumen a.zumen small { font-size: 13px; margin-left: 10px; font-weight: 700; }
@@ -313,7 +340,20 @@
   #alarm { background: var(--ng); color: #fff; padding: 8px 12px; display: none; }
   #alarm.show { display: block; animation: pop .25s ease-out; }
   /* お知らせが出ているあいだはカメラを低くして、一覧とボタンが画面から押し出されないようにする */
-  body.alarmOn .cam { height: clamp(140px, 26vh, 470px); height: clamp(140px, 26dvh, 470px); }
+  body.alarmOn .cam { height: clamp(130px, 22vh, 470px); height: clamp(130px, 22dvh, 470px); }
+  body.alarmOn #msg { min-height: 0 !important; } body.alarmOn .cB, body.alarmOn .cBar { display: none; }
+  /* 低い画面（小さいスマホ・横向きのスマホ）：カメラとカードを詰めて、一覧の行を多く出す */
+  #msg.cd.pv.ok, #msg.cd.pv.go, #msg.cd.pv.s1, #msg.cd.pv.s2, #msg.cd.pv.s3 { background: #f1f3f6; border-color: #b6bcc6; --c: #4b5563; }   /* 前回の札 */
+  @media (max-height: 760px) and (orientation: portrait), (max-height: 500px) {
+    .cam { height: clamp(150px, 27vh, 210px); height: clamp(150px, 27dvh, 210px); }
+    #startBtn { min-height: 74px; font-size: 24px; }
+    #msg.cd { padding: 4px 10px 6px; } .cS { font-size: 16px; line-height: 1.25; } .cS small, .cS .cT { font-size: 12px; }
+    .cK { min-height: 36px; } .cC, .cQ { font-size: 29px; } .cC.l2 { font-size: 25px; } .cC.l3 { font-size: 19px; } .cC.l4 { font-size: 15px; }
+    .cB { margin-top: 3px; } .cB > *, .cB a.zumen { min-height: 40px; } .cI { font-size: 12px; line-height: 1.3; }
+    .cBar i { font-size: 14px; padding: 2px 1px; } .cBar i small { display: inline; font-size: 11px; margin-left: 3px; }
+    .sum { min-height: 38px; padding-top: 0; padding-bottom: 0; } #net { min-height: 32px; } .sum .td b { font-size: 21px; }
+    .tools { padding-top: 5px; padding-bottom: calc(env(safe-area-inset-bottom) + 5px); } .tools button { min-height: 50px; } #stopBtn { font-size: 18px; } #stopBtn small { font-size: 12px; }
+  }
   @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
   #alarm .a1 { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #alarm .a2 { font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -329,19 +369,20 @@
     }
     header { grid-column: 1 / -1; }
     .cam, #msg, #alarm, .tools { grid-column: 1; }
+    .camHint { left: 0; right: 0; bottom: 6px; width: auto; text-align: center; font-size: 14px; } #soundChip { max-width: none; }
     .cam { grid-row: 2; } #msg { grid-row: 3; } #alarm { grid-row: 4; } .tools { grid-row: 5; }
     .cam, body.alarmOn .cam { height: auto; min-height: 0; }
     /* 読み取りの枠は、カメラの幅と高さの小さいほうに合わせた正方形にする */
-    #frame { height: auto; width: min(36vw, max(100px, calc(84vh - 230px))); width: min(36vw, max(100px, calc(84dvh - 230px))); }
+    #frame { height: auto; width: min(36vw, max(100px, calc(84vh - 320px))); width: min(36vw, max(100px, calc(84dvh - 320px))); }
     body.alarmOn #frame { width: min(36vw, max(90px, calc(84vh - 340px))); width: min(36vw, max(90px, calc(84dvh - 340px))); }
     .scroll { grid-column: 2; grid-row: 2 / 6; border-left: 1px solid var(--line); }
-    .tools { border-bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+
     #pickGrid { max-width: 1100px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   }
   /* 横向きのスマホ（高さが低い）は、カメラが残るように上下を詰める */
   @media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
     header { padding-top: calc(env(safe-area-inset-top) + 4px); padding-bottom: 4px; }
-    #workerBtn, #net { min-height: 42px; }
+    #workerBtn, .swap { min-height: 42px; }
     #msg { min-height: 54px; padding: 4px 12px; } #msg .m1 { font-size: 18px; } #msg .m2 { font-size: 12px; margin-top: 1px; }
     body.alarmOn #msg .m2 { display: none; }
     #alarm { padding: 5px 10px; } #alarm .a2 { -webkit-line-clamp: 1; }
@@ -351,10 +392,13 @@
   /* 横向きで高さもある画面（タブレット）は、離れても読めるように字とボタンを大きく */
   @media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) {
     #msg { min-height: 96px; } #msg .m1 { font-size: 25px; } #msg .m2 { font-size: 16px; }
-    .tools button { min-height: 60px; font-size: 18px; }
-    .it { padding: 10px 12px; } .it .code, .it .qty { font-size: 21px; }
-    .tag, .st, .it .r3 { font-size: 14px; }
-    .acts button, a.zumen { min-width: 92px; min-height: 54px; font-size: 18px; } .acts .re { font-size: 16px; }
+    .cS { font-size: 23px; } .cS small, .cS .cT { font-size: 17px; } .cC, .cQ { font-size: 46px; } .cC.l2 { font-size: 36px; } .cC.l3 { font-size: 27px; } .cC.l4 { font-size: 21px; }
+    .cB > *, .cB a.zumen { min-height: 56px; } .cB button, .cB a.zumen { font-size: 19px; } .cI { font-size: 16px; }
+    .tools button { min-height: 64px; min-width: 88px; font-size: 17px; } #stopBtn { font-size: 23px; }
+    .rl { min-height: 54px; } .rw .code, .qty { font-size: 24px; } .rw .code.l2 { font-size: 22px; } .rw .code.l3, .rw .code.l4 { font-size: 19px; }
+    .rs { font-size: 17px; } .st, .st.sk1, .st.sk2, .st.sk3 { font-size: 16px; } .tag, .more .tag, .r3 { font-size: 15px; } .sec { font-size: 14px; }
+    .acts button, #srvList a.zumen { min-width: 92px; min-height: 54px; font-size: 18px; } .acts .re { font-size: 16px; }
+    a.zumen.zi { width: 62px; min-width: 62px; min-height: 48px; font-size: 12px; } .rl > .del { min-width: 66px; min-height: 48px; font-size: 17px; }
     #srvList li { font-size: 15px; }
   }
   /* 横向きの確かめる窓：3H は左に札と図面、右に数字を並べて、スクロールなしで押せるように */
@@ -372,6 +416,16 @@
   }
   /* 高さが低い横向き：数字のキーがボタンの裏に隠れないよう、行を中身の高さどおりにする（窓の中をスクロールできる） */
   @media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) { #dimBox { grid-template-rows: repeat(8, auto); } }
+  @media (orientation: landscape) and (max-height: 440px) {
+    .app { grid-template-rows: auto minmax(70px, 1fr) auto auto auto; } .camHint { display: none; }
+    #msg.cd { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; min-height: 0; padding: 3px 10px 4px; }
+    .cS, .cBar, .cRes { grid-column: 1 / -1; } .cS { font-size: 14px; }
+    .cK { grid-column: 1; grid-row: 2; min-height: 40px; } .cC, .cQ { font-size: 21px; } .cC.l2 { font-size: 18px; } .cC.l3 { font-size: 16px; } .cC.l4 { font-size: 14px; }
+    .cB { grid-column: 2; grid-row: 2; margin: 0; } .cB > *, .cB a.zumen { min-height: 40px; min-width: 66px; font-size: 14px; white-space: nowrap; } #msg .cB .cI, #msg .cB small, #msg .cB svg, .cK .dm { display: none; } body.alarmOn #msg { display: none; } .cB.t3 > * { flex: none; } .cB.t3 button { padding: 0 7px; }
+    .cBar { margin-top: 2px; } .cBar i { padding: 0 1px; font-size: 13px; } .cRes { padding: 0 8px; font-size: 12px; } .cRes small { display: none; }
+    .tools { padding-top: 3px; padding-bottom: calc(env(safe-area-inset-bottom) + 3px); } .tools button { min-height: 42px; }
+  }
+  @media (orientation: landscape) and (max-height: 440px) and (max-width: 699px) { .cam { height: 84px; } body.alarmOn .cam { height: 60px; } }
   /* 3H の図面確認の結果（だれが・いつ・図面を見たか） */
   .h3rec { margin-top: 3px; line-height: 1.35; } .h3rec:empty { display: none; }
   .h3rec span { display: inline-block; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; font-size: 12px; font-weight: 700; border: 1px solid #c9c9d0; border-radius: 4px; padding: 0 5px; margin: 0 3px 2px 0; background: #f1f1f3; color: #555; }
@@ -383,15 +437,15 @@
 <body>
 <div class="app">
   <header>
-    <span class="ttl">溶接QR</span>
+    <a class="swap" id="swap" href="../qr-kiroku/" title="レーザー の記録へ" aria-label="溶接（押すと レーザー の記録へ）">溶接<i>⇄</i></a>
     <button id="workerBtn" type="button"><small class="ar">作業者</small><span class="nm" id="workerName">名前を選ぶ</span><small>▼</small></button>
-    <button id="net" type="button" title="送信の状態"><b id="netN">0</b><span id="netT">送信済</span></button>
   </header>
 
   <div class="cam" id="cam">
     <video id="video" playsinline muted autoplay></video>
     <div id="frame"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="flash"></div>
+    <div id="doneChip" hidden></div>
     <div class="zoomTag" id="zoomTag"></div>
     <button id="soundChip" type="button">🔇 タップで音ON</button>
     <div class="camHint">QRを1枚だけ枠の中へ / Satu QR ke dalam kotak</div>
@@ -413,25 +467,25 @@
     </div>
   </div>
 
-  <div class="tools">
-    <button id="torchBtn" type="button" hidden>💡 ライト</button>
-    <button id="zoomBtn" type="button" hidden>🔍 1倍</button>
-    <button id="stopBtn" type="button">▶ 開始 / Mulai</button>
-  </div>
-
   <div class="scroll" id="scroll">
     <div id="storeWarn">この端末に保存できません（プライベートモード？）。送信待ちが 0 になるまで画面を閉じないでください / Jangan tutup</div>
-    <div class="stat">
-      <div><span>今日の記録（この作業者）</span><b id="todayN">0</b> 件</div>
-      <div class="pend"><span>送信待ち</span><b id="pendN">0</b> 件</div>
+    <div class="sum">
+      <span class="td">今日 <b id="todayN">0</b> 件（この作業者）</span>
+      <button id="net" type="button" title="送信の状態"><span id="netT">✓ 送信ずみ</span></button>
     </div>
-    <div class="sec">この端末で読んだもの</div>
+    <div class="sec">この端末で読んだもの（行を押すと くわしく / Tekan = detail）</div>
     <ul class="list" id="list"></ul>
     <details class="srv" id="srv">
       <summary>本日の作業履歴（サーバー）<button id="srvReload" type="button">↻ 更新</button></summary>
       <ul id="srvList"><li class="empty">開くと読み込みます</li></ul>
     </details>
-    <div class="foot">溶接QR記録アプリ v2</div>
+    <div class="foot">溶接QR記録アプリ v3</div>
+  </div>
+
+  <div class="tools">
+    <button id="torchBtn" type="button" hidden>💡 ライト</button>
+    <button id="zoomBtn" type="button" hidden>🔍 1倍</button>
+    <button id="stopBtn" type="button">▶ 読み取りを始める<small>Mulai</small></button>
   </div>
 </div>
 
@@ -630,16 +684,12 @@ function stageFlash(n) {
   f.className = 'sk' + n;
   camFlashTimer = setTimeout(() => { f.className = ''; }, 1150);
 }
-function showMsg(kind, m1, m2, holdMs) {
-  const el = $('msg');
-  el.className = kind || '';
-  el.innerHTML = '<div class="m1">' + esc(m1) + '</div>' + (m2 ? '<div class="m2">' + esc(m2) + '</div>' : '');
-  clearTimeout(msgTimer);
-  if (holdMs) msgTimer = setTimeout(idleMsg, holdMs);
-}
 function idleMsg() {
-  if (camOn) { const lr = lastRecText(); showMsg('', '📷 読み取り中…', lr || 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat'); }
-  else if (starting && wantCam) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');   // 止めたあとの片付け中は「止まっています」
+  const x = cardItem();
+  if (dlgOpen()) showMsg('warn', '⚠ まだ記録していません', '下の窓で選んでください / Belum tercatat', 0);
+  else if (!camOn && starting && wantCam) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');   // 止めたあとの片付け中は「止まっています」
+  else if (x) drawCard(x, true);   // ふだんは最後に読んだ札を出しておく
+  else if (camOn) showMsg('', '📷 読み取り中…', 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat');
   else showMsg('', '止まっています', '「スキャン開始」を押すと読み取りを始めます / Tekan Mulai');
 }
 
@@ -695,7 +745,7 @@ function replayPending() {
   const p = pendingScan; pendingScan = null;
   if (!p) return;
   if (worker && !needDayCheck() && Date.now() - p.t < 120000) onCode(p.text);
-  else showMsg('warn', 'さっき読んだ札は記録していません。もう一度読んでください', 'Belum tercatat — scan ulang', 5000);
+  else otherMsg('warn', 'さっき読んだ札は記録していません。もう一度読んでください', 'Belum tercatat — scan ulang', 5000);
 }
 // 日が変わったのに、まだ作業者を確かめていない
 const needDayCheck = () => !!worker && workerDay !== dayKey(Date.now());
@@ -768,28 +818,10 @@ function setStage(x) {
 function barHtml(n, cur) {
   return '<div class="sgBar">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'd' + i : '') + (i === cur ? ' cur' : '') + '">' + STG[i].n + '</i>').join('') + '</div>';
 }
-const pipsHtml = n => '<span class="pips">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'd' + i : '') + '"></i>').join('') + '</span>';
-// 記録した工程を大きく表示する
-function showStage(x) {
-  const n = x.stage, f = fieldsOf(x.text);
-  if (!n) { showMsg('ok', '✓ 記録しました：' + f[0], (x.res || '') + '（工程は下の「本日の作業履歴」で確かめられます）', 6000); return; }
-  const el = $('msg');
-  el.className = 'sg sg' + n;
-  el.innerHTML = '<div class="sgTop"><span class="sgBig">' + esc(stgName(n)) + ' 完了' + (x.guess ? '<small>（推定）</small>' : '') + '</span>' +
-    '<span class="sgCode">' + esc(f[0]) + ' ' + esc(qtyOf(x.text)) + '</span></div>' + barHtml(n, n) +
-    '<div class="sgNext">' + (n < 3 ? '次は ' + esc(stgName(n + 1)) + ' / Berikutnya: ' + STG[n + 1].id : '🎉 3工程すべて完了（出荷準備OK）/ Selesai') + '</div>';
-  clearTimeout(msgTimer);
-  msgTimer = setTimeout(idleMsg, 7000);
+// カードの工程の帯：n=記録済みの工程まで色を付け、nx のとき次の工程を示す
+function stageBar(n, nx) {
+  return '<div class="cBar">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'd' + i : nx && i === n + 1 ? 'n' + i : '') + '">' + (nx && i === n + 1 ? '次 ' : '') + (i === 3 ? '検査' : STG[i].n) + '<small>' + STG[i].id + '</small></i>').join('') + '</div>';
 }
-// 前回記録した工程（読み取り中の表示に添える）
-function lastRecText() {
-  // 一番新しく読んだ札を出す（まだ送信中・失敗なら、そう出す。前の札の結果と取り違えないように）
-  const x = log.find(i => i.w === worker && i.st !== 'full' && Date.now() - i.t < 15 * 60000);
-  if (!x) return '';
-  if (x.st !== 'ok') return (isPend(x) ? '送信中…（工程は届いてから表示）：' : '✗ 失敗：') + fieldsOf(x.text)[0];
-  return '前回：' + (x.stage ? stgName(x.stage) + '完了' + (x.guess ? '（推定）' : '') : '記録済') + '　' + fieldsOf(x.text)[0] + '（' + hms(x.t).slice(0, 5) + '）';
-}
-
 /* ================= 記録の一覧と送信待ち ================= */
 // st: wait=送信待ち / send=送信中 / chk=届いたか確認中 / ok=記録済 / full=既に3回記録済 / ng=失敗（再送か削除を選ぶ）
 const isPend = x => x.st === 'wait' || x.st === 'send' || x.st === 'chk';
@@ -863,31 +895,145 @@ async function loadZumen() {
     if (!retired) { renderList(); renderDim(); }
   } catch (e) { zumenAt = 0; }
 }
+/* ================= 最後に読んだ札のカードと、一覧の1行（2026-12-28 ユーザー指定のA案。レーザーと溶接で同じ部品） ================= */
+const ICO_ZU = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg>';
+const hm = t => when(t).replace(/:\d\d$/, '');   // 秒なしの時刻
+const qtyHtml = f => /^\d+$/.test(f[1] || '') ? esc(f[1]) + '<small>枚</small>' : '';
+const lenCls = s => s.length <= 9 ? '' : s.length <= 13 ? ' l2' : s.length <= 19 ? ' l3' : ' l4';
+const h3Mark = text => is3H(text) ? '<i class="h3c">3H</i>' : '';
+// 似た記号の見間違い対策：出ている札の中でいちばん似ている記号と比べ、違う所を黄色にする（集積チェックと同じ考え方）
+let symKey = '', symAll = [], symMemo = new Map();
+const symToks = s => String(s || '').match(/[A-Za-z]+|\d+(?:\.\d+)?|[^A-Za-z\d\s]+|\s+/g) || [];
+const symCmp = s => symToks(s).filter(t => !/^\s+$/.test(t)).map(t => t.toUpperCase());
+function setPeers(syms) {
+  const a = [...new Set(syms)].sort(), k = a.join('\n');
+  if (k === symKey) return;
+  symKey = k; symAll = a.map(symCmp); symMemo.clear();
+}
+function symHtml(sym) {
+  if (symMemo.has(sym)) return symMemo.get(sym);
+  const toks = symToks(sym), idx = [], mine = symCmp(sym);
+  toks.forEach((t, n) => { if (!/^\s+$/.test(t)) idx.push(n); });
+  let best = Infinity, diff = new Set();
+  symAll.forEach(o => {
+    if (o.length !== mine.length || o[0] !== mine[0]) return;
+    const d = []; mine.forEach((t, k) => { if (t !== o[k]) d.push(k); });
+    if (!d.length || d.length > (mine.length >= 9 ? 2 : 1)) return;
+    if (d.length < best) { best = d.length; diff = new Set(d); } else if (d.length === best) d.forEach(k => diff.add(k));
+  });
+  const hot = new Set([...diff].map(k => idx[k]));
+  let out = '', w = '';
+  toks.forEach((t, n) => {
+    if (/^[-－‐−]/.test(t) && w) { out += '<span class="w">' + w + '</span><wbr>'; w = ''; }   // 折り返すなら「-」の前
+    w += hot.has(n) ? '<span class="sd">' + esc(t) + '</span>' : esc(t);
+  });
+  out += '<span class="w">' + w + '</span>';
+  symMemo.set(sym, out);
+  return out;
+}
+// 札の中身を1行で（印刷タグ・納入場所・M工程日・作成場所）。同じ記号と枚数で中身の違う札を見分けるため
+const fudaTags = f => f.slice(/^\d+$/.test(f[1] || '') ? 2 : 1, 6).filter(t => t && t !== '-').join('　');
+const fudaLine = x => { const f = fieldsOf(x.text); return f[0] + (/^\d+$/.test(f[1] || '') ? '　' + f[1] + '枚' : '') + '\n' + fudaTags(f) + (x.dim ? '　' + x.dim + 'mm' : '') + '\n' + when(x.t) + '　' + x.w; };
+let sameSet = new Set();   // 記号と枚数が同じで、中身の違う札がほかにもあるもの
+const sameKey = x => fieldsOf(x.text).slice(0, 2).join('|');
+function setSame(xs) {
+  const m = new Map(); sameSet = new Set();
+  xs.forEach(x => { const k = sameKey(x); if (!m.has(k)) m.set(k, x.text); else if (m.get(k) !== x.text) sameSet.add(k); });
+}
+// --- 一覧の1行 ---
+const openIds = new Set();   // 押して開いた行
+function rowHtml(x, o) {     // o: force=いつも開く / cls / mark=状態の印 / more=くわしい中身
+  const f = fieldsOf(x.text), id = esc(x.id), open = o.force || openIds.has(x.id);
+  const z = zumenHtml(f[0]).replace('class="zumen"', 'class="zumen zi"').replace('>図面</a>', '>' + ICO_ZU + '図面</a>');
+  // 閉じていても見せるもの：取り消せる札と見分けにくい札の中身、寸法、ほかの人の名前
+  const ln = open ? [] : [x.st === 'wait' || sameSet.has(sameKey(x)) ? fudaTags(f) : '', x.dim ? '📏 ' + x.dim + ' mm' : '', x.w !== worker ? '👤 ' + x.w : ''].filter(Boolean);
+  return '<li class="it ' + x.st + (o.cls || '') + (open ? ' open' : '') + '" data-id="' + id + '"><div class="rl">' +
+    '<button type="button" class="rw" data-a="op" data-id="' + id + '" aria-expanded="' + open + '"><span class="code' + lenCls(f[0]) + '">' + symHtml(f[0]) + h3Mark(x.text) + '</span>' +
+    '<span class="rs">' + o.mark + '<span>' + hm(x.t) + '</span></span><span class="qty">' + qtyHtml(f) + '</span></button>' +
+    (x.st === 'wait' ? '<button type="button" class="del" data-a="del" data-id="' + id + '">取消</button>' : '') + z + '</div>' +
+    (open ? '<div class="more">' + o.more + '</div>' : ln.length ? '<div class="ln">' + ln.map(s => '<span>' + esc(s) + '</span>').join('') + '</div>' : '') + (is3H(x.text) ? h3RecHtml(f[0], f[4], f[3]) : '') + '</li>';
+}
+// --- カード ---
+let cardOn = false, cardH = 0, cardHtml = '', cardPrev = false, cardId = '', freshId = '';   // freshId：いちばん最近に記録した札。そのあと別の札を読もうとしたら空にする
+const cardItem = () => log.find(i => i.w === worker && Date.now() - i.t < 15 * 60000);   // この担当が最後に読んだ札（15 分まで）
+const cardShows = x => cardOn && cardItem() === x;
+// prev：true＝ほかの知らせのあとに戻したカード。今読んだ札の結果と間違えないよう「前回」と付けて色を抜く
+function drawCard(x, prev) {
+  if (prev === false) freshId = x.id;
+  if (prev !== undefined || cardId !== x.id) cardPrev = x.id !== freshId;
+  cardId = x.id;
+  const f = fieldsOf(x.text), id = esc(x.id), c = cardState(x), z = zumenHtml(f[0]).replace('>図面</a>', '>' + ICO_ZU + '<span>図面 <small>Gambar</small></span></a>');
+  const tg = f.slice(2, 6).map(t => t && t !== '-' ? t : ''), two = (a, b) => '<span>' + esc([a, b].filter(Boolean).join('　')) + '</span>';
+  const btn = x.st === 'wait' ? '<button type="button" data-a="del" data-id="' + id + '">↩ 取り消す <small>Batal</small></button>'
+    : x.st === 'ng' ? '<button type="button" class="re" data-a="re" data-id="' + id + '">↻ 再送 <small>Kirim ulang</small></button>' : '';
+  const h = '<div class="cS"><span>' + (cardPrev ? '前回 ' : '') + c.ja + ' <small>' + (cardPrev ? 'Sebelumnya' : c.id) + '</small></span><span class="cT">' + hm(x.t) + '</span></div>' +
+    '<div class="cK"><span class="cC' + lenCls(f[0]) + '">' + symHtml(f[0]) + h3Mark(x.text) + (x.dim ? '<i class="h3c dm">📏' + esc(x.dim) + 'mm</i>' : '') + '</span><span class="cQ">' + qtyHtml(f) + '</span></div>' +
+    (c.bar || '') + '<div class="cB' + (btn ? ' t3' : '') + '"><div class="cI">' + two(tg[0], tg[1]) + two(tg[2], btn ? '' : tg[3]) + '</div>' + btn + z + '</div>';
+  const el = $('msg'), cls = 'cd ' + c.cls + (cardPrev ? ' pv' : '');
+  clearTimeout(msgTimer);
+  if (!cardOn || h !== cardHtml || el.className !== cls) {   // 同じなら描き直さない（押している途中のボタンを消さない）
+    el.className = cls; el.innerHTML = h; el.style.minHeight = '';
+  }
+  cardOn = true; cardHtml = h; cardH = el.offsetHeight;
+}
+function cardTick() { if (!cardOn) return; const x = cardItem(); if (x) drawCard(x); else idleMsg(); }
+function otherMsg(...a) { freshId = ''; showMsg(...a); }   // 記録しなかった札の知らせ。このあとに戻すカードは「前回」になる
+function showMsg(kind, m1, m2, holdMs) {
+  const el = $('msg');
+  cardOn = false;
+  el.className = kind || '';
+  el.innerHTML = '<div class="m1">' + esc(m1) + '</div>' + (m2 ? '<div class="m2">' + esc(m2) + '</div>' : '');
+  el.style.minHeight = cardH && cardItem() ? cardH + 'px' : '';   // カードと同じ高さにして、下の一覧を動かさない
+  clearTimeout(msgTimer);
+  if (holdMs) msgTimer = setTimeout(idleMsg, holdMs);
+}
+function stopLbl(ja, id) { $('stopBtn').innerHTML = ja + '<small>' + id + '</small>'; }
+// もう片方のアプリへ移る前に、送っていない記録があれば知らせる（iPhone は画面を閉じるときの確認が出ないため）
+let leaving = false;
+$('swap').onclick = ev => {
+  const n = retired ? 0 : log.filter(isPend).length;
+  if (!n) return;
+  if (!storeOk) { ev.preventDefault(); alert('この端末に保存できないため、いま移ると、送っていない記録 ' + n + ' 件が消えます。\n送信待ちが 0 になってから移ってください。\n\nJangan pindah dulu. ' + n + ' data belum terkirim akan hilang.'); return; }
+  if (!confirm('まだ送っていない記録が ' + n + ' 件あります。\n移ると、このアプリをまた開くまで送られません。\n移りますか？\n\nAda ' + n + ' data belum terkirim. Tetap pindah?')) { ev.preventDefault(); return; }
+  leaving = true; setTimeout(() => { leaving = false; }, 5000);
+};
+function cardState(x) {
+  const n = x.st === 'ok' ? x.stage || 0 : x.st === 'full' ? 3 : knownStage(x.text, x);   // 送る前は、分かっている所までだけ色を付ける
+  const matsu = offline || navigator.onLine === false || (x.tries || 0) > 0;
+  switch (x.st) {
+    case 'ok': return n ? { cls: 's' + n, ja: '✓ ' + STG[n].n + ' を記録' + (x.guess ? '（推定）' : ''), id: n === 3 ? '3工程 完了 Selesai' : STG[n].id + ' tercatat', bar: stageBar(n, true) }
+      : { cls: 'ok', ja: '✓ 記録しました', id: 'Tercatat', bar: '<div class="cRes">工程は未確認（下の一覧と履歴で確かめる）<small>Tahap belum diketahui — cek riwayat</small></div>' };
+    case 'full': return { cls: 'warn', ja: '⚠ 既に3回記録ずみ', id: 'Sudah 3 kali', bar: stageBar(3) };
+    case 'ng': return x.unsure ? { cls: 'ng', ja: '✗ 届いたか不明', id: 'Cek riwayat dulu', bar: stageBar(n) } : { cls: 'ng', ja: '✗ 記録できません', id: 'Gagal', bar: stageBar(n) };
+    case 'chk': return { cls: 'warn', ja: '届いたか確認中…', id: 'Memeriksa', bar: stageBar(n) };
+    case 'send': return { cls: 'go', ja: '読みました 送信中…', id: 'Mengirim', bar: stageBar(n) };
+    default: return matsu ? { cls: 'warn', ja: '読みました 送信待ち', id: 'Kirim otomatis', bar: stageBar(n) } : { cls: 'go', ja: '読みました 送信待ち', id: 'Menunggu', bar: stageBar(n) };
+  }
+}
 function itemHtml(x) {
-  const f = fieldsOf(x.text);
-  const stTxt = { wait: '送信待ち', send: '送信中…', chk: '届いたか確認中…', ok: '✓ 記録済', full: '既に3回記録済', ng: '✗ 失敗' }[x.st];
-  let acts = '';
-  if (x.st === 'ng') acts = '<div class="acts"><button class="re" data-a="re" data-id="' + esc(x.id) + '">↻ 再送 / Kirim ulang</button><button class="del" data-a="del" data-id="' + esc(x.id) + '">削除</button></div>';
-  else if (x.st === 'wait') acts = '<div class="acts"><button class="del" data-a="del" data-id="' + esc(x.id) + '">取消</button></div>';
-  else if (x.st === 'full') acts = '<div class="acts"><button data-a="del" data-id="' + esc(x.id) + '">一覧から消す</button></div>';
-  return '<li class="it ' + x.st + (x.st === 'ok' && x.stage ? ' sk' + x.stage : '') + '" data-id="' + esc(x.id) + '"><div class="bd">' +
-    '<div class="r1"><span class="code">' + esc(f[0]) + '</span><span class="qty">' + esc(qtyOf(x.text)) + '</span></div>' +
-    '<div class="r2">' + tagsHtml(x.text) + (x.dim ? '<span class="tag dim">📏 ' + esc(x.dim) + ' mm</span>' : '') + '</div>' +
-    '<div class="r3">' + (x.st === 'ok' && x.stage ? '<span class="st sk' + x.stage + '">' + esc(stgName(x.stage)) + '完了' + (x.guess ? '?' : '') + '</span>' + pipsHtml(x.stage) : '<span class="st ' + x.st + '">' + stTxt + '</span>') + '<span>' + when(x.t) + '</span>' +
-    (x.w !== worker ? '<span>作業者 ' + esc(x.w) + '</span>' : '') +
-    (x.tries > 0 && isPend(x) ? '<span>再送 ' + x.tries + '回目</span>' : '') + '</div>' +
-    (x.st === 'ok' && x.res && (!x.stage || x.guess) ? '<div class="res">' + esc(x.res) + '</div>' : '') +
-    (x.st === 'chk' ? '<div class="note">通信が途中で切れました。二重に記録しないよう、少し待ってからサーバーの履歴で確かめます' + (x.checking ? '（確認中…）' : '') + '</div>' : '') +
-    (x.st === 'wait' && log.some(i => i !== x && i.text === x.text && i.st === 'ng' && i.t < x.t) ? '<div class="note">同じ札の前の記録が失敗しています。そちらを「再送」か「削除」するまで待ちます（工程の順番を守るため）</div>' : '') +
-    (x.st === 'ng' && x.err ? '<div class="err">' + esc(x.err) + '</div>' : '') +
-    (x.st === 'full' ? '<div class="note">この札は 仮付・溶接・検査 の3回とも記録済みです（今回は記録していません）</div>' + stagesHtml(x.info) : '') +
-    (is3H(x.text) ? h3RecHtml(f[0], f[4], f[3]) : '') +
-    '</div>' + (zumenHtml(f[0]) ? (acts ? acts.replace('<div class="acts">', '<div class="acts">' + zumenHtml(f[0])) : '<div class="acts">' + zumenHtml(f[0]) + '</div>') : acts) + '</li>';
+  const id = esc(x.id), sk = x.st === 'ok' && x.stage;
+  const machi = x.st === 'wait' && log.some(i => i !== x && i.text === x.text && i.st === 'ng' && i.t < x.t);   // 前の失敗を片付けるまで送れない
+  return rowHtml(x, {
+    force: x.st === 'ng' || x.st === 'full' || x.st === 'chk' || machi || (x.st === 'ok' && !x.stage && !!x.res), cls: sk ? ' sk' + x.stage : '',
+    mark: sk ? '<span class="st sk' + x.stage + '">' + ['', '仮付', '溶接', '検査'][x.stage] + (x.guess ? '?' : '') + '</span>'
+      : '<span class="st ' + x.st + '">' + { wait: '待ち', send: '送信中', chk: '確認中', ok: '済', full: '3回済', ng: '✗ 失敗' }[x.st] + '</span>',
+    more: '<div class="r2">' + tagsHtml(x.text) + (x.dim ? '<span class="tag dim">📏 ' + esc(x.dim) + ' mm</span>' : '') + '</div>' +
+      (sk ? barHtml(x.stage, 0) : '') +
+      '<div class="r3"><span>' + when(x.t) + '</span><span>作業者 ' + esc(x.w) + '</span>' + (x.tries > 0 && isPend(x) ? '<span>再送 ' + x.tries + '回目</span>' : '') + '</div>' +
+      (x.st === 'ok' && x.res && (!x.stage || x.guess) ? '<div class="res">' + esc(x.res) + '</div>' : '') +
+      (x.st === 'chk' ? '<div class="note">通信が途中で切れました。二重に記録しないよう、少し待ってからサーバーの履歴で確かめます' + (x.checking ? '（確認中…）' : '') + '</div>' : '') +
+      (machi ? '<div class="note">同じ札の前の記録が失敗しています。そちらを「再送」か「削除」するまで待ちます（工程の順番を守るため）</div>' : '') +
+      (x.st === 'ng' && x.err ? '<div class="err">' + esc(x.err) + '</div>' : '') +
+      (x.st === 'full' ? '<div class="note">この札は 仮付・溶接・検査 の3回とも記録済みです（今回は記録していません）</div>' + stagesHtml(x.info) : '') +
+      (x.st === 'ng' ? '<div class="acts"><button class="re" data-a="re" data-id="' + id + '">↻ 再送 / Kirim ulang</button><button class="del" data-a="del" data-id="' + id + '">削除</button></div>'
+        : x.st === 'full' ? '<div class="acts"><button data-a="del" data-id="' + id + '">一覧から消す</button></div>' : '')
+  });
 }
 function renderList() {
   // 送信待ち・失敗は必ず全部出す。記録済は新しい 60 件まで
   const pinned = log.filter(x => x.st !== 'ok');
   const shown = pinned.concat(log.filter(x => x.st === 'ok').slice(0, 60)).sort((a, b) => b.t - a.t);
+  setPeers(shown.map(x => fieldsOf(x.text)[0])); setSame(shown);
   $('list').innerHTML = shown.length ? shown.map(itemHtml).join('') : '<li class="empty">まだありません</li>';
   renderStats();
 }
@@ -896,21 +1042,21 @@ function renderStats() {
   const pend = log.filter(isPend).length;
   const ng = log.filter(x => x.st === 'ng').length;
   $('todayN').textContent = countToday(worker);
-  $('pendN').textContent = pend;
   const n = $('net');
   n.className = ng || offline ? 'off' : (pend ? 'busy' : 'ok');
-  $('netN').textContent = ng ? ng : pend;
-  $('netT').textContent = ng ? '失敗あり' : (offline ? 'オフライン' : (pend ? '送信待ち' : '送信済'));
+  $('netT').textContent = ng ? '✗ 失敗 ' + ng + (pend ? '・待ち ' + pend : ' Gagal') : offline ? 'オフライン・待ち ' + pend : pend ? '↑ 送信待ち ' + pend + ' Menunggu' : '✓ 送信ずみ Terkirim';
+  cardTick();
 }
 function scrollToFirstNg() {
   const el = $('list').querySelector('.it.ng');
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-$('list').onclick = ev => {
+$('list').onclick = $('msg').onclick = ev => {
   const b = ev.target.closest('button[data-a]');
   if (!b) return;
   const x = log.find(i => i.id === b.dataset.id);
   if (!x) return;
+  if (b.dataset.a === 'op') { if (openIds.has(x.id)) openIds.delete(x.id); else openIds.add(x.id); renderList(); return; }
   if (b.dataset.a === 're') {
     if (x.st !== 'ng') return;
     if (x.unsure && !confirm('この記録は、通信が途中で切れたため、すでにシートに届いている可能性があります。\n届いていた場合、送り直すと工程が1つ進みすぎます。\n下の「本日の作業履歴」やシートで確かめましたか？送り直しますか？\n\nMungkin sudah tercatat. Kirim ulang bisa membuat tahap maju 2 kali. Sudah cek riwayat? Kirim ulang?')) return;
@@ -922,9 +1068,10 @@ $('list').onclick = ev => {
     const q = x.unsure
       ? 'この記録は、すでにシートに届いている可能性があります（送信の途中で通信が切れました）。\n一覧から消してよいですか？\n（下の「本日の作業履歴」で確認できます）\n\nMungkin sudah tercatat. Hapus dari daftar?'
       : 'この記録を一覧から消します（シートには送りません）。よろしいですか？\n\nHapus? (tidak dikirim)';
-    if (!confirm(q)) return;
+    if (!confirm(fudaLine(x) + '\n\n' + q)) return;
     const wasUnsure = x.unsure;
     log = log.filter(i => i !== x); saveLog(); renderList(); updateAlarm();
+    showMsg('', wasUnsure ? '一覧から消しました' : '取り消しました（送っていません）', fieldsOf(x.text)[0] + ' / ' + (wasUnsure ? 'Dihapus dari daftar' : 'Dibatalkan'), 2500);
     if (wasUnsure) { LS.del('ysq.hist'); $('srv').open = true; loadServerHistory(true); }
   }
 };
@@ -1005,7 +1152,7 @@ async function pump() {
         if (e.full) {
           x.st = 'full'; x.info = e.info; x.err = ''; offline = false;
           sound.warn();
-          showMsg('warn', '⚠ 既に3回記録済みです：' + fieldsOf(x.text)[0], '仮付・溶接・検査 すべて記録済み（今回は記録していません）/ Sudah 3 kali', 5000);
+          if (!cardShows(x)) showMsg('warn', '⚠ 既に3回記録済みです：' + fieldsOf(x.text)[0], '仮付・溶接・検査 すべて記録済み（今回は記録していません）/ Sudah 3 kali', 5000);
         } else if (e.unsure) {
           // 届いたか分からない：送り直す前に、少し待ってからサーバーの履歴で確かめる
           scheduleCheck(x, e); x.err = e.message;
@@ -1044,8 +1191,14 @@ function doneMsg(x) {
     // カメラの上の大きな表示は、この札のあとに別の札を読んでいないときだけ（別の札を読み取り中に、名前なしで出さない）
     const mine = lastDone.text === x.text && lastDone.t === x.t;
     if (mine && !dlgOpen() && !pickerOpen()) stageFlash(x.stage);
-    if (!dlgOpen()) showStage(x);
+    if (cardItem() !== x) doneChip(x);   // もう次の札を読んでいるときは、カードを替えずに前の札の結果を出す
   }, wait);
+}
+let chipTimer = 0;
+function doneChip(x) {
+  const c = $('doneChip');
+  c.className = 'k' + (x.stage || 0); c.textContent = '✓ ' + fieldsOf(x.text)[0] + ' ' + (x.stage ? STG[x.stage].n : '記録') + (x.guess ? '（推定）' : ''); c.hidden = false;
+  clearTimeout(chipTimer); chipTimer = setTimeout(() => { c.hidden = true; }, 3000);
 }
 function giveUp(x, why) {
   x.st = 'ng'; x.unsure = true; x.err = why;
@@ -1104,7 +1257,7 @@ function landed(x, lines) {
 function kick() { offline = false; log.forEach(x => { if (x.st === 'wait') x.next = 0; }); pump(); }
 window.addEventListener('online', () => { kick(); if (!workers.length) loadWorkers(); if (detector && !zxReady) loadZx(); });
 window.addEventListener('beforeunload', ev => {
-  if (!retired && log.some(isPend)) { ev.preventDefault(); ev.returnValue = ''; }
+  if (!retired && !leaving && log.some(isPend)) { ev.preventDefault(); ev.returnValue = ''; }
 });
 
 /* ================= 同じアプリを2つ開いたとき ================= */
@@ -1165,7 +1318,7 @@ function openAgain(text, prev, kind, quiet) {
   }
   $('again').classList.add('show');
   if (!quiet) { camFlash('dup', '!'); sound.warn(); }
-  showMsg('warn', '⚠ 同じ札です', '下の窓で選んでください / Pilih di bawah', 0);
+  otherMsg('warn', '⚠ 同じ札です', '下の窓で選んでください / Pilih di bawah', 0);
   clearTimeout(againTimer);
   againTimer = setTimeout(() => { if (againState) { cancelAgain(); idleMsg(); } }, 20000);
 }
@@ -1175,7 +1328,7 @@ function cancelAgain() {
   $('again').classList.remove('show');
   lastSeen = Date.now();   // 枠に入ったままの札で、すぐまた窓が出ないように
 }
-$('againNo').onclick = () => { cancelAgain(); showMsg('', 'やめました（記録していません）', 'Dibatalkan', 2000); };
+$('againNo').onclick = () => { cancelAgain(); otherMsg('', 'やめました（記録していません）', 'Dibatalkan', 2000); };
 $('againYes').onclick = () => {
   const s = againState;
   if (!s) return;
@@ -1224,7 +1377,7 @@ function openDim(text, back) {
   $('dimWarn').textContent = '';
   $('dim').classList.add('show');
   camFlash('dup', '3H'); sound.ask();
-  showMsg('warn', '【3H】寸法を確かめてください', '下の窓で入力 / Masukkan ukuran', 0);
+  otherMsg('warn', '【3H】寸法を確かめてください', '下の窓で入力 / Masukkan ukuran', 0);
   // この端末でさっき入れた寸法があれば、それを使う（まだ送っていない分もあるため）
   const loc = log.find(x => x.text === text && x.dim && x.st !== 'ng' && dayKey(x.t) === dayKey(Date.now()));
   if (loc) { dimState.mode = 'confirm'; dimState.prev = String(loc.dim); dimState.src = 'local'; renderDim(); return; }
@@ -1284,7 +1437,7 @@ document.addEventListener('keydown', ev => {
   else if (ev.key === 'Enter' && !$('dimYes').disabled) $('dimYes').click();
   else if (ev.key === 'Escape') $('dimNo').click();
 });
-$('dimNo').onclick = () => { cancelDim(); LS.del('ysq.h3'); showMsg('', 'やめました（記録していません）', 'Dibatalkan', 2000); };
+$('dimNo').onclick = () => { cancelDim(); LS.del('ysq.h3'); otherMsg('', 'やめました（記録していません）', 'Dibatalkan', 2000); };
 $('dimYes').onclick = () => {
   const s = dimState;
   if (!s || s.mode === 'load') return;
@@ -1307,7 +1460,9 @@ document.addEventListener('click', e => {      // 一覧の「図面」：開け
   if (!a || a.closest('#h3, #dim') || !offWifi()) return;
   if (Date.now() - zumenWarnAt < 5000) { zumenWarnAt = 0; return; }
   zumenWarnAt = Date.now(); e.preventDefault();
+  const c = a.closest('#msg') ? a.cloneNode(true) : null;
   showMsg('warn', '⚠ 図面は社内 Wi-Fi でだけ見られます', 'Wi-Fi につないでください。それでも開くときは、もう一度押す / Sambungkan ke Wi-Fi kantor', 5000);
+  if (c) $('msg').appendChild(c);   // カードのボタンだったときは、もう一度押せるように残す
 }, true);
 // 3H の窓：図面を開くまで押せない。ただし社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのまま記録できる（2026-12-28 ユーザー指定「そのままチェック入れたい」）
 // この画面からは図面が本当に出たか分からないので、出なかったら「出ない」を押してもらう
@@ -1422,7 +1577,7 @@ window.addEventListener('online', () => { if (!retired && !h3Read) loadH3(); });
   if (!text.includes(',')) {
     if (text !== lastBad || now - lastBadAt > 3000) {
       camFlash('bad', '✕'); sound.warn();
-      showMsg('ng', '❌ 指定外のQRです', '記録用のQRではありません / Bukan QR yang benar：' + text.slice(0, 40), 3000);
+      otherMsg('ng', '❌ 指定外のQRです', '記録用のQRではありません / Bukan QR yang benar：' + text.slice(0, 40), 3000);
     }
     lastBad = text; lastBadAt = now;
     return;
@@ -1437,7 +1592,7 @@ window.addEventListener('online', () => { if (!retired && !h3Read) loadH3(); });
   const recent = log.find(x => x.text === text && x.st !== 'ng' && (isPend(x) || now - x.t < AGAIN_MS || lastDone.text === text));
   if (recent && recent.st === 'full') {
     camFlash('dup', '!'); sound.warn();
-    showMsg('warn', '⚠ 既に3回記録済みです：' + fieldsOf(text)[0], '仮付・溶接・検査 すべて記録済み / Sudah 3 kali', 3500);
+    otherMsg('warn', '⚠ 既に3回記録済みです：' + fieldsOf(text)[0], '仮付・溶接・検査 すべて記録済み / Sudah 3 kali', 3500);
     return;
   }
   if (recent) { openAgain(text, recent, 'next'); return; }
@@ -1467,7 +1622,7 @@ function addItem(text, dim, revive) {
   camFlash('ok', '✓'); sound.ok();
   lastText = text; lastSeen = now; lastScanAt = now;
   lastDone = { text: text, t: now };
-  showMsg('ok', '✅ ' + fieldsOf(text)[0] + '  ' + qtyOf(text) + (dim ? '  📏' + dim + 'mm' : ''), '読み取りました → 自動で送信します / Berhasil', 2200);
+  drawCard(x, false);
   pump();
 }
 
@@ -1637,7 +1792,7 @@ function startCam() {
   // 前の開始が途中で止められていたら、それが終わってからもう一度開く（その間に「止める」が押されたら開かない）
   if (starting) {
     if (startingGen === camGen) return starting;
-    $('startBtn').disabled = true; $('stopBtn').textContent = '準備中…（止める）';
+    $('startBtn').disabled = true; stopLbl('準備中…（止める）', 'Menyiapkan');
     return starting.then(() => {
       if (!wantCam) return;
       if (document.hidden) { resumeOnShow = true; return; }   // 裏にいるあいだは開かず、戻ったら開く
@@ -1654,7 +1809,7 @@ function startCam() {
       showInApp();
       return;
     }
-    $('startBtn').disabled = true; $('stopBtn').textContent = '準備中…（止める）';
+    $('startBtn').disabled = true; stopLbl('準備中…（止める）', 'Menyiapkan');
     idleMsg();
     const decReady = setupDecoder();
     let s;
@@ -1729,7 +1884,7 @@ function startCam() {
     if (starting) return;
     if (gen !== camGen && !camOn && !dlgOpen()) idleMsg();   // 途中で止めた：「カメラを準備中…」を残さない
     $('startBtn').disabled = false; $('stopBtn').disabled = false;
-    $('stopBtn').textContent = camOn ? '⏸ 止める / Berhenti' : '▶ 開始 / Mulai';
+    if (camOn) stopLbl('⏸ 読み取りを止める', 'Berhenti'); else stopLbl('▶ 読み取りを始める', 'Mulai');
     $('stopBtn').classList.toggle('run', camOn);
   });
   return starting;
@@ -1742,7 +1897,7 @@ function stopCam() {
   stream = null; track = null;
   video.srcObject = null;
   $('cam').classList.remove('on');
-  $('stopBtn').textContent = '▶ 再開 / Lanjut'; $('stopBtn').classList.remove('run');   // 準備中に止めたときも、すぐ「再開」に戻す
+  stopLbl('▶ 読み取りを始める', 'Mulai'); $('stopBtn').classList.remove('run');   // 準備中に止めたときも、すぐ「再開」に戻す
   $('startBtn').disabled = false;
   $('torchBtn').hidden = true; $('zoomBtn').hidden = true; $('zoomTag').style.display = 'none';
   if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
@@ -1808,7 +1963,7 @@ $('torchBtn').onclick = () => {
   track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(() => { torchOn = false; $('torchBtn').classList.remove('on'); });
   $('torchBtn').classList.toggle('on', torchOn);
 };
-function sizeSweep() { const f = $('frame'); f.style.setProperty('--fh', Math.max(0, f.clientHeight - 3) + 'px'); }
+function sizeSweep() { const f = $('frame'), c = $('cam'); if (f.clientWidth) c.style.setProperty('--sw', Math.max(0, (c.clientWidth - f.clientWidth) / 2 - 14) + 'px'); f.style.setProperty('--fh', Math.max(0, f.clientHeight - 3) + 'px'); }
 window.addEventListener('resize', sizeSweep);
 
 async function keepAwake() {
