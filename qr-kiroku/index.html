@@ -285,6 +285,12 @@
     .acts button, a.zumen { min-width: 92px; min-height: 54px; font-size: 18px; } .acts .re { font-size: 16px; }
     #srvList li { font-size: 15px; }
   }
+  /* 3H の図面確認の結果（だれが・いつ・図面を見たか） */
+  .h3rec { margin-top: 3px; line-height: 1.35; } .h3rec:empty { display: none; }
+  .h3rec span { display: inline-block; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; font-size: 12px; font-weight: 700; border: 1px solid #c9c9d0; border-radius: 4px; padding: 0 5px; margin: 0 3px 2px 0; background: #f1f1f3; color: #555; }
+  .h3rec i { font-style: normal; white-space: nowrap; }
+  .h3rec span.ok { background: #e7f6ec; border-color: #9fd3b0; color: #14682f; }
+  .h3rec span.ng { background: #fff1cc; border-color: #e3b04b; color: #7a4b00; }
 </style>
 </head>
 <body>
@@ -668,6 +674,7 @@ function itemHtml(x) {
     (x.w !== worker ? '<span>担当 ' + esc(x.w) + '</span>' : '') + (x.tries > 1 && isPend(x) ? '<span>再送 ' + (x.tries - 1) + '回目</span>' : '') + '</div>' +
     (x.st === 'ng' && x.err ? '<div class="err">' + esc(x.err) + '</div>' : '') +
     (x.st === 'dup' ? '<div class="note">サーバーに同じ記録があります（二重にはなっていません）</div>' : '') +
+    (is3H(x.text) ? h3RecHtml(f[0], f[4], f[3]) : '') +
     '</div>' + (zumenHtml(f[0]) ? (acts ? acts.replace('<div class="acts">', '<div class="acts">' + zumenHtml(f[0])) : '<div class="acts">' + zumenHtml(f[0]) + '</div>') : acts) + '</li>';
 }
 function renderList() {
@@ -917,7 +924,8 @@ function zumenYes(b, st, ja, id) {   // 見ていないときは、ボタンの�
 window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
 if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', onNet);
 
-/* ================= 3H の図面確認の記録 ================= */// 確認したことを「集中合成管理」の 3H図面確認 シートにも 1 行残す（2026-12-28 ユーザー指定）
+/* ================= 3H の図面確認の記録 ================= */
+// 確認したことを、スプレッドシート「3H図面確認の記録」にも 1 行残す（2026-12-28 ユーザー指定）
 // 送れなくても上の記録は止めない。端末に残しておき、あとで送り直す（同じ id は 1 行だけになる）
 const H3LOG_URL = ZUMEN_NONE_URL.split('?')[0];
 let h3Log = LS.get('qrk.h3log', []), h3Sending = false, h3Timer = 0;
@@ -926,6 +934,7 @@ function logH3(text, st) {
   h3Log.push({ id: newId(), t: Date.now(), w: worker, text: text, z: st });   // z：zumenState の番号
   if (h3Log.length > 500) h3Log = h3Log.slice(-500);
   LS.set('qrk.h3log', h3Log);
+  h3Mine.push(h3Row(h3Log[h3Log.length - 1])); h3Index();
   sendH3();
 }
 async function sendH3() {
@@ -947,6 +956,54 @@ async function sendH3() {
   if (h3Log.length) h3Timer = setTimeout(sendH3, done.length ? 500 : 120000);
 }
 window.addEventListener('online', sendH3);
+// ===== 3H の図面確認の結果（2026-12-28 ユーザー指定「アプリにも出す」）=====
+// レーザー・溶接・集積・三重 のどれかで 3H の図面を確かめた記録（スプレッドシート「3H図面確認の記録」）を、品目の下に出す。だれが・いつ・図面を見たか
+// 表示だけ。チェックや残りの数には入れない。記号・M工程日・納入場所が同じものだけ（納入場所の無い記録は、記号と M工程日 だけで見る）。4 つのアプリで同じ部品
+const H3_APPS = ['レーザー', '溶接', '集積', '三重'];
+const H3_ZT = [['na', '図面の登録なし'], ['ok', '図面を見た'], ['ng', '開いた（Wi-Fiなし）'], ['ng', '図面を見ていない（Wi-Fiなし）'], ['ng', '図面を見ていない（図面が出ない）']];
+let h3Got = [], h3Map = new Map(), h3GotAt = 0, h3Read = false, h3Reading = false;   // h3GotAt … 最後に読みに行った時刻、h3Read … そのとき読めたか
+const h3N = s => String(s == null ? '' : s).normalize('NFKC').toUpperCase().replace(/\s/g, '').replace(/^[=+@]+/, '').replace(/^[-‐−]$/, '');
+// 記号は 札とリストで書き方が違うことがある（PZ1.6-ZF-8-1253 と ZF-8-1253、P4.5X35X35-D1761 と P4.5-D1761、末尾の = など）ので [本体, 材質, 寸法] に分ける
+const h3P = s => { const n = h3N(s).replace(/[()=@+]/g, ''), m = /^(P[A-Z]?\d+(?:\.\d+)?)(X[\dX.]+)?-(.+)$/.exec(n); return m ? [m[3], m[1], m[2] || ''] : [n, '', '']; };
+const h3Bad = (a, b) => a[0] === b[0] && !!((a[1] && b[1] && a[1] !== b[1]) || (a[2] && b[2] && a[2] !== b[2]));      // 本体が同じでも、材質か寸法がはっきり違えば別の品目
+const h3K = (sym, md) => h3P(sym)[0] + '|' + h3N(md).replace(/\/0/g, '/');
+// この端末で確かめた分は、送り終わる前からすぐ出す（受け口の返事と同じ並び：日時・名前・アプリ・記号・M工程日・図面・納入場所）
+const h3Row = x => { const f = String(x.text || '').split(','), d = new Date(x.t), p = n => String(n).padStart(2, '0');
+  return [d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), x.w, 'レーザー', f[0], f[4], x.z, f[3]]; };
+let h3Mine = h3Log.filter(x => x && x.text).map(h3Row);
+function h3Index() {
+  h3Map = new Map();
+  h3Got.concat(h3Mine).forEach(r => { const k = h3K(r[3], r[4]); if (!h3Map.has(k)) h3Map.set(k, []); h3Map.get(k).push(r); });
+  const kae = [...document.querySelectorAll('.h3rec')].map(e => [e, h3Chips(e.dataset.s, e.dataset.m, e.dataset.p)]).filter(x => x[0].innerHTML !== x[1] && x[0].dataset.h !== x[1]);   // もう出ている品目は、そこだけ書きかえる
+  if (!kae.length) return;
+  kae.forEach(x => { x[0].dataset.h = x[1]; x[0].innerHTML = x[1]; });
+}
+/** syms … 記号（別の書き方があれば | で区切る）。同じアプリの同じ人は、一番新しい 1 回だけ */
+function h3Chips(syms, md, place) {
+  const got = {}, pl = h3N(place), all = String(syms).split('|').filter(Boolean), qs = all.map(h3P);
+  all.forEach(s => (h3Map.get(h3K(s, md)) || []).forEach(r => {
+    if (pl && h3N(r[6]) && h3N(r[6]) !== pl) return;
+    const w = h3P(r[3]); if (qs.some(q => h3Bad(q, w))) return;
+    const k = r[2] + '|' + h3N(r[1]); if (!got[k] || got[k][0] < r[0]) got[k] = r;
+  }));
+  return Object.values(got).sort((a, b) => H3_APPS.indexOf(a[2]) - H3_APPS.indexOf(b[2]) || (a[0] < b[0] ? -1 : 1)).map(r => {
+    const z = H3_ZT[r[5]] || ['na', '図面 不明'], m = /^\d{4}\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})/.exec(r[0]);
+    return '<span class="' + z[0] + '">' + (z[0] === 'ok' ? '✓ ' : z[0] === 'ng' ? '⚠ ' : '') + esc(r[2] + '：' + z[1]) + '　' + esc(r[1]) + '　<i>' + esc(m ? +m[1] + '/' + +m[2] + ' ' + m[3] : r[0]) + '</i></span>';
+  }).join('');
+}
+const h3RecHtml = (syms, md, place) => '<div class="h3rec" data-s="' + esc(syms) + '" data-m="' + esc(md) + '" data-p="' + esc(place) + '">' + h3Chips(syms, md, place) + '</div>';
+async function loadH3() {
+  if (h3Reading) return;
+  h3Reading = true; h3Read = false; h3GotAt = Date.now();
+  const ac = 'AbortController' in window ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 30000) : 0;
+  try {
+    const j = await (await fetch(H3LOG_URL + '?api=getH3&t=' + Date.now(), { cache: 'no-store', redirect: 'follow', signal: ac ? ac.signal : undefined })).json();
+    if (j && j.ok && j.result && Array.isArray(j.result.rows)) { h3Got = j.result.rows.filter(Array.isArray); h3Read = true; h3Index(); }
+  } catch (e) { } finally { clearTimeout(tm); h3Reading = false; }   // 読めなくても、ふつうの操作はそのまま。次の機会に読み直す
+}
+setInterval(() => { if (!document.hidden && !retired && Date.now() - h3GotAt > (h3Read ? 290000 : 110000)) loadH3(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !retired && Date.now() - h3GotAt > 60000) loadH3(); });
+window.addEventListener('online', () => { if (!retired && !h3Read) loadH3(); });
 
 /* ================= QR を受け取ったとき ================= */function onCode(raw, checked) {   // checked：3H の図面を確かめたあと
   const text = String(raw || '').trim();
@@ -1368,7 +1425,7 @@ function histRows(data) {
     const p = String(line).split('|');
     const det = (p[2] || '').split(':::');
     return '<li class="zrow"><div class="zb"><div class="h"><span>' + esc(p[1]) + '</span><span>' + esc(det[0]) + (det[1] ? ' ×' + esc(det[1]) : '') + '</span><span class="d">' + esc(p[0]) + '</span></div>' +
-      '<div class="r2">' + det.slice(2, 5).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></div>' + zumenHtml(det[0]) + '</li>';
+      '<div class="r2">' + det.slice(2, 5).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>' + h3RecHtml(det[0], det[4], det[3]) + '</div>' + zumenHtml(det[0]) + '</li>';
   }).join('');
 }
 async function loadServerHistory() {
@@ -1398,6 +1455,7 @@ async function loadServerHistory() {
   }
 }
 $('srv').addEventListener('toggle', () => { LS.set('qrk.srvOpen', $('srv').open); if ($('srv').open) loadServerHistory(); });
+$('srvReload').addEventListener('click', loadH3);
 $('srvReload').onclick = ev => {
   ev.preventDefault(); ev.stopPropagation();   // 押しても一覧を閉じない
   if ($('srv').open) loadServerHistory(); else $('srv').open = true;   // 閉じていたら開く（toggle で読み込む）
@@ -1417,7 +1475,7 @@ $('srvReload').onclick = ev => {
   document.addEventListener('visibilitychange', () => { if (!retired && !document.hidden && Date.now() - zumenAt > 60000) loadZumen(); });   // 画面に戻ったら番地を聞き直す
   window.addEventListener('online', () => { if (!retired && !zumenAt) loadZumen(); });   // 電波が無くて聞けなかったときは、戻ったら聞き直す
   loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
-  pump(); sendH3();
+  pump(); sendH3(); loadH3();
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
   if (newDay || !worker) { openPicker(); idleMsg(); return; }
   resumeH3();
