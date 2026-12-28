@@ -208,6 +208,32 @@
   .ovFoot button { flex: 1; min-height: 56px; border-radius: 12px; border: 2px solid #9ca3af; background: transparent; color: #fff; font-size: 16px; font-weight: 800; }
   #retired .big { max-width: 420px; width: 100%; margin: 10px auto 0; min-height: 64px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font-size: 20px; font-weight: 800; }
 
+  /* ===== 3H の図面確認の窓（溶接QRの確かめる窓と同じ形） ===== */
+  .tag.h3 { background: #fee2e2; color: #b91c1c; }
+  .dlg {
+    position: fixed; inset: 0; z-index: 45; background: rgba(17,24,39,.72); display: none;
+    align-items: flex-end; justify-content: center; padding: 10px 10px calc(env(safe-area-inset-bottom) + 10px);
+  }
+  .dlg.show { display: flex; }
+  .dlg .box {
+    width: 100%; max-width: 540px; max-height: 100%; overflow-y: auto; background: #fff; border-radius: 18px;
+    padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: pop .2s ease-out; border-top: 8px solid #dc2626;
+  }
+  .dlg h3 { margin: 0; font-size: 21px; line-height: 1.3; }
+  .dlg h3 small { display: block; font-size: 14px; color: var(--sub); }
+  .dlg .tagline { margin-top: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; }
+  .dlg .tagline .code { font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
+  /* ボタンは窓の下に固定（小さい画面で窓がスクロールしても押せるように） */
+  .dlg .btns { display: flex; gap: 8px; margin-top: 12px; position: sticky; bottom: -14px; background: #fff; padding-bottom: 14px; margin-bottom: -14px; z-index: 1; }
+  .dlg .btns button { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid #9ca3af; background: #fff; font-size: 18px; font-weight: 800; line-height: 1.2; }
+  .dlg .btns button small { display: block; font-size: 12px; font-weight: 700; opacity: .8; }
+  .dlg .btns .go { background: var(--blue); border-color: var(--blue); color: #fff; flex: 1.4; }
+  .dlg .btns .go:disabled { background: #9ca3af; border-color: #9ca3af; opacity: 1; }
+  #h3Zumen a.zumen { min-height: 68px; margin-top: 10px; border-radius: 12px; border-width: 3px; background: #1d4e89; color: #fff; font-size: 22px; }
+  #h3Zumen a.zumen small { font-size: 13px; margin-left: 10px; font-weight: 700; }
+  .h3See { margin-top: 8px; font-size: 15px; font-weight: 800; color: var(--ng); line-height: 1.4; text-align: center; }
+  .h3See.ok { color: var(--ok); }
+
   /* 失敗のお知らせ（結果表示のすぐ下に差し込む。ボタンを隠さない。確認を押すまで消えない） */
   #alarm { background: var(--ng); color: #fff; padding: 8px 12px; display: none; }
   #alarm.show { display: block; animation: pop .25s ease-out; }
@@ -323,6 +349,19 @@
   </div>
 </div>
 
+<!-- 3H 品の図面確認 -->
+<div id="h3" class="dlg">
+  <div class="box">
+    <h3>【3H】図面を確認してください<small>Cek gambar dulu</small></h3>
+    <div class="tagline"><div class="code" id="h3Code"></div><div class="r2" id="h3Tags"></div></div>
+    <div id="h3Zumen"></div>
+    <div class="btns">
+      <button id="h3No" type="button">やめる<small>Batal</small></button>
+      <button id="h3Yes" class="go" type="button">確認した・記録する<small>Sudah dicek, catat</small></button>
+    </div>
+  </div>
+</div>
+
 <div id="retired" class="overlay">
   <h2>別の画面で開いています</h2>
   <p>このアプリは別のタブ（画面）でも開かれたので、こちらは止めました。<br>二重に送らないためです。<br>Aplikasi dibuka di tab lain.</p>
@@ -361,6 +400,7 @@ let retired = false, storeOk = true;
 let sending = false, offline = false, pumpTimer = 0, sentSinceRefresh = false;
 let camOn = false, starting = null, camGen = 0, stream = null, track = null, loopTimer = 0, turn = 0;
 let detector = null, natFail = 0, zxReady = false, zxLoading = null, zxDead = false;
+let h3State = null;   // 3H の図面確認の窓（text: 札、seen: 図面を開いたか）
 let wakeLock = null, resumeOnShow = false, lastFrameT = -1, lastFrameAt = 0;
 let zoomSteps = [], zoomIdx = 0, torchOn = false;
 let lastText = '', lastSeen = 0, lastBad = '', lastBadAt = 0, lastMulti = 0;
@@ -473,7 +513,11 @@ function renderPicker() {
   g.innerHTML = workers.map(n => '<button type="button" data-n="' + esc(n) + '"' + (n === worker ? ' class="cur"' : '') + '>' + esc(n) + '</button>').join('');
 }
 function pickerOpen() { return $('picker').classList.contains('show'); }
-function openPicker() { renderPicker(); $('picker').classList.add('show'); }
+function openPicker() {
+  // 開いていた 3H の窓の札は捨てずに、担当が決まったあとで続ける
+  if (h3State) { if (!pendingScan) pendingScan = { text: h3State.text, t: Date.now() }; closeH3(true); }
+  renderPicker(); $('picker').classList.add('show');
+}
 function closePicker() { $('picker').classList.remove('show'); lastText = ''; lastSeen = 0; }
 $('pickGrid').onclick = ev => {
   const b = ev.target.closest('button[data-n]');
@@ -564,6 +608,8 @@ function countToday(w) {
 let seq = 0;
 const newId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7) + (seq++).toString(36);
 const fieldsOf = text => String(text).split(',').map(s => s.trim());
+// QR：EDI記号, 数量, 印刷タグ, EDI納入場所, M工程日, 作成場所（作成場所に 3H が入る札は、図面を確かめてから記録する。2026-12-28 ユーザー指定）
+const is3H = text => { const p = String(text).split(','); return p.length >= 6 && p[5].includes('3H'); };
 const isPend = x => x.st === 'wait' || x.st === 'send';
 
 /* ================= 図面 ================= */
@@ -601,7 +647,7 @@ async function loadZumen() {
       document.querySelectorAll('a.zumen').forEach(a => { const h = a.getAttribute('href') || ''; if (h.startsWith(old)) a.setAttribute('href', ZUMEN_URL + h.slice(old.length)); });
     }
     document.querySelectorAll('a.zumen').forEach(a => { if (zumenNone.has(a.dataset.k)) a.remove(); });   // もう出ているボタンも消す
-    if (!retired) renderList();
+    if (!retired) { renderList(); drawH3(); }
   } catch (e) { zumenAt = 0; }
 }
 function itemHtml(x) {
@@ -767,7 +813,7 @@ function retire() {
   retired = true;
   stopCam();
   clearTimeout(pumpTimer);
-  closePicker();
+  closePicker(); closeH3();   // 3H の窓の札は、新しく開いた画面が続ける
   $('retired').classList.add('show');
 }
 if (bc) bc.onmessage = ev => { if (ev.data && ev.data.t === 'hello') retire(); };
@@ -778,10 +824,61 @@ window.addEventListener('storage', ev => {
   if (ev.key === 'qrk.log' || (ev.key === 'qrk.owner' && ev.newValue !== ME)) retire();
 });
 
+/* ================= 3H の図面確認 ================= */
+// 図面を開くまで「確認した」を押せない。図面は別の画面で開くので、その間にこの画面が消えても続けられるよう、札を覚えておく
+function openH3(text, seen) {
+  const f = fieldsOf(text);
+  h3State = { text: text, seen: !!seen };
+  $('h3Code').textContent = f[0] + (f[1] && /^\d+$/.test(f[1]) ? '  ×' + f[1] : '');
+  $('h3Tags').innerHTML = '<span class="tag h3">3H</span>' + f.slice(2, 6).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('');
+  drawH3(); keepH3();
+  $('h3').classList.add('show');
+  camFlash('dup', '3H'); sound.warn();
+  showMsg('warn', '【3H】図面を確認してください', 'まだ記録していません / Belum tercatat', 0);
+}
+const keepH3 = () => LS.set('qrk.h3', { text: h3State.text, seen: h3State.seen, w: worker, t: Date.now() });
+function drawH3() {
+  if (!h3State) return;
+  const z = zumenHtml(fieldsOf(h3State.text)[0]), ok = !z || h3State.seen;
+  $('h3Zumen').innerHTML = z.replace('>図面</a>', '>📐 図面を見る<small>Lihat gambar</small></a>') +
+    '<div class="h3See' + (z && ok ? ' ok' : '') + '">' + (!z ? 'この記号の図面は登録されていません / Tidak ada gambar' : ok ? '✓ 図面を開きました / Sudah dibuka' : '先に図面を見てください / Buka gambar dulu') + '</div>';
+  $('h3Yes').disabled = !ok;
+}
+function closeH3(del) {
+  if (!h3State) return;
+  h3State = null;
+  if (del) LS.del('qrk.h3');
+  $('h3').classList.remove('show');
+}
+$('h3Zumen').addEventListener('click', ev => {
+  if (!h3State || !ev.target.closest('a.zumen')) return;
+  h3State.seen = true; keepH3();
+  setTimeout(drawH3, 0);   // 押したボタンが開き終わってから描き直す
+});
+$('h3No').onclick = () => {
+  if (!h3State) return;
+  lastText = h3State.text; lastSeen = Date.now();   // 枠に入ったままの札で、すぐまた窓が出ないように
+  closeH3(true);
+  showMsg('', 'やめました（記録していません）', 'Dibatalkan', 2500);
+};
+$('h3Yes').onclick = () => {
+  if (!h3State || $('h3Yes').disabled) return;
+  const text = h3State.text;
+  closeH3(true); lastText = '';
+  onCode(text, true);
+};
+// 図面を見ている間に画面が消えて読み込み直しになったとき、窓を出し直す
+function resumeH3() {
+  const s = LS.get('qrk.h3', null);
+  if (!s) return;
+  if (s.text && is3H(s.text) && s.w === worker && !needDayCheck() && Date.now() - s.t < 30 * 60000 && !log.some(x => x.text === s.text && x.t >= s.t)) openH3(s.text, s.seen);
+  else LS.del('qrk.h3');
+}
+
 /* ================= QR を受け取ったとき ================= */
-function onCode(raw) {
+function onCode(raw, checked) {   // checked：3H の図面を確かめたあと
   const text = String(raw || '').trim();
-  if (!text || retired || pickerOpen()) return;
+  if (!text || retired || pickerOpen() || h3State) return;
   if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった（鳴らさない・消える記録を作らない）
   const now = Date.now();
   // 同じQRが枠に入ったままのあいだは何もしない
@@ -807,6 +904,7 @@ function onCode(raw) {
   }
   // 失敗していた同じ札を読み直したら、その記録を送り直す（新しく作らない）
   let x = log.find(i => i.text === text && i.st === 'ng');
+  if (!x && !checked && is3H(text)) { openH3(text); return; }
   if (x) {
     log = log.filter(i => i !== x);
     Object.assign(x, { t: now, w: worker, st: 'wait', err: '', next: 0, tries: 0, resumed: x.resumed || (x.tries || 0) > 0 });
@@ -958,7 +1056,7 @@ function choose(cands, r) {
 async function tick(gen) {
   if (gen !== camGen || !camOn) return;
   const t0 = performance.now();
-  if (video.readyState >= 2 && video.videoWidth && !pickerOpen() && !retired && !document.hidden) {
+  if (video.readyState >= 2 && video.videoWidth && !pickerOpen() && !h3State && !retired && !document.hidden) {
     // 映像が止まっていないか（カメラが他のアプリに取られた等）
     // iPhone は currentTime が映像なしでも進むので、届いたコマを数える requestVideoFrameCallback を使う
     if (!useRvfc && video.currentTime !== lastFrameT) { lastFrameT = video.currentTime; lastFrameAt = Date.now(); }
@@ -1250,6 +1348,7 @@ $('srvReload').onclick = ev => {
   pump();
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
   if (newDay || !worker) { openPicker(); idleMsg(); return; }
+  resumeH3();
   if (!LS.get('qrk.autostart', false)) { idleMsg(); return; }
   // 前回スキャンしていて、カメラがすでに許可済みなら自動で開始
   (async () => {
