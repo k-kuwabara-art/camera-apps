@@ -233,6 +233,10 @@
   #h3Zumen a.zumen small { font-size: 13px; margin-left: 10px; font-weight: 700; }
   .h3See { margin-top: 8px; font-size: 15px; font-weight: 800; color: var(--ng); line-height: 1.4; text-align: center; }
   .h3See.ok { color: var(--ok); }
+  .zq { display: flex; gap: 8px; margin-top: 6px; }
+  .zq button { flex: 1; min-height: 48px; border-radius: 12px; border: 2px solid #1d4e89; background: #fff; color: #1d4e89; font-size: 16px; font-weight: 800; }
+  .h3See.ok { display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+  .zno { min-height: 38px; padding: 2px 10px; border-radius: 10px; border: 2px solid #9ca3af; background: #fff; color: #374151; font-size: 12px; font-weight: 800; line-height: 1.2; vertical-align: middle; }
 
   /* 失敗のお知らせ（結果表示のすぐ下に差し込む。ボタンを隠さない。確認を押すまで消えない） */
   #alarm { background: var(--ng); color: #fff; padding: 8px 12px; display: none; }
@@ -826,9 +830,10 @@ window.addEventListener('storage', ev => {
 
 /* ================= 3H の図面確認 ================= */
 // 図面を開くまで「確認した」を押せない。図面は別の画面で開くので、その間にこの画面が消えても続けられるよう、札を覚えておく
-function openH3(text, seen) {
+function openH3(text, back) {
   const f = fieldsOf(text);
-  h3State = { text: text, seen: !!seen };
+  const b = back || {};
+  h3State = { text: text, seen: !!b.seen, ask: !!b.ask, off: !!b.off, miss: !!b.miss };
   $('h3Code').textContent = f[0] + (f[1] && /^\d+$/.test(f[1]) ? '  ×' + f[1] : '');
   $('h3Tags').innerHTML = '<span class="tag h3">3H</span>' + f.slice(2, 6).filter(t => t && t !== '-').map(t => '<span class="tag">' + esc(t) + '</span>').join('');
   drawH3(); keepH3();
@@ -836,12 +841,12 @@ function openH3(text, seen) {
   camFlash('dup', '3H'); sound.warn();
   showMsg('warn', '【3H】図面を確認してください', 'まだ記録していません / Belum tercatat', 0);
 }
-const keepH3 = () => LS.set('qrk.h3', { text: h3State.text, seen: h3State.seen, w: worker, t: Date.now() });
+const keepH3 = () => LS.set('qrk.h3', { text: h3State.text, seen: h3State.seen, ask: h3State.ask, off: h3State.off, miss: h3State.miss, w: worker, t: Date.now() });
 function drawH3() {
   if (!h3State) return;
   const z = zumenHtml(fieldsOf(h3State.text)[0]), ok = !z || h3State.seen;
   $('h3Zumen').innerHTML = z.replace('>図面</a>', '>📐 図面を見る<small>Lihat gambar</small></a>') +
-    '<div class="h3See' + (z && ok ? ' ok' : '') + '">' + (!z ? 'この記号の図面は登録されていません / Tidak ada gambar' : ok ? '✓ 図面を開きました / Sudah dibuka' : '先に図面を見てください / Buka gambar dulu') + '</div>';
+    '<div class="h3See' + (z && ok ? ' ok' : '') + '">' + zumenSee(z, h3State) + '</div>';
   $('h3Yes').disabled = !ok;
 }
 function closeH3(del) {
@@ -851,8 +856,11 @@ function closeH3(del) {
   $('h3').classList.remove('show');
 }
 $('h3Zumen').addEventListener('click', ev => {
-  if (!h3State || !ev.target.closest('a.zumen')) return;
-  h3State.seen = true; keepH3();
+  if (!h3State) return;
+  const q = ev.target.closest('button[data-zq]');
+  if (q) { zumenAnswer(h3State, q.dataset.zq === '1'); keepH3(); drawH3(); return; }
+  if (!ev.target.closest('a.zumen')) return;
+  zumenOpened(h3State); keepH3();
   setTimeout(drawH3, 0);   // 押したボタンが開き終わってから描き直す
 });
 $('h3No').onclick = () => {
@@ -864,6 +872,7 @@ $('h3No').onclick = () => {
 $('h3Yes').onclick = () => {
   if (!h3State || $('h3Yes').disabled) return;
   const text = h3State.text;
+  logH3(text, h3State);
   closeH3(true); lastText = '';
   onCode(text, true);
 };
@@ -871,12 +880,60 @@ $('h3Yes').onclick = () => {
 function resumeH3() {
   const s = LS.get('qrk.h3', null);
   if (!s) return;
-  if (s.text && is3H(s.text) && s.w === worker && !needDayCheck() && Date.now() - s.t < 30 * 60000 && !log.some(x => x.text === s.text && x.t >= s.t)) openH3(s.text, s.seen);
+  if (s.text && is3H(s.text) && s.w === worker && !needDayCheck() && Date.now() - s.t < 30 * 60000 && !log.some(x => x.text === s.text && x.t >= s.t)) openH3(s.text, s);
   else LS.del('qrk.h3');
 }
 
-/* ================= QR を受け取ったとき ================= */
-function onCode(raw, checked) {   // checked：3H の図面を確かめたあと
+/* ================= 社内 Wi-Fi につながっていないとき ================= */
+// 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（記録は携帯の電波でも送れる）。2026-12-28 ユーザー指定「対策も」
+// この画面からは図面が本当に出たか分からない。携帯の電波・圏外と分かるとき（Android）は、開いただけでは進めず「見えましたか？」と聞く
+// iPhone は電波の種類が分からないので、「出ない」を押してもらう
+function offWifi() { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); }
+function zumenOpened(s) { s.miss = false; s.off = false; s.ask = offWifi(); s.seen = !s.ask; }
+function zumenAnswer(s, yes) { s.ask = false; s.seen = yes; s.off = yes; s.miss = !yes; if (!yes) loadZumen(); }   // 番地が変わったせいかもしれないので聞き直す
+function zumenSee(z, s) {
+  if (!z) return 'この記号の図面は登録されていません / Tidak ada gambar';
+  if (s.ask) return '図面は見えましたか？ / Gambar terlihat?<div class="zq"><button type="button" data-zq="1">見えた / Ya</button><button type="button" data-zq="0">出ない / Tidak</button></div>';
+  if (s.seen) return '<span>✓ 図面を開きました</span><button type="button" class="zno" data-zq="0">出ない / Tidak</button>';
+  if (s.miss || offWifi()) return '⚠ 社内 Wi-Fi につないで、もう一度開く<br>Sambungkan Wi-Fi kantor, buka lagi';
+  return '先に図面を見てください / Buka gambar dulu';
+}
+const onNet = () => drawH3();
+window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
+if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', onNet);
+
+/* ================= 3H の図面確認の記録 ================= */// 確認したことを「集中合成管理」の 3H図面確認 シートにも 1 行残す（2026-12-28 ユーザー指定）
+// 送れなくても上の記録は止めない。端末に残しておき、あとで送り直す（同じ id は 1 行だけになる）
+const H3LOG_URL = ZUMEN_NONE_URL.split('?')[0];
+let h3Log = LS.get('qrk.h3log', []), h3Sending = false, h3Timer = 0;
+if (!Array.isArray(h3Log)) h3Log = [];
+function logH3(text, s) {
+  h3Log.push({ id: newId(), t: Date.now(), w: worker, text: text, z: !s.seen ? 0 : s.off ? 2 : 1 });   // z：1 図面を開いた／2 Wi-Fi の外で「見えた」と答えた／0 図面の登録なし
+  if (h3Log.length > 500) h3Log = h3Log.slice(-500);
+  LS.set('qrk.h3log', h3Log);
+  sendH3();
+}
+async function sendH3() {
+  clearTimeout(h3Timer);
+  if (h3Sending || retired || !h3Log.length || !isOwner()) return;
+  h3Sending = true;
+  let done = [];
+  const ctl = 'AbortController' in window ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
+  try {
+    const res = await fetch(H3LOG_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify({ api: 'addH3', app: 'レーザー', rows: h3Log.slice(0, 50) })
+    });
+    const j = JSON.parse(await res.text());
+    if (j && j.ok && j.result && Array.isArray(j.result.done)) done = j.result.done;
+  } catch (e) {} finally { clearTimeout(tm); h3Sending = false; }
+  if (retired || !isOwner()) return;   // 続きは新しく開いた画面が送る
+  if (done.length) { h3Log = h3Log.filter(x => !done.includes(x.id)); LS.set('qrk.h3log', h3Log); }
+  if (h3Log.length) h3Timer = setTimeout(sendH3, done.length ? 500 : 120000);
+}
+window.addEventListener('online', sendH3);
+
+/* ================= QR を受け取ったとき ================= */function onCode(raw, checked) {   // checked：3H の図面を確かめたあと
   const text = String(raw || '').trim();
   if (!text || retired || pickerOpen() || h3State) return;
   if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった（鳴らさない・消える記録を作らない）
@@ -1345,7 +1402,7 @@ $('srvReload').onclick = ev => {
   document.addEventListener('visibilitychange', () => { if (!retired && !document.hidden && Date.now() - zumenAt > 60000) loadZumen(); });   // 画面に戻ったら番地を聞き直す
   window.addEventListener('online', () => { if (!retired && !zumenAt) loadZumen(); });   // 電波が無くて聞けなかったときは、戻ったら聞き直す
   loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
-  pump();
+  pump(); sendH3();
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
   if (newDay || !worker) { openPicker(); idleMsg(); return; }
   resumeH3();
