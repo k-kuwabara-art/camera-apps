@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#050a18">
 <title>QR記録アプリ</title>
 <script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbxiFcvKvjW61xiBnZGUDxmr9-XAsMitB1XnyBbKlvLg_cmNenfCthj6UL-I0sZe6ily/exec';</script>
 <style>
@@ -30,8 +30,7 @@
     background: var(--dark); color: #fff; display: flex; align-items: center; gap: 8px;
     padding: calc(env(safe-area-inset-top) + 5px) 8px 5px;
   }
-  .swap { flex: none; display: flex; align-items: center; min-height: 46px; padding: 0 10px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 800; text-decoration: none; white-space: nowrap; }
-  .swap i { font-style: normal; font-size: 19px; margin-left: 5px; }
+  .swap { flex: none; display: flex; align-items: center; min-height: 46px; padding: 0 10px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 800; border: 0; white-space: nowrap; }
   #workerBtn {
     flex: 1; min-width: 0; min-height: 46px; border: 2px solid #9ca3af; border-radius: 10px;
     background: transparent; color: #fff; font-size: clamp(16px, 5.4vw, 22px); font-weight: 800;
@@ -349,24 +348,216 @@
   .h3rec i { font-style: normal; white-space: nowrap; }
   .h3rec span.ok { background: #e7f6ec; border-color: #9fd3b0; color: #14682f; }
   .h3rec span.ng { background: #fff1cc; border-color: #e3b04b; color: #7a4b00; }
+  /* ===== アプリの一覧（左上のボタンで開く。6 つのアプリで同じ部品。2026-12-29 ユーザー指定） ===== */
+  .apBtn svg { flex: none; width: 18px; height: 18px; margin-right: 6px; }
+  #apBox { position: fixed; inset: 0; z-index: 60; display: none; overflow-y: auto; overscroll-behavior: contain; color: #eaf4ff;
+    background: #060d1f radial-gradient(120% 70% at 50% 0, #17386e 0, rgba(6,13,31,0) 70%);
+    padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 12px);
+    font-family: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; line-height: 1.3; }
+  #apBox.show { display: block; }
+  #apBox * { box-sizing: border-box; }
+  .apIn { max-width: 760px; margin: 0 auto; perspective: 900px; }
+  .apTop { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .apTop b { font-size: 21px; } .apTop small { display: block; font-size: 13px; font-weight: 700; color: #a9c1da; }
+  #apClose { margin-left: auto; flex: none; min-width: 96px; height: 48px; border-radius: 12px; border: 2px solid #7f9cc0; background: #13264a; color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .apSec { margin: 18px 2px 6px; font-size: 14px; font-weight: 700; color: #a9c1da; }
+  .apGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .apT { --k: #35c9ff; position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 98px; padding: 10px 10px 10px 12px; border-radius: 14px;
+    color: #fff; text-decoration: none; border: 1px solid rgba(160,200,245,.24); border-top-color: rgba(210,235,255,.6); background: radial-gradient(120% 70% at 18% 0, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), linear-gradient(180deg, #21437c, #0c1a36);
+    box-shadow: 0 2px 0 #2c5088, 0 7px 0 #0a1834, 0 8px 0 var(--k), 0 18px 24px rgba(0,0,0,.5), 0 14px 26px -12px var(--k), inset 0 1px 0 rgba(255,255,255,.35); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .apT svg { width: clamp(46px, 8vh, 70px); height: clamp(46px, 8vh, 70px); padding: clamp(8px, 1.4vh, 13px); color: var(--k); filter: drop-shadow(0 4px 5px rgba(0,0,0,.45)); margin-bottom: 7px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.03)); box-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 16px -3px var(--k), inset 0 1px 0 rgba(255,255,255,.38); }
+  .apT b { font-size: 19px; line-height: 1.2; word-break: keep-all; } .apT small { font-size: 12px; font-weight: 700; color: #bcd0e6; margin-top: 2px; }
+  .apT:active { transform: translateY(6px); box-shadow: 0 1px 0 #2c5088, 0 2px 0 var(--k), 0 0 26px -4px var(--k), inset 0 1px 0 rgba(255,255,255,.28); }
+  .apT.now { background: linear-gradient(180deg, #35507c, #1d2f50); border-color: var(--k); box-shadow: 0 0 0 1px var(--k), 0 2px 0 #4a72ad, 0 7px 0 #14284c, 0 8px 0 var(--k), 0 0 30px -4px var(--k), inset 0 1px 0 rgba(255,255,255,.28); }
+  .apT.now::after { content: "いま ここ"; position: absolute; right: 8px; top: 8px; padding: 2px 7px; border-radius: 6px; background: var(--k); color: #06101f; font-size: 12px; font-weight: 800; }
+  .apBtn:focus-visible, .apT:focus-visible, #apClose:focus-visible { outline: 3px solid #bfeeff; outline-offset: 2px; }
+  @media (min-height: 700px) { .apT { min-height: clamp(116px, 20.5vh, 196px); } .apT svg { width: clamp(70px, 11vh, 100px); height: clamp(70px, 11vh, 100px); padding: 12px; border-radius: 16px; } .apT small { font-size: 13px; } }
+  @media (min-width: 900px) and (min-height: 700px) { .apT { min-height: 240px; } .apT svg { width: 116px; height: 116px; padding: 18px; border-radius: 20px; } .apT b { font-size: 21px; } }
+  /* 床の格子（止まった絵） */
+  #apBox::before { content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 60vh; z-index: -1; pointer-events: none; transform: perspective(420px) rotateX(62deg); transform-origin: 50% 100%;
+    background: repeating-linear-gradient(90deg, rgba(79,216,255,.42) 0 1px, rgba(79,216,255,0) 1px 56px), repeating-linear-gradient(0deg, rgba(79,216,255,.42) 0 1px, rgba(79,216,255,0) 1px 56px);
+    -webkit-mask-image: linear-gradient(0deg, #000, transparent 92%); mask-image: linear-gradient(0deg, #000, transparent 92%); }
+  @media (max-width: 359px) { .apT { padding-left: 8px; padding-right: 6px; } .apT b { font-size: 17px; } .apT.now::after { font-size: 11px; padding: 1px 5px; } }
+  @media (min-width: 640px) { .apIn { max-width: 1000px; } .apGrid.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 640px) and (max-width: 759px) { .apGrid.n4 .apT { padding-left: 8px; padding-right: 4px; } .apGrid.n4 .apT b { font-size: 16px; } }   /* 広い画面：上に 2 つ、下に 4 つ */
+  @media (max-height: 480px) { #apBox::before { display: none; } .apT { min-height: 66px; padding-top: 6px; padding-bottom: 6px; } .apT svg { display: none; } .apT.now::after { top: -9px; } .apTop, #apClose { min-height: 0; height: 40px; } .apTop small { display: inline; margin-left: 8px; } .apSec { margin: 14px 2px 5px; } .apGrid { gap: 13px 10px; } }
+  @media (prefers-reduced-motion: no-preference) {
+    #apBox.show .apT { animation: apIn .32s cubic-bezier(.2,.9,.3,1.15) backwards; animation-delay: calc(var(--i) * 30ms); }
+    @keyframes apIn { from { opacity: 0; transform: translateZ(-420px) rotateX(-50deg) translateY(60px); } }
+  }
+
+  /* ===== レーザーの近未来の見た目（2026-12-29 ユーザー指定）。色・影・立体の動きだけをここで上書きする。大きさは上のまま =====
+     飾りの色は水色と桃色だけ。緑＝記録ずみ・黄＝注意・赤＝失敗 は今までどおりの意味で使う */
+  :root {
+    --ink: #f2f9ff; --sub: #b4cbe3; --line: #24436e; --bg: #050a18; --card: #0d1b38; --dark: #050a18;
+    --blue: #4fd8ff; --ok: #4dffa6; --okbg: #07402a; --warn: #ffd15c; --warnbg: #453207; --ng: #ff8c9a; --ngbg: #4d0f1c;
+    --kb: linear-gradient(180deg, #234a83, #12294f); --ks: 0 3px 0 #030813, inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  html { background: #050a18; color-scheme: dark; }
+  header { background: linear-gradient(180deg, #10244a, #070f22); border-bottom: 1px solid rgba(120,200,255,.2); }
+  .swap { background: var(--kb); color: #fff; border: 1px solid rgba(150,200,245,.34); box-shadow: var(--ks); }
+  #workerBtn { border: 1px solid rgba(150,200,245,.34); background: var(--kb); box-shadow: var(--ks); }
+  #workerBtn.need { background: #ffb52e; border-color: #ffe09a; color: #111; }
+
+  /* --- カメラ --- */
+  #neo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #neo.hit { position: fixed; z-index: 20; width: 100vw; height: 100vh; height: 100dvh; }   /* 読めた瞬間だけ画面いっぱい。押す・触るはそのまま下に届く */
+  .cam.on #neo:not(.hit) { display: none; }   /* 読み取り中は何も描かない（読む速さを落とさない） */
+  #camCover { background: #071127 radial-gradient(90% 90% at 50% 100%, #123a6e 0, rgba(7,17,39,0) 70%); }
+  .cam.gl #camCover { background: none; justify-content: flex-end; justify-content: safe flex-end; padding-bottom: 12px; }
+  .cam.err #camCover { background: #071127; justify-content: center; justify-content: safe center; }
+  #startBtn { color: #fff; background: linear-gradient(118deg, rgba(255,255,255,.2) 0, rgba(255,255,255,.06) 40%, rgba(255,255,255,0) 40.3%), radial-gradient(120% 90% at 50% 0, rgba(190,238,255,.3), rgba(190,238,255,0) 58%), linear-gradient(180deg, #126cb0, #094c8f 52%, #063465); border: 1px solid #8fdcff;
+    box-shadow: 0 6px 0 #04276b, 0 12px 24px rgba(20,130,255,.38), inset 0 1px 0 rgba(255,255,255,.75), inset 0 -10px 18px rgba(3,24,90,.4); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  .ic { width: 18px; height: 18px; vertical-align: -.22em; margin-right: 4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #startBtn .ic { width: 32px; height: 32px; vertical-align: -6px; margin-right: 8px; } #soundChip .ic { margin-right: 5px; }
+  #startBtn:active { transform: translateY(5px); box-shadow: 0 1px 0 #04276b, 0 4px 12px rgba(20,130,255,.5), inset 0 2px 0 rgba(255,255,255,.45); }
+  @media (orientation: portrait) and (min-height: 560px) { body.boot:not(.alarmOn) .cam:not(.on):not(.err) { height: clamp(236px, 44vh, 560px); height: clamp(236px, 44dvh, 560px); } }
+  #frame i { border-color: #a6f1ff; border-width: 4px; filter: drop-shadow(0 0 5px #15b8ff); }
+  .cam.hit #frame i { border-color: #fff; filter: drop-shadow(0 0 8px #4fd8ff); } .cam.bad #frame i { border-color: #ff6b7d; filter: none; } .cam.dup #frame i { border-color: #ffc93d; filter: none; }
+  #frame b { background: #fff; box-shadow: 0 0 6px 2px #ff4fc3, 0 0 18px 5px rgba(255,79,195,.55); }
+  #frame b::after { content: ""; position: absolute; left: 0; right: 0; top: -34px; height: 71px; background: linear-gradient(180deg, rgba(255,79,195,0), rgba(255,79,195,.22) 50%, rgba(255,79,195,0)); }
+  /* 読み取り中：枠の外を少し暗くして浮かせ、左右に奥から手前へ開く光の壁を立てる。枠の中（QR）には何も重ねない */
+  .cam.on #frame { overflow: visible; box-shadow: 0 0 0 1px rgba(120,225,255,.28), 0 0 26px 2px rgba(40,170,255,.35), 0 0 0 2000px rgba(3,10,30,.4); border-radius: 14px; }
+  .cam.on #frame::before, .cam.on #frame::after { content: ""; position: absolute; top: 4%; bottom: 4%; width: 110px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(79,216,255,.3), rgba(79,216,255,.04)), repeating-linear-gradient(0deg, rgba(130,232,255,.75) 0 1.5px, rgba(130,232,255,0) 1.5px 14.2%), repeating-linear-gradient(90deg, rgba(130,232,255,.75) 0 1.5px, rgba(130,232,255,0) 1.5px 22px); }
+  .cam.on #frame::before { right: calc(100% + 7px); transform-origin: 100% 50%; transform: perspective(210px) rotateY(48deg); -webkit-mask-image: linear-gradient(270deg, #000, transparent); mask-image: linear-gradient(270deg, #000, transparent); }
+  .cam.on #frame::after { left: calc(100% + 7px); transform-origin: 0 50%; transform: perspective(210px) rotateY(-48deg); -webkit-mask-image: linear-gradient(90deg, #000, transparent); mask-image: linear-gradient(90deg, #000, transparent); }
+  .cam.bad #frame::before, .cam.bad #frame::after, .cam.dup #frame::before, .cam.dup #frame::after { opacity: .25; }
+  /* 読めた瞬間：札の記号が奥から飛び出して、下のカードへ落ちる。まだ記録前なので水色（緑は記録できてから） */
+  #holo { position: fixed; z-index: 21; box-sizing: border-box; display: none; align-items: flex-end; justify-content: center; padding-bottom: 12px; perspective: 620px; pointer-events: none; }
+  #holo.go { display: flex; }
+  #neoDim { position: absolute; inset: 0; z-index: 5; opacity: 0; pointer-events: none; background: radial-gradient(90% 90% at 50% 45%, rgba(8,30,66,.9), rgba(3,10,26,.86)); }
+  #holo .pl { position: relative; max-width: 88%; padding: 8px 20px 10px; border-radius: 14px; text-align: center; color: #fff; font-weight: 800; line-height: 1.1; text-shadow: 0 1px 3px rgba(0,20,50,.7);
+    background: linear-gradient(118deg, rgba(255,255,255,.34) 0, rgba(255,255,255,.1) 34%, rgba(255,255,255,0) 34.5%), radial-gradient(110% 80% at 50% 0, rgba(200,244,255,.36), rgba(200,244,255,0) 62%), linear-gradient(180deg, rgba(18,98,160,.94), rgba(5,28,62,.94)); border: 1px solid #a9ecff; border-top: 2px solid #e2f9ff; box-shadow: 0 1px 0 #2a7fb4, 0 3px 0 #14507c, 0 7px 0 #04203a, 0 0 30px rgba(80,210,255,.5), inset 0 1px 0 rgba(255,255,255,.7); }
+  #holo .pl b { display: block; font-size: 40px; overflow-wrap: anywhere; } #holo .pl b.l2 { font-size: 31px; } #holo .pl b.l3 { font-size: 23px; } #holo .pl b.l4 { font-size: 18px; } #holo .pl small { font-size: 19px; color: #c9f4ff; }
+  /* 出てきた瞬間がいちばん明るく、止まるにつれて落ち着く */
+  #holo .pl::after { content: ""; position: absolute; inset: -2px; border-radius: 15px; opacity: 0; box-shadow: 0 0 0 2px #e8fbff, 0 0 34px 10px rgba(125,232,255,.95), 0 0 80px 22px rgba(60,180,255,.55); } #holo.go .pl::after { animation: holoGlow var(--ms, 1250ms) linear both; }
+  @keyframes holoGlow { 0%, 52% { opacity: 0; } 59%, 65% { opacity: 1; } 80%, 100% { opacity: 0; } }
+  #holo u { position: absolute; inset: 0; overflow: hidden; } #holo s { position: absolute; left: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; will-change: transform, opacity; opacity: 0; background: repeating-conic-gradient(rgba(120,228,255,.62) 0 3deg, rgba(120,228,255,0) 9deg 20deg, rgba(255,110,205,.4) 22deg 24deg, rgba(255,110,205,0) 30deg 40deg); -webkit-mask-image: radial-gradient(closest-side, #000 12%, transparent 72%); mask-image: radial-gradient(closest-side, #000 12%, transparent 72%); }
+  #holo i { position: absolute; left: 50%; top: 46%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(141,240,255,0) 74%, rgba(190,248,255,.9) 91%, rgba(141,240,255,0)); }
+  #flash.ok { background: rgba(60,190,255,.18); font-size: 0; animation-duration: .32s; }
+  body.calm #flash.ok { font-size: 110px; background: rgba(20,110,180,.6); animation-duration: .55s; }
+
+  /* --- 結果の板：厚みのある板 --- */
+  #msg { position: relative; color: var(--ink); background: linear-gradient(180deg, #1b3868, #0b1732); border: 1px solid rgba(110,165,225,.5); border-left: 6px solid #59c9f5; border-radius: 12px; margin: 3px 5px 7px;
+    box-shadow: 0 4px 0 #020610, inset 0 1px 0 rgba(255,255,255,.25); transition: none; transform-origin: 50% 0; }
+  /* 記録できた瞬間の緑の光（印は body に付ける。#msg に付けるとカードが描き直されて、押している途中のボタンが消える） */
+  #msg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: linear-gradient(105deg, rgba(200,255,230,0) 40%, rgba(200,255,230,.6) 50%, rgba(200,255,230,0) 60%) 120% 0/250% 100% no-repeat; }
+  body.okgo #msg::after { animation: okgo .52s ease-out both; }
+  @keyframes okgo { from { opacity: 1; background-position: 120% 0; box-shadow: 0 0 0 2px #7dffc0, 0 0 34px 6px rgba(77,255,166,.75); } to { opacity: 1; background-position: -60% 0; box-shadow: 0 0 0 2px rgba(125,255,192,0), 0 0 34px 6px rgba(77,255,166,0); } }
+  #msg.ok { background: linear-gradient(180deg, #0e6a48, #06291f); border-color: #4dffa6; }
+  #msg.warn { background: linear-gradient(180deg, #6b4c08, #2c1f05); border-color: #ffc93d; }
+  #msg.ng { background: linear-gradient(180deg, #7d1a2b, #360a14); border-color: #ff6b7d; }
+  #msg.go { background: linear-gradient(180deg, #1b4f95, #0b1f44); border-color: #59c9f5; --c: #b9eeff; }
+  #msg.cd.pv.ok, #msg.cd.pv.go { background: linear-gradient(180deg, #2a3548, #161d2b); border-color: #6f7f96; --c: #cfdbea; }
+  #msg .m2, .cS .cT, .cI { color: #d3e3f3; }
+  .cC, .cQ { text-shadow: 0 1px 0 rgba(0,0,0,.65), 0 3px 6px rgba(0,0,0,.45); font-variant-numeric: tabular-nums; }
+  /* 日なたでも意味が分かるように、カードの上の 1 行だけ明るい色で塗る（高さは変わらない） */
+  #msg.cd:not(.pv) .cS { margin: -7px -12px 0; padding: 7px 12px 0; border-radius: 5px 11px 0 0; box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  #msg.cd:not(.pv) .cS, #msg.cd:not(.pv) .cS .cT { color: #04213a; } #msg.cd.go:not(.pv) .cS { background: linear-gradient(180deg, #a5f0ff, #55cdf2); }
+  #msg.cd.ok:not(.pv) .cS { background: linear-gradient(180deg, #6dffb8, #35e291); } #msg.cd.ok:not(.pv) .cS, #msg.cd.ok:not(.pv) .cS .cT { color: #03281a; }
+  #msg.cd.warn:not(.pv) .cS { background: linear-gradient(180deg, #ffdc82, #ffc53d); } #msg.cd.warn:not(.pv) .cS, #msg.cd.warn:not(.pv) .cS .cT { color: #2a1c00; }
+  #msg.cd.ng:not(.pv) .cS { background: linear-gradient(180deg, #e0344c, #c01c34); } #msg.cd.ng:not(.pv) .cS, #msg.cd.ng:not(.pv) .cS .cT { color: #fff; }
+  .cC.l3, .cC.l4, .pv .cC, .pv .cQ { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .h3c { text-shadow: none; }
+  .sd { background: #ffe066; color: #111; text-shadow: none; }
+  .cB button, .acts button, .rl > .del, .tools button, #srvReload, .zno, .dlg .btns button { background: var(--kb); color: #fff; border: 1px solid #6fa5d6; box-shadow: var(--ks); }
+  .tools button, #srvReload { border-color: rgba(150,200,245,.34); }
+  .cB .re, .acts .re { border-color: #4fd8ff; color: #c9f4ff; } .rl > .del, .acts .del { border-color: #ff8c9a; color: #ffd0d6; }
+  a.zumen { background: linear-gradient(180deg, #1c5f86, #0d3350); color: #dff7ff; border: 1px solid #59c9f5; box-shadow: var(--ks); }
+  button:active, a.zumen:active { filter: brightness(1.25); }
+  .cB button:active, .cB a.zumen:active, .tools button:active, .rl > .del:active, a.zumen.zi:active { transform: translateY(2px); }
+
+  /* --- 下の帯 --- */
+  .tools { background: linear-gradient(180deg, #10244a, #070f22); border-top: 1px solid rgba(120,200,255,.2); }
+  .tools button.on { background: #ffd15c; color: #111; border-color: #fff0c4; }
+  #stopBtn { background: linear-gradient(118deg, rgba(255,255,255,.18) 0, rgba(255,255,255,.05) 40%, rgba(255,255,255,0) 40.3%), linear-gradient(180deg, #11446f, #0a2748); border-color: #4aa9d2; border-top-color: #c4eeff; box-shadow: 0 4px 0 #041a3a, 0 0 14px rgba(40,170,240,.24), inset 0 1px 0 rgba(255,255,255,.4); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  #stopBtn.run { background: linear-gradient(180deg, #2a4f86, #142c54); border-color: rgba(150,200,245,.5); }
+  body.boot .cam:not(.on):not(.err) ~ .tools #stopBtn { background: none; border-color: rgba(150,200,245,.34); box-shadow: none; color: #b9d0e8; font-size: 15px; font-weight: 700; text-shadow: none; }   /* はじめの画面の主役は「スキャン開始」だけ */
+
+  /* --- 一覧：1 行ずつ段になった板 --- */
+  .scroll { overflow-x: hidden; background: #050a18; scrollbar-width: thin; scrollbar-color: #2f6fa8 #071127; }
+  .sum { background: linear-gradient(180deg, #142b55, #0b1833); border-bottom: 1px solid #2f6fa8; }
+  .sum .td b { display: inline-block; color: #8df0ff; }
+  #net { background: transparent; color: #fff; } #net.busy { background: var(--warnbg); border-color: #ffc93d; } #net.off { background: #c81e34; color: #fff; } #net.off:not([data-ng]) { background: #ffd15c; color: #2a1c00; }
+  .list { border-top: 0; }
+  .it, .it.dup, .it.full, .it.ng { background: linear-gradient(180deg, #172f59, #0e1e3d); border-bottom: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 #030813; }
+  .it.dup, .it.full { background: linear-gradient(180deg, #4a380d, #2a2008); } .it.ng { background: linear-gradient(180deg, #5a1522, #300b13); }
+  .rw { color: inherit; } .rs { margin-left: auto; } .qty { margin-left: 0; font-variant-numeric: tabular-nums; } .rs > span:last-child { font-variant-numeric: tabular-nums; }
+  .code:not(.l2):not(.l3):not(.l4) ~ .qty { min-width: 48px; text-align: right; } .rl > .del { margin-right: 6px; }
+  .st.ok { background: rgba(77,255,166,.12); box-shadow: inset 0 0 0 1px rgba(77,255,166,.35); } .st.wait, .st.send, .st.chk { background: #ffd15c; color: #2a1c00; } .st.ng { background: #d3203a; color: #fff; }   /* 困った行だけ目立たせる */
+  .tag { background: #26436f; color: #e2eefb; } .tag.h3 { background: #fee2e2; color: #b91c1c; }
+  .empty, .foot { color: #9db4cc; }
+  details.srv { background: #0d1b38; border-color: #2f5a8c; } #srvList li { border-top-color: #24436e; }
+  .h3rec span { background: #233a5e; border-color: #48699a; color: #dbe8f6; } .h3rec span.ok { background: #0b4a32; border-color: #2fae78; color: #c9ffe4; } .h3rec span.ng { background: #5a400a; border-color: #d9a32f; color: #ffeabb; }
+  #storeWarn { color: #ffd9de; border: 1px solid #ff6b7d; }
+  #alarm { margin: 0 5px 4px; padding: 5px 10px; border: 1px solid #ff9aa8; border-radius: 12px; background: linear-gradient(180deg, #d8263f, #a81228); box-shadow: 0 3px 0 #3d0610, inset 0 1px 0 rgba(255,255,255,.38); }
+  #alarm button { color: #a30f24; } #alarm button.sub { color: #fff; }
+
+  /* --- 窓 --- */
+  .overlay { background: #060d1f radial-gradient(120% 70% at 50% 0, #17386e 0, rgba(6,13,31,0) 70%); }
+  #pickGrid button { color: #fff; background: linear-gradient(160deg, #234a83, #0f2145); border: 1px solid #59c9f5; box-shadow: 0 5px 0 #030813, inset 0 1px 0 rgba(255,255,255,.3); }
+  #pickGrid button:active { transform: translateY(4px); box-shadow: 0 1px 0 #030813; }
+  #pickGrid button.cur { background: linear-gradient(160deg, #ffd66b, #e29a12); color: #1a1200; border: 3px solid #fff0c4; }
+  .ovFoot button { background: #13264a; } #retired .big { color: #04121f; }
+  .dlg .box { background: linear-gradient(180deg, #1a315a, #0b1732); border: 1px solid #ff6b7d; border-top: 8px solid #ff3d55; box-shadow: 0 10px 40px rgba(0,0,0,.7); }
+  .dlg .tagline { background: #0a1530; border-color: #35588a; } .dlg .btns { background: #0b1732; }
+  .dlg .btns .go { background: linear-gradient(180deg, #2b9bff, #0a55d6); border-color: #a5e8ff; } .dlg .btns .go:disabled { background: #47566c; border-color: #6d7d95; color: #cdd8e6; box-shadow: none; }
+  .dlg .btns .go.noz, .dlg .btns .go.noz:disabled { background: #b45309; border-color: #ffc27a; color: #fff; }
+  #h3Zumen a.zumen { background: linear-gradient(180deg, #1f86c4, #0d4676); border: 2px solid #a5e8ff; }
+  @media (orientation: portrait) {   /* 案内はカメラの下に 1 行で */
+    #frame { top: 46.5%; } #holo { padding-bottom: 30px; }
+    .camHint { left: 0; right: 0; bottom: 0; width: auto; padding: 2px 6px 3px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; line-height: 1.25; background: rgba(3,9,22,.8); }
+    body.alarmOn .camHint { display: none; } body.alarmOn #frame { top: 50%; }
+  }
+  @media (orientation: portrait) and (max-width: 379px) { .camHint { font-size: 12.5px; } }
+  @media (max-height: 760px) and (orientation: portrait), (max-height: 500px) { #msg { margin: 2px 4px 5px; } #msg.cd:not(.pv) .cS { margin: -4px -10px 0; padding: 4px 10px 0; } }
+  @media (orientation: landscape) and (max-height: 500px) { #frame { top: 46%; } .camHint { left: 0; right: 0; bottom: 0; width: auto; padding: 1px 6px 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; background: rgba(3,9,22,.85); } body.alarmOn #frame { top: 50%; } #alarm { margin: 0 3px 3px; padding: 2px 8px; } }
+  @media (orientation: landscape) and (max-height: 440px) { #msg.cd:not(.pv) .cS { margin: -3px -10px 0; padding: 3px 10px 0; } #holo { padding-bottom: 8px; } #holo .pl { padding: 3px 14px 5px; } }
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) { .code:not(.l2):not(.l3):not(.l4) ~ .qty { min-width: 74px; } .ic { width: 21px; height: 21px; } #holo .pl b { font-size: 52px; } #holo .pl small { font-size: 24px; } }
+  @media (orientation: landscape) and (max-height: 440px) {   /* 低い横画面：ボタンは右、立体は左 */
+    .cam:not(.err) #startBtn { min-height: 56px; font-size: 20px; line-height: 1.15; } #startBtn .ic { width: 24px; height: 24px; vertical-align: -4px; }
+    .cam.gl:not(.err) #camCover { justify-content: center; justify-content: safe center; align-items: flex-end; padding: 4px 10px; } .cam.gl:not(.err) #startBtn { width: 58%; }
+    #msg { margin: 0 3px 4px; } #holo .pl b { font-size: 24px; } #holo .pl small { font-size: 14px; } }
+  /* ===== 2026-12-29 の直し：待ちだけなら黄色（赤は失敗だけ）・失敗中も今の札を見せる・短い記号は割らない ===== */
+  #net.off:not([data-ng]) { background: #ffd15c; color: #2a1c00; }
+  #srvReload { white-space: nowrap; }
+  @media (min-width: 360px) { .rw .code.nb { min-width: min-content; overflow-wrap: normal; } .rw .code.nb .nw { white-space: nowrap; } .rw .code.nb wbr { display: none; } }
+  @media (max-width: 379px) { .it.wait .rs > span:last-child { display: none; } .it.full .rs { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.15; } }
+  @media (max-width: 429px) { .it.wait .rw { gap: 4px; } }
+  .it.wait .rs, .it.dup .rs { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.15; }   /* 待ちの行は「取消」があって狭いので、印と時刻を 2 段に（前の日の札は時刻が長い） */
+  @media (max-width: 429px) and (orientation: portrait) { #alarm .a1 { font-size: 15.5px; } }
+  @media (max-width: 379px) and (orientation: portrait) { #alarm .a1 { font-size: 14px; } }
+  body.alarmOn .camHint { display: none; }
+  @media (orientation: landscape) and (max-height: 440px) {
+    .cam:not(.err) #startBtn { min-height: 56px; font-size: 20px; line-height: 1.15; } #camCover { padding-top: 4px; padding-bottom: 4px; }
+    body.alarmOn #msg.cd { display: grid; } #alarm.show { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; }
+    #alarm .a1 { font-size: 15px; } #alarm .a2 { grid-column: 1; margin: 0; -webkit-line-clamp: 1; } #alarm .ab { grid-column: 2; grid-row: 1 / 3; margin: 0; gap: 6px; } #alarm button { flex: none; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+  }
+  @media (orientation: landscape) and (max-height: 440px) and (min-width: 700px) { #alarm.show { height: 56px; padding-top: 2px; padding-bottom: 2px; box-sizing: border-box; overflow: hidden; } #alarm .a1 { grid-row: 1 / 3; white-space: normal; font-size: 13px; line-height: 1.25; } #alarm .a2 { display: none; } #alarm button { padding: 0 8px; font-size: 13px; } }
+  @media (orientation: landscape) and (max-height: 330px) { body.alarmOn #msg.cd .cS { grid-column: 2; grid-row: 2; align-self: center; margin: 0; padding: 3px 8px; border-radius: 7px; white-space: nowrap; font-size: 13px; } body.alarmOn #msg.cd .cS small, body.alarmOn #msg.cd .cS .cT { display: none; } body.alarmOn #msg.cd { min-height: 44px !important; } body.alarmOn .app { grid-template-rows: auto minmax(60px, 1fr) auto auto auto; } }
+  @media (orientation: portrait) and (max-width: 899px) { a.zumen.zi { font-size: 11.5px; } #srvReload { min-height: 44px; } #alarm button { min-height: 48px; } }   /* 手袋で押しやすく。行の「図面」は隣と間を空けるため高さは 40 のまま */
+  @media (orientation: portrait) and (max-height: 620px) { body.alarmOn .scroll .sec { display: none; } }   /* 小さい画面の失敗中は、説明の行より札を見せる */
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <a class="swap" id="swap" href="../yousetsu-qr/" title="溶接 の記録へ" aria-label="レーザー（押すと 溶接 の記録へ）">レーザー<i>⇄</i></a>
+    <button class="swap apBtn" id="apBtn" type="button" aria-label="アプリの一覧（いま レーザー）" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg>レーザー</button>
     <button id="workerBtn" type="button"><small class="ar">担当</small><span class="nm" id="workerName">名前を選ぶ</span><small>▼</small></button>
   </header>
 
   <div class="cam" id="cam">
     <video id="video" playsinline muted autoplay></video>
     <div id="frame"><i></i><i></i><i></i><i></i><b></b></div>
+    <canvas id="neo" aria-hidden="true"></canvas>
     <div id="flash"></div>
+    <div id="holo" aria-hidden="true"></div>
     <div class="zoomTag" id="zoomTag"></div>
-    <button id="soundChip" type="button">🔇 タップで音ON</button>
+    <button id="soundChip" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg>タップで音ON</button>
     <div class="camHint">QRを1枚だけ枠の中へ / Satu QR ke dalam kotak</div>
     <div id="camCover">
-      <button id="startBtn" type="button">📷 スキャン開始<small>Mulai scan</small></button>
+      <button id="startBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>スキャン開始<small>Mulai scan</small></button>
       <div id="camErr"></div>
       <button id="extBtn" type="button">ブラウザで開く / Buka di browser</button>
     </div>
@@ -395,12 +586,12 @@
       <summary>全体の最近の記録（サーバー 20件）<button id="srvReload" type="button">↻ 更新</button></summary>
       <ul id="srvList"><li class="empty">開くと読み込みます</li></ul>
     </details>
-    <div class="foot">QR記録アプリ v3</div>
+    <div class="foot">QR記録アプリ v4</div>
   </div>
 
   <div class="tools">
-    <button id="torchBtn" type="button" hidden>💡 ライト</button>
-    <button id="zoomBtn" type="button" hidden>🔍 1倍</button>
+    <button id="torchBtn" type="button" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9z"/></svg>ライト</button>
+    <button id="zoomBtn" type="button" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>1倍</button>
     <button id="stopBtn" type="button">▶ 読み取りを始める<small>Mulai</small></button>
   </div>
 </div>
@@ -434,6 +625,47 @@
   <button class="big" id="takeBack" type="button">この画面で使う / Pakai di sini</button>
 </div>
 
+<div id="apBox" role="dialog" aria-modal="true" aria-label="アプリの一覧"></div>
+<script>
+/* ================= アプリの一覧（6 つのアプリで同じ部品。2026-12-29 ユーザー指定） ================= */
+// 移る前に確かめたいことがあるアプリは window.appsGuard を用意する：false＝移らない／'kiita'＝もう聞いた
+(function () {
+  const HERE = 'qr-kiroku', btn = document.getElementById('apBtn'), box = document.getElementById('apBox');
+  const ico = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  // 立体の絵：板を斜め上から見た形（上の面・左の面・右の面）。x,y＝上の面の中心、w＝半分の幅、t＝厚み
+  const ita = (x, y, w, t) => { const h = w / 2, m = 'M' + x + ' '; return '<g fill="currentColor" stroke="none"><path opacity=".62" d="M' + (x - w) + ' ' + y + 'l' + w + ' ' + h + 'v' + t + 'l' + -w + ' ' + -h + 'z"/><path opacity=".36" d="M' + (x + w) + ' ' + y + 'l' + -w + ' ' + h + 'v' + t + 'l' + w + ' ' + -h + 'z"/><path d="' + m + (y - h) + 'l' + w + ' ' + h + 'l' + -w + ' ' + h + 'l' + -w + ' ' + -h + 'z"/><path fill="#fff" opacity=".38" d="' + m + (y - h) + 'l' + w + ' ' + h + 'l' + -w + ' ' + h + 'l' + -w + ' ' + -h + 'z"/></g>'; };
+  const hi = p => '<g stroke="#fff" stroke-width="1.6">' + p + '</g>';
+  const APPS = [
+    ['QRを読んで記録', [
+      ['qr-kiroku', '/camera-apps/qr-kiroku/', 'レーザー', 'レーザーの記録 / Laser', '#35d6ff', ita(12, 16, 10, 2.5) + '<path fill="currentColor" stroke="none" d="M8.500 1h7v4.500L12 9 8.500 5.500z"/>' + hi('<path d="M12 9v7M12 16l-3.500-2M12 16l3.500-2"/>')],
+      ['yousetsu-qr', '/camera-apps/yousetsu-qr/', '溶接', '仮付・溶接・検査 / Las', '#ffa63d', ita(12, 17, 10, 2) + ita(8, 11.5, 5, 3.5) + '<path stroke-width="3" d="M21 2l-5.500 8"/>' + hi('<path d="M14.500 11.500v5M12 14h5M12.700 12.200l3.600 3.600M16.300 12.200l-3.600 3.600"/>')]]],
+    ['リストでチェック', [
+      ['shuseki', '/shuseki/', '集積チェック', '集積リスト', '#6ea8ff', ita(12, 7, 9.5, 9.5)],
+      ['gousei', '/shuseki/gousei/', '集中合成チェック', '集中合成リスト', '#c79bff', ita(15.5, 6, 7, 6) + ita(8, 12.5, 7, 6)],
+      ['mie', '/shuseki/mie/', '三重集積チェック', '三重の集積リスト', '#cfdcec', ita(12, 16.5, 9.5, 2.5) + ita(12, 11.5, 9.5, 2.5) + ita(12, 6.5, 9.5, 2.5)],
+      ['komono', '/shuseki/komono/', '菰野材料集積', '菰野の溶接材料', '#ff8fa8', ita(7.5, 14.5, 6.5, 3) + ita(16.5, 14.5, 6.5, 3) + ita(12, 7, 6.5, 3.5)]]]
+  ];
+  let i = 0;
+  box.innerHTML = '<div class="apIn"><div class="apTop"><b>アプリをえらぶ <small>Pilih aplikasi</small></b><button type="button" id="apClose">✕ 閉じる</button></div>' +
+    APPS.map(g => '<div class="apSec">' + g[0] + '</div><div class="apGrid n' + g[1].length + '">' + g[1].map(a =>
+      '<a class="apT' + (a[0] === HERE ? ' now" aria-current="page' : '') + '" href="' + a[1] + '" style="--k:' + a[4] + ';--i:' + (i++) + '">' + ico(a[5]) + '<b>' + a[2].replace('チェック', '<wbr>チェック') + '</b><small>' + a[3] + '</small></a>').join('') + '</div>').join('') + '</div>';
+  const isOpen = () => box.classList.contains('show');
+  const set = on => { box.classList.toggle('show', on); btn.setAttribute('aria-expanded', on); if (on) box.scrollTop = 0; else if (window.appsClosed) window.appsClosed(); };
+  const close = () => { if (isOpen()) { set(false); btn.focus({ preventScroll: true }); } };
+  window.appsOpen = isOpen;
+  btn.onclick = () => { set(true); document.getElementById('apClose').focus({ preventScroll: true }); };
+  box.addEventListener('click', ev => {
+    const a = ev.target.closest('a.apT');
+    if (!a) { if (!ev.target.closest('.apTop b')) close(); return; }        // 札の外を押したら閉じる
+    if (a.classList.contains('now')) { ev.preventDefault(); close(); return; }
+    const g = window.appsGuard ? window.appsGuard() : true;
+    if (g === false) { ev.preventDefault(); return; }
+    if (g !== 'kiita' && navigator.onLine === false && !confirm('電波がないので、移った先が開けないかもしれません。\n移りますか？\n\nTidak ada sinyal. Tetap pindah?')) ev.preventDefault();
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && isOpen()) { ev.stopPropagation(); close(); } }, true);
+  window.addEventListener('pageshow', ev => { if (ev.persisted) set(false); });   // 「戻る」で帰ってきたら閉じておく
+})();
+</script>
 <script>
 (function () {
 'use strict';
@@ -540,6 +772,7 @@ const sound = {
   ng() { tone(220, 450, 'square', 0, 0.18); buzz([200, 80, 200]); }
 };
 function camFlash(cls, mark) {
+  if (cls !== 'ok') neoTry(neoStop);
   const c = $('cam'), f = $('flash');
   c.classList.remove('hit', 'bad', 'dup');
   f.className = ''; f.textContent = mark || '';
@@ -554,7 +787,7 @@ function idleMsg() {
   if (h3State) showMsg('warn', '【3H】図面を確認してください', 'まだ記録していません / Belum tercatat', 0);
   else if (!camOn && starting && wantCam) showMsg('', 'カメラを準備中…', 'Menyiapkan kamera');   // 止めたあとの片付け中は「止まっています」
   else if (x) drawCard(x, true);   // ふだんは最後に読んだ札を出しておく
-  else if (camOn) showMsg('', '📷 読み取り中…', 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat');
+  else if (camOn) showMsg('', '読み取り中…', 'QRを枠に入れるだけで自動で記録します / Otomatis tercatat');
   else showMsg('', '止まっています', '「スキャン開始」を押すと読み取りを始めます / Tekan Mulai');
 }
 
@@ -589,7 +822,7 @@ $('pickGrid').onclick = ev => {
   LS.set('qrk.worker', worker); LS.set('qrk.workerDay', workerDay);
   renderWorker(); renderList();
   closePicker();
-  showMsg('ok', '担当：' + worker, camOn ? 'このまま読み取りを続けられます' : 'カメラを開きます', 2500);
+  showMsg('', '担当：' + worker, camOn ? 'このまま読み取りを続けられます' : 'カメラを開きます', 2500);
   if (!camOn) startCam();
   replayPending();
 };
@@ -765,7 +998,7 @@ function rowHtml(x, o) {     // o: force=いつも開く / cls / mark=状態の�
   // 閉じていても見せるもの：取り消せる札と見分けにくい札の中身、寸法、ほかの人の名前
   const ln = open ? [] : [x.st === 'wait' || sameSet.has(sameKey(x)) ? fudaTags(f) : '', x.dim ? '📏 ' + x.dim + ' mm' : '', x.w !== worker ? '👤 ' + x.w : ''].filter(Boolean);
   return '<li class="it ' + x.st + (o.cls || '') + (open ? ' open' : '') + '" data-id="' + id + '"><div class="rl">' +
-    '<button type="button" class="rw" data-a="op" data-id="' + id + '" aria-expanded="' + open + '"><span class="code' + lenCls(f[0]) + '">' + symHtml(f[0]) + h3Mark(x.text) + '</span>' +
+    '<button type="button" class="rw" data-a="op" data-id="' + id + '" aria-expanded="' + open + '"><span class="code' + lenCls(f[0]) + (f[0].length <= 6 ? ' nb' : '') + '">' + '<span class="nw">' + symHtml(f[0]) + '</span>' + h3Mark(x.text) + '</span>' +
     '<span class="rs">' + o.mark + '<span>' + hm(x.t) + '</span></span><span class="qty">' + qtyHtml(f) + '</span></button>' +
     (x.st === 'wait' ? '<button type="button" class="del" data-a="del" data-id="' + id + '">取消</button>' : '') + z + '</div>' +
     (open ? '<div class="more">' + o.more + '</div>' : ln.length ? '<div class="ln">' + ln.map(s => '<span>' + esc(s) + '</span>').join('') + '</div>' : '') + (is3H(x.text) ? h3RecHtml(f[0], f[4], f[3]) : '') + '</li>';
@@ -792,6 +1025,7 @@ function drawCard(x, prev) {
     el.className = cls; el.innerHTML = h; el.style.minHeight = '';
   }
   cardOn = true; cardHtml = h; cardH = el.offsetHeight;
+  neoTry(() => neoCard(x));
 }
 function cardTick() { if (!cardOn) return; const x = cardItem(); if (x) drawCard(x); else idleMsg(); }
 function otherMsg(...a) { freshId = ''; showMsg(...a); }   // 記録しなかった札の知らせ。このあとに戻すカードは「前回」になる
@@ -805,14 +1039,16 @@ function showMsg(kind, m1, m2, holdMs) {
   if (holdMs) msgTimer = setTimeout(idleMsg, holdMs);
 }
 function stopLbl(ja, id) { $('stopBtn').innerHTML = ja + '<small>' + id + '</small>'; }
-// もう片方のアプリへ移る前に、送っていない記録があれば知らせる（iPhone は画面を閉じるときの確認が出ないため）
+// ほかのアプリへ移る前に、送っていない記録があれば知らせる（iPhone は画面を閉じるときの確認が出ないため）
 let leaving = false;
-$('swap').onclick = ev => {
+window.appsClosed = () => { if (lastText) lastSeen = Date.now(); };   // 一覧を閉じたとき、枠に入ったままの札を読み直さない
+window.appsGuard = () => {
   const n = retired ? 0 : log.filter(isPend).length;
-  if (!n) return;
-  if (!storeOk) { ev.preventDefault(); alert('この端末に保存できないため、いま移ると、送っていない記録 ' + n + ' 件が消えます。\n送信待ちが 0 になってから移ってください。\n\nJangan pindah dulu. ' + n + ' data belum terkirim akan hilang.'); return; }
-  if (!confirm('まだ送っていない記録が ' + n + ' 件あります。\n移ると、このアプリをまた開くまで送られません。\n移りますか？\n\nAda ' + n + ' data belum terkirim. Tetap pindah?')) { ev.preventDefault(); return; }
+  if (!n) return true;
+  if (!storeOk) { alert('この端末に保存できないため、いま移ると、送っていない記録 ' + n + ' 件が消えます。\n送信待ちが 0 になってから移ってください。\n\nJangan pindah dulu. ' + n + ' data belum terkirim akan hilang.'); return false; }
+  if (!confirm('まだ送っていない記録が ' + n + ' 件あります。\n移ると、このアプリをまた開くまで送られません。\n移りますか？\n\nAda ' + n + ' data belum terkirim. Tetap pindah?')) return false;
   leaving = true; setTimeout(() => { leaving = false; }, 5000);
+  return 'kiita';
 };
 function cardState(x) {
   const matsu = offline || navigator.onLine === false || (x.tries || 0) > 0;
@@ -843,14 +1079,14 @@ function renderList() {
   const shown = pinned.concat(log.filter(x => x.st === 'ok').slice(0, 60)).sort((a, b) => b.t - a.t);
   setPeers(shown.map(x => fieldsOf(x.text)[0])); setSame(shown);
   $('list').innerHTML = shown.length ? shown.map(itemHtml).join('') : '<li class="empty">まだありません</li>';
-  renderStats();
+  neoRow(); renderStats();
 }
 function renderStats() {
   const today = dayKey(Date.now());
   const pend = log.filter(isPend).length;
   const ng = log.filter(x => x.st === 'ng').length;
-  $('todayN').textContent = countToday(worker);
-  const n = $('net');
+  $('todayN').textContent = countToday(worker); neoCount();
+  const n = $('net'); n.toggleAttribute('data-ng', !!ng);
   n.className = ng || offline ? 'off' : (pend ? 'busy' : 'ok');
   $('netT').textContent = ng ? '✗ 失敗 ' + ng + (pend ? '・待ち ' + pend : ' Gagal') : offline ? 'オフライン・待ち ' + pend : pend ? '↑ 送信待ち ' + pend + ' Menunggu' : '✓ 送信ずみ Terkirim';
   cardTick();
@@ -904,6 +1140,7 @@ function updateAlarm() {
   $('alarmD').textContent = ngLine(ngs[0]);
 }
 function alarm(x) {
+  neoTry(neoStop);
   const ngs = log.filter(i => i.st === 'ng');
   $('alarmT').textContent = ngs.length + '件 記録できませんでした / Gagal tercatat';
   $('alarmD').textContent = ngLine(x);
@@ -1013,7 +1250,7 @@ const keepH3 = () => LS.set('qrk.h3', { text: h3State.text, seen: h3State.seen, 
 function drawH3() {
   if (!h3State) return;
   const z = zumenHtml(fieldsOf(h3State.text)[0]), st = zumenState(z, h3State);
-  $('h3Zumen').innerHTML = z.replace('>図面</a>', '>📐 図面を見る<small>Lihat gambar</small></a>') +
+  $('h3Zumen').innerHTML = z.replace('>図面</a>', '>' + ICO_ZU + ' 図面を見る<small>Lihat gambar</small></a>') +
     '<div class="h3See' + (st === 1 ? ' ok' : '') + '">' + zumenSee(z, h3State) + '</div>';
   $('h3Yes').disabled = st < 0; zumenYes($('h3Yes'), st, '確認した・記録する', 'Sudah dicek, catat');
 }
@@ -1171,7 +1408,7 @@ window.addEventListener('online', () => { if (!retired && !h3Read) loadH3(); });
 
 /* ================= QR を受け取ったとき ================= */function onCode(raw, checked) {   // checked：3H の図面を確かめたあと
   const text = String(raw || '').trim();
-  if (!text || retired || pickerOpen() || h3State) return;
+  if (!text || retired || pickerOpen() || h3State || appsOpen()) return;
   if (!isOwner()) { retire(); return; }   // 別の画面が送る係になった（鳴らさない・消える記録を作らない）
   const now = Date.now();
   // 同じQRが枠に入ったままのあいだは何もしない
@@ -1210,6 +1447,7 @@ window.addEventListener('online', () => { if (!retired && !h3Read) loadH3(); });
   camFlash('ok', '✓'); sound.ok();
   drawCard(x, false);
   pump();
+  neoTry(() => neoHit(x));   // 送るほうを先に
 }
 
 /* ================= カメラと読み取り ================= */
@@ -1347,8 +1585,9 @@ function choose(cands, r) {
 
 async function tick(gen) {
   if (gen !== camGen || !camOn) return;
+  if (!detector && Date.now() - neoAt < 300 && $('neo').classList.contains('hit')) { loopTimer = setTimeout(() => tick(gen), 40); return; }   // 読み取りの計算が画面を止める端末（iPhone）では、札が割れている間だけ待つ
   const t0 = performance.now();
-  if (video.readyState >= 2 && video.videoWidth && !pickerOpen() && !h3State && !retired && !document.hidden) {
+  if (video.readyState >= 2 && video.videoWidth && !pickerOpen() && !h3State && !appsOpen() && !retired && !document.hidden) {
     // 映像が止まっていないか（カメラが他のアプリに取られた等）
     // iPhone は currentTime が映像なしでも進むので、届いたコマを数える requestVideoFrameCallback を使う
     if (!useRvfc && video.currentTime !== lastFrameT) { lastFrameT = video.currentTime; lastFrameAt = Date.now(); }
@@ -1480,6 +1719,7 @@ function startCam() {
 function stopCam() {
   camGen++;
   camOn = false;
+  neoTry(neoStop);   // 読んだ直後に止めたとき、幕と札を残さない
   clearTimeout(loopTimer);
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null; track = null;
@@ -1534,7 +1774,7 @@ function applyZoom() {
   if (!track || zoomSteps.length < 2) return;
   const z = zoomSteps[zoomIdx];
   track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
-  $('zoomBtn').textContent = '🔍 ' + z + '倍';
+  $('zoomBtn').innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>' + z + '倍';
   $('zoomBtn').classList.toggle('on', z !== 1);
   $('zoomTag').textContent = 'ズーム ' + z + '倍';
   $('zoomTag').style.display = z !== 1 ? 'block' : 'none';
@@ -1623,6 +1863,321 @@ $('srvReload').onclick = ev => {
   ev.preventDefault(); ev.stopPropagation();   // 押しても一覧を閉じない
   if ($('srv').open) loadServerHistory(); else $('srv').open = true;   // 閉じていたら開く（toggle で読み込む）
 };
+
+/* ================= 近未来の立体（2026-12-29 ユーザー指定）。飾りだけ。ここで失敗しても記録は止めない ================= */
+// ・カメラを開く前：鋼の QR が組み上がり、舞い上がって H 形の鋼に組み変わり、レーザーが切って、また QR に戻る（火花・熱の跡・床への映り込み。傾きと指で向きが変わる）
+// ・読めた瞬間：カメラに写った本物の札が 21×21 枚に割れて手前へ渦を巻き、空中で記号の字に組み上がり、札になって下のカードへ落ちる（水色）
+// ・記録できた瞬間：カードに緑の光が走る（緑＝記録ずみ。電波がなくて送れていないうちは光らない）
+// ・読み取り中は何も描かない。端末の「動きを減らす」設定のとき、絵を描くのが遅い端末では、出さない
+const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+if (calm) document.body.classList.add('calm');
+const neoTry = f => { try { return f(); } catch (e) { return null; } };
+const NEO_LONG = 1250, NEO_SHORT = 720;   // 読めた瞬間の動きの長さ。続けて読んでいるときは短いほう（次の札を待たせない）
+let NEO_MS = NEO_LONG, neoGoal = null;   // neoGoal：かけらが組み上がる字と、その場所
+let neoId = '', neoAt = 0, neoN = '', neoOkId = '', neoPush = null;
+let neoWake = () => {}, neoBurst = () => {}, neoKill = () => {}, neoCan = () => false, neoRe = 0;   // neoCan：かけらを描けるか
+let neoAn = [], neoNami = 0;   // 幕と案内の動き（注意が出たらすぐ止める）／一覧の波の始まり
+const neoAnOff = () => { neoAn.forEach(a => a && a.cancel()); neoAn = []; };
+const HIRA = 'perspective(700px) translateZ(0px) translateY(0px) rotateX(0deg)', NAMI = [{ transform: HIRA, filter: 'brightness(1)' }, { transform: 'perspective(700px) translateZ(26px) translateY(4px) rotateX(-24deg)', filter: 'brightness(1.6)', offset: .35 }, { transform: HIRA, filter: 'brightness(1)' }];
+/** 札が落ちた勢いで、一覧の行が上から順に波を打つ。送信で一覧が描き直されても続きから動く */
+function neoWave() { if (Date.now() - neoNami < 580) [...$('list').children].slice(0, 9).forEach((li, k) => neoMove(li, NAMI, 300, neoNami + k * 34, 'ease-out')); }
+/** at：動きが始まった時刻（先の時刻なら、その時まで待って始まる） */
+const neoMove = (el, kf, ms, at, ez) => neoTry(() => { const a = el.animate(kf, { duration: ms, easing: ez || 'cubic-bezier(.2,.9,.3,1)' }); if (at) a.currentTime = Date.now() - at; return a; });
+/** 新しく読んだ札 */
+function neoHit(x) {
+  NEO_MS = Date.now() - neoAt < 5000 ? NEO_SHORT : NEO_LONG;
+  neoId = x.id; neoAt = Date.now();
+  document.body.classList.remove('okgo');   // 前の札の緑の光を、まだ送信中の次の札に残さない
+  neoNami = 0;
+  if (calm) return;
+  const can = !!neoTry(neoCan); if (!can) NEO_MS = NEO_SHORT;   // かけらを描けない端末では、暗くせずに札を早く出す
+  neoTry(() => {
+    neoAnOff(); if (neoPush) neoPush.cancel();
+    const f = fieldsOf(x.text), h = $('holo'), ms = NEO_MS;
+    h.innerHTML = '<u><s></s><i></i><i></i></u><div class="pl"><b class="' + lenCls(f[0]).trim() + '">' + esc(f[0]) + '</b><small>' + qtyHtml(f) + '</small></div>';
+    const q0 = $('cam').getBoundingClientRect(); h.style.cssText = 'left:' + q0.left + 'px;top:' + q0.top + 'px;width:' + q0.width + 'px;height:' + q0.height + 'px;--ms:' + ms + 'ms';   // カメラの枠の外まで落ちて見えるように、画面に置く
+    h.classList.add('go');
+    // 割れたあとの元の札を暗く隠し、0.45 秒ごろから戻して次の札を合わせやすくする
+    let dk = $('neoDim'); if (!dk) { dk = document.createElement('div'); dk.id = 'neoDim'; $('cam').appendChild(dk); }
+    if (can) neoAn.push(neoMove(dk, [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .54 }, { opacity: 0, offset: .74 }, { opacity: 0 }], ms, 0, 'linear'),
+      neoMove(document.querySelector('.camHint'), [{ opacity: 1 }, { opacity: 0, offset: .1 }, { opacity: 0, offset: .97 }, { opacity: 1 }], ms, 0, 'linear'));   // 割れているあいだは案内を消す
+    const p = h.lastChild.getBoundingClientRect(), dy = Math.round($('msg').getBoundingClientRect().top - (p.top + p.height / 2) + 10);
+    const br = h.lastChild.firstChild.getBoundingClientRect(), wa = h.querySelectorAll('i'), ho = h.querySelector('s'), my = p.top + p.height / 2 - q0.top;
+    neoGoal = { t: f[0], x: br.left + br.width / 2, y: br.top + br.height / 2, w: br.width, m: Math.max(1.05, Math.min(2.3, q0.width * .9 / br.width)) };
+    [...wa, ho].forEach(o => { o.style.top = my + 'px'; });
+    // 割れた瞬間と、字が札に変わる瞬間に、光の輪が広がる。札のうしろに光の筋が回る
+    neoMove(wa[0], [{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(3)', opacity: 0 }], ms * .4, 0, 'cubic-bezier(.1,.7,.3,1)');
+    neoMove(wa[1], [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(.5)', opacity: 0, offset: .49 }, { transform: 'scale(.7)', opacity: 1, offset: .52, easing: 'cubic-bezier(.1,.7,.3,1)' }, { transform: 'scale(3.4)', opacity: 0, offset: .86 }, { transform: 'scale(3.4)', opacity: 0 }], ms, 0, 'linear');
+    neoMove(ho, [{ transform: 'rotate(0deg) scale(.9)', opacity: 0 }, { transform: 'rotate(0deg) scale(.9)', opacity: 0, offset: .48 }, { transform: 'rotate(14deg) scale(3)', opacity: .4, offset: .56 }, { transform: 'rotate(34deg) scale(3.3)', opacity: .25, offset: .74 }, { transform: 'rotate(46deg) scale(3.6)', opacity: 0, offset: .86 }, { transform: 'rotate(46deg) scale(3.6)', opacity: 0 }], ms, 0, 'linear');
+    neoMove(h.lastChild, [
+      { transform: 'scale(1.5)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 0, offset: .485, easing: 'cubic-bezier(.2,.8,.3,1)' },   // かけらの字が縮むのに合わせて、くっきりした札に変わる
+      { transform: 'scale(.95)', opacity: 1, offset: .525 },
+      { transform: 'none', opacity: 1, offset: .57 }, { transform: 'none', opacity: 1, offset: .82, easing: 'cubic-bezier(.7,0,.9,.4)' },   // 止まって読めて、カードへ落ちる
+      { transform: 'translateY(' + dy + 'px) rotateX(-55deg) scale(.72)', opacity: .2 }], ms, 0, 'linear');
+    setTimeout(() => {
+      if (neoId !== x.id) return;
+      h.classList.remove('go');
+      neoNami = Date.now(); neoWave();
+    }, ms - 10);
+    // 札が落ちたとき、カードが少し沈んで戻る（字とボタンは初めから見えていて、押せる）
+    neoPush = neoMove($('msg'), [{ transform: 'none' }, { transform: 'perspective(700px) translateY(5px) rotateX(-6deg)', boxShadow: '0 4px 0 #020610, 0 -3px 22px 4px rgba(90,220,255,.95), inset 0 2px 0 #d8f8ff', offset: .25 }, { transform: 'translateY(-2px)', offset: .6 }, { transform: 'none' }], 260, Date.now() + ms - 40, 'ease-out');
+  });
+  neoRow();
+  neoTry(neoBurst);
+}
+/** カードを描いたとき：今読んだ札が記録ずみになっていたら、緑の光を 1 回だけ */
+function neoCard(x) {
+  if (calm || x.st !== 'ok' || x.id !== neoId || neoOkId === x.id) return;
+  neoOkId = x.id;
+  setTimeout(() => {
+    if (neoId !== x.id) return;
+    const c = document.body.classList;
+    c.remove('okgo'); void $('msg').offsetWidth; c.add('okgo');
+    setTimeout(() => { if (neoId === x.id) c.remove('okgo'); }, 560);
+  }, Math.max(0, neoAt + NEO_MS - Date.now()));
+}
+/** 注意・失敗の知らせが来たら、飾りはすぐ片付ける */
+function neoStop() { neoId = ''; neoNami = 0; neoAnOff(); if (neoPush) { neoPush.cancel(); neoPush = null; } $('holo').classList.remove('go'); document.body.classList.remove('okgo'); neoTry(neoKill); }
+/** 一覧は送信のたびに描き直すので、起き上がる途中の行は続きから動かす */
+function neoRow() {
+  if (!calm) neoWave();
+  if (calm || !neoId || Date.now() - neoAt > 320) return;
+  const li = $('list').querySelector('li[data-id="' + neoId + '"]');
+  if (li) neoMove(li, [{ transform: 'perspective(700px) translateZ(-120px) rotateX(-40deg)', opacity: .3 }, { transform: 'perspective(700px) translateZ(0px) rotateX(0deg)', opacity: 1 }], 320, neoAt);
+}
+/** 今日の件数：増えたら数字が回る */
+function neoCount() {
+  const el = $('todayN'), v = worker + '|' + el.textContent;
+  if (v === neoN) return;
+  const go = neoN && neoN.split('|')[0] === worker; neoN = v;
+  if (go && !calm) neoMove(el, [{ transform: 'perspective(200px) rotateX(-90deg) scale(1.5)' }, { transform: 'none' }], 450);
+}
+
+// --- 立体を描く（WebGL。外の部品は使わない） ---
+// はじめの画面だけ、カメラの所を広く取る。立体を出せない端末と、一度カメラを開いたあとは広げない（止めるたびに一覧が動かないように）
+const neoBootOff = () => document.body.classList.remove('boot');
+if (!calm) {
+  document.body.classList.add('boot');
+  let was = false;
+  new MutationObserver(() => {
+    const on = $('cam').classList.contains('on'); if (on === was) return; was = on;
+    if (!on) return;
+    neoBootOff();
+    [...$('frame').querySelectorAll('i')].forEach((e, k) => neoMove(e, [{ transform: 'translate(' + (k % 2 ? -40 : 40) + 'px,' + (k > 1 ? -40 : 40) + 'px) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380));   // 枠の角が中央から開く
+  }).observe($('cam'), { attributes: true, attributeFilter: ['class'] });
+  setTimeout(() => { if (!neoTry(neoGl)) neoBootOff(); }, 30);
+}
+function neoGl() {
+  const cv = $('neo'), cam = $('cam');
+  const gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+  if (!gl) return false;
+  // uK：0=鋼の箱 1=床 2=レーザーの刃 3=割れる札 4=火花。頂点側と色側で同じ名前を使わない（数の細かさが違うと、つながらない端末がある）
+  const VS = `attribute vec3 aP,aN,aT;attribute vec2 aC,aU;attribute float aS;
+uniform float uT,uB,uA,uF,uK,uY,uX,uD,uO,uM,uG,uW,uV,uI,uJ,uL;
+varying vec2 vU,vW,vC;varying float vL,vG,vD,vS,vR,vH;
+vec3 spark(float g,float z){float r=fract(aS*97.3+floor(uT*1.3+aS)*.377)*2.-1.;return vec3(r+aC.x*g*1.1,.17+(1.3+aC.y*.8)*g-3.*g*g,z+(fract(aS*31.7)-.5)*1.8*g);}
+void main(){
+ vec3 p=aP,n=aN;vU=aU;vC=aC;vG=0.;vL=1.;vS=0.;vR=0.;vH=0.;float ls=sin(uT*.9)*1.15;
+ if(uK<.5){
+  float w=(aC.x+aC.y+2.)*.25,mi=smoothstep(0.,1.,clamp(uV*1.6-.6*(w*.65+aS*.35),0.,1.)),ar=sin(mi*3.14159);float d=mix(aC.y,aT.z,mi)-ls,c0=cos(uT*.9),q=-d*sign(c0);
+  vG=exp(-d*d*45.);vH=step(0.,q)*exp(-q*3.2)*smoothstep(0.,.35,abs(c0));
+  p=vec3(aP.x*.094,aP.y*(.17+.02*sin(uT*1.3+aS*6.28)+.05*vG),aP.z*.094);p=mix(p,vec3(aP.x,aP.y-.5,aP.z)*.119,mi);
+  p.z+=mi*mi*clamp(d*20.,-1.,1.)*.12*(1.-smoothstep(.7,1.05,abs(ls)));   // H 形の鋼は、レーザーの所で 2 つに割れる
+  float b=clamp((uB-.45*(1.-w))/.55,0.,1.);b=b*b*b*1.6;
+  float a=b*(3.+aS*8.),c=cos(a),s=sin(a);p.xy=mat2(c,s,-s,c)*p.xy;p.yz=mat2(c,s,-s,c)*p.yz;
+  a=mi*6.28318*(1.+floor(aS*2.));c=cos(a);s=sin(a);p.xy=mat2(c,s,-s,c)*p.xy;p.yz=mat2(c,s,-s,c)*p.yz;n.xy=mat2(c,s,-s,c)*n.xy;n.yz=mat2(c,s,-s,c)*n.yz;
+  vec3 t=mix(vec3(aC.x,0.,aC.y),aT,mi);a=mi*6.28318;c=cos(a);s=sin(a);t.xz=mat2(c,s,-s,c)*t.xz*(1.+ar*(.1+.6*fract(aS*5.3)));t.y+=ar*(.1+.75*fract(aS*3.7));p+=t;vG+=ar*.35;
+  p+=normalize(vec3(aC.x+.01,.35+fract(aS*7.3)*1.3,aC.y))*b*(1.+2.4*fract(aS*3.7));
+  p.y*=uM;n.y*=uM;
+ }else if(uK>3.5){
+  float l=fract(uT*1.3+aS),g=(l-aP.y*.06)*.6,z=sin((uT-l*.6)*.9)*1.15;p=spark(max(g,0.),z);vL=(1.-l)*step(abs(z),1.06)*step(0.,p.y)*(1.-clamp(uB*3.,0.,1.));
+ }else if(uK>2.5){
+  // 割れて手前へ渦を巻く（e）→ 字に組み上がる（w）→ カードへ落ちる（f）
+  float q=clamp((uB-.03-aS*.06)/.27,0.,1.),e=1.-(1.-q)*(1.-q)*(1.-q),w=smoothstep(0.,1.,(uB-.19-fract(aS*5.3)*.07)/.15),f=clamp((uB-.82-fract(aS*7.3)*.05)/.13,0.,1.),a=e*(5.+aS*9.)*(1.-w)+f*(3.+aS*4.),c=cos(a),s=sin(a),mg=mix(uV,1.,smoothstep(.42,.49,uB));
+  p=vec3(aP.x*.0952,0.,aP.z*.0952)*mix(mix(1.+.7*e*aS,uL*mg,w),.7+.9*aS,smoothstep(0.,.35,f));p.xy=mat2(c,s,-s,c)*p.xy;p.yz=mat2(c,s,-s,c)*p.yz;
+  float g=e*(1.3+aS*1.7)+uB*1.6*e,cg=cos(g),sg=sin(g),l=e*(.04+.8*fract(aS*3.7)),ya=(1.-smoothstep(.24,.42,uB))*1.25;vec2 o=mat2(cg,sg,-sg,cg)*aC*(1.+e*(.2+.8*fract(aS*5.3)));
+  o=mix(o,vec2(uI+aT.x*mg*cos(ya),uJ+aT.z*mg),w);l=mix(l,(aT.x*mg-uW)*sin(ya)*.45,w)+.2*sin(w*3.14159)*fract(aS*9.1);o=mix(o,vec2((fract(aS*13.7)*2.-1.)*uW,uG),f*f);p+=vec3(o.x,l*uD,o.y+uO*l*.85);
+  vL=.7+.55*abs(c);vS=pow(max(0.,sin(a*1.5+aS*6.)),10.)*e*(1.-w)+pow(max(0.,sin(uB*26.-aT.x*3.)),8.)*w*.6;if(q<=0.)vL=1.;
+ }else if(uK>1.5)p.z=ls;
+ vW=p.xz;
+ float cy=cos(uY),sy=sin(uY),cx=cos(uX),sx=sin(uX);
+ p=vec3(p.x*cy+p.z*sy,p.y,p.z*cy-p.x*sy);p=vec3(p.x,p.y*cx-p.z*sx,p.y*sx+p.z*cx);p.y+=uO;p.z-=uD;vD=-p.z;
+ if(uK<.5){
+  n=vec3(n.x*cy+n.z*sy,n.y,n.z*cy-n.x*sy);n=vec3(n.x,n.y*cx-n.z*sx,n.y*sx+n.z*cx);
+  vec3 l=normalize(vec3(-.45,.8,.55)),e=normalize(-p);float ne=dot(n,e);
+  vL=.22+.78*max(dot(n,l),0.);vS=pow(max(dot(n,normalize(l+e)),0.),24.);
+  vec3 r=2.*ne*n-e;float g=r.x+r.y*.15-sin(uT*.5)*.6;vR=exp(-g*g*60.);
+ }
+ if(uK>3.5){p.x+=aP.x*(.012+.012*fract(aS*11.));vL*=1.25;}
+ gl_Position=vec4(p.x*uF/uA,p.y*uF,(-p.z)-.4,-p.z);
+}`;
+  const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 vU,vW,vC;varying float vL,vG,vD,vS,vR,vH;uniform float vK,uQ,vT,vB,vZ,vX,vY,vN,vJ;uniform sampler2D uS;
+void main(){
+ float e=max(abs(vU.x-.5),abs(vU.y-.5));
+ if(vK<.5){
+  float k=smoothstep(.42,.5,e);vec3 c=mix(vec3(.045,.085,.16),vec3(.36,.55,.78),vL);
+  c+=vec3(.35,.92,1.)*k*(.2+.62*vL)+vec3(.75,.9,1.)*(vR*.5+vS*.4);
+  c+=mix(vec3(.75,.1,.02),vec3(1.,.82,.5),vH*vH)*vH*1.05+vec3(1.,.3,.75)*vG*.65;
+  c=mix(c,vec3(.02,.045,.1),smoothstep(3.,4.8,vD)*.55);gl_FragColor=vec4(c,1.)*uQ;
+ }else if(vK<1.5){
+  vec2 g=abs(fract(vW*2.+vec2(0.,vT))-.5);float l=smoothstep(.47,.5,max(g.x,g.y)),f=max(0.,1.-length(vW)/6.);
+  float m=max(abs(vW.x),abs(vW.y)),z=vW.y-vZ;
+  vec3 c=vec3(.1,.55,.95)*(l*.34+.035)*f*f+vec3(1.,.25,.7)*exp(-z*z*9.)*.42*smoothstep(1.9,1.,abs(vW.x))*vB;float j=(length(vW)-vJ)*6.;c+=vec3(.35,.85,1.)*exp(-j*j)*max(0.,1.-vJ/3.4)*1.3;
+  gl_FragColor=vec4(c,.6*smoothstep(1.4,1.,m));
+ }else if(vK<2.5){
+  float s=smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x),y=vU.y;
+  float v=exp(-y*3.2)*.34+exp(-y*16.)*.7,h=exp(-y*60.)*1.3+exp(-abs(vU.x-.12)*140.)*.25+exp(-abs(vU.x-.88)*140.)*.25;
+  gl_FragColor=vec4((vec3(1.,.2,.68)*v*(.88+.12*sin(y*90.-vT*40.))+vec3(1.,.9,.97)*h*(1.-y))*s,0.)*uQ;
+ }else if(vK<3.5){
+  vec2 u=(vC*10.+10.+vec2(vU.x,1.-vU.y))/21.;vec3 c=texture2D(uS,u).rgb*vL;
+  c=mix(c,vec3(.55,.95,1.),smoothstep(.40,.5,e)*.7*smoothstep(0.,.12,vB))+(1.-smoothstep(0.,.18,vB))*.45;
+  c=c*1.1+vec3(.04,.16,.26)*smoothstep(0.,.25,vB)+vec3(.55,.9,1.)*vS*.9;c=mix(c,vec3(.42,.88,1.)*(.62+.4*vL)+vec3(.6,.5,.4)*vS+vec3(.4,.12,.05)*smoothstep(.36,.5,e),smoothstep(.2,.34,vB));float a=(1.-smoothstep(.9,1.,vB))*(1.-.25*smoothstep(.08,.16,vB)*(1.-smoothstep(.3,.4,vB)));if(gl_FragCoord.y>vN)a=0.;else if(gl_FragCoord.y<vY)a*=gl_FragCoord.y>vX?.1:.2;gl_FragColor=vec4(c*a,a)*uQ;
+ }else{
+  float a=vL*(1.-e*1.6);gl_FragColor=vec4(mix(vec3(1.,.38,.12),vec3(1.,.93,.75),vL)*max(a,0.)*1.5,0.)*uQ;
+ }
+}`;
+  const pr = gl.createProgram();
+  [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(s => { const o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(pr, o); });
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
+  // QR の形（読めない飾りの模様）。目印の四角 3 つと、決まった並びの点
+  const V = [], N = 21, fin = (x, y) => { const f = (a, b) => { const u = Math.max(Math.abs(x - a), Math.abs(y - b)); return u > 4 ? -1 : u === 3 || u < 2 ? 1 : 0; }; return Math.max(f(3, 3), f(17, 3), f(3, 17)); };
+  const quad = (o, u, v, n, c, s) => [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]].forEach(t => V.push(o[0] + u[0] * t[0] + v[0] * t[1], o[1] + u[1] * t[0] + v[1] * t[1], o[2] + u[2] * t[0] + v[2] * t[1], n[0], n[1], n[2], c[0], c[1], t[0], t[1], s));
+  const c2 = document.createElement('canvas').getContext('2d'); c2.canvas.width = c2.canvas.height = 128;
+  c2.fillStyle = '#dff6ff'; c2.fillRect(0, 0, 128, 128); c2.fillStyle = '#0b1c3a';
+  let r = 7; const rnd = () => { r = (r * 16807) % 2147483647; return (r % 1000) / 1000; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const k = fin(x, y), s = rnd();
+    if (k === 0 || (k < 0 && s < .52)) continue;
+    c2.fillRect(x * 128 / N, y * 128 / N, 6.2, 6.2);
+    const c = [(x - 10) / 10, (y - 10) / 10], a = -.5, b = .5;
+    quad([a, 1, b], [1, 0, 0], [0, 0, -1], [0, 1, 0], c, s); quad([a, 0, b], [1, 0, 0], [0, 1, 0], [0, 0, 1], c, s); quad([b, 0, a], [-1, 0, 0], [0, 1, 0], [0, 0, -1], c, s);
+    quad([b, 0, b], [0, 0, -1], [0, 1, 0], [1, 0, 0], c, s); quad([a, 0, a], [0, 0, 1], [0, 1, 0], [-1, 0, 0], c, s); quad([a, 0, a], [1, 0, 0], [0, 0, 1], [0, -1, 0], c, s);
+  }
+  const nCube = V.length / 11, moyo = c2.getImageData(0, 0, 128, 128);   // moyo：決まった模様の控え
+  quad([-7, 0, 7], [14, 0, 0], [0, 0, -14], [0, 1, 0], [0, 0], 0); quad([-1.35, 0, 0], [2.7, 0, 0], [0, 1.5, 0], [0, 0, 1], [0, 0], 0);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) quad([-.5, 0, .5], [1, 0, 0], [0, 0, -1], [0, 1, 0], [(x - 10) / 10, (y - 10) / 10], rnd());
+  const nTile = N * N * 6, nSpark = 170 * 6;
+  for (let k = 0; k < 170; k++) quad([-.5, -.5, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [rnd() * 2 - 1, rnd()], rnd());
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW);
+  [['aP', 3, 0], ['aN', 3, 3], ['aC', 2, 6], ['aU', 2, 8], ['aS', 1, 10]].forEach(a => { const l = gl.getAttribLocation(pr, a[0]); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, a[1], gl.FLOAT, false, 44, a[2] * 4); });
+  // aT：組み変わる先。箱は H 形の鋼（1 切れ 19 個）、かけらは記号の字（読むたびに入れ直す）
+  const G = new Float32Array(V.length / 11 * 3), nBox = nCube / 36, nCut = Math.floor(nBox / 19);
+  for (let i = 0; i < nBox; i++) { const k = i % 19, z = Math.floor(i / 19) % nCut; for (let v = 0; v < 36; v++) G.set([(k < 14 ? k % 7 - 3 : 0) * .125, .1 + (k < 7 ? 0 : k < 14 ? 6 : k - 13) * .125, (z - (nCut - 1) / 2) * .125], (i * 36 + v) * 3); }
+  const bT = gl.createBuffer(), lT = gl.getAttribLocation(pr, 'aT'), oT = nCube + 12;
+  gl.bindBuffer(gl.ARRAY_BUFFER, bT); gl.bufferData(gl.ARRAY_BUFFER, G, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(lT); gl.vertexAttribPointer(lT, 3, gl.FLOAT, false, 0, 0);
+  const c3 = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), tl = new Float32Array(nTile * 3);
+  /** 記号の字を点の集まりにする。s は字の横幅（立体の中の長さ）。返すのは点 1 つの大きさ */
+  const wake2 = t => { let p = -1; if (t.length > 12) for (let i = 1; i < t.length - 1; i++) if (t[i] === '-' && (p < 0 || Math.abs(i - t.length / 2) < Math.abs(p - t.length / 2))) p = i; return p > 0 ? [t.slice(0, p), t.slice(p)] : [t]; };   // 長い記号は 2 段
+  const okuru = () => { gl.bindBuffer(gl.ARRAY_BUFFER, bT); gl.bufferSubData(gl.ARRAY_BUFFER, oT * 12, tl); };
+  function moji(L, s) {
+    const fo = '900 40px "Yu Gothic UI", "Hiragino Sans", Roboto, sans-serif', cw = c3.canvas; c3.font = fo;
+    const w = Math.min(640, Math.ceil(Math.max(...L.map(v => c3.measureText(v).width))) + 2), h = 44 * L.length; cw.width = w; cw.height = h; c3.font = fo; c3.textBaseline = 'middle'; c3.textAlign = 'center'; L.forEach((v, i) => c3.fillText(v, w / 2, 44 * i + 23, w - 2));
+    const d = c3.getImageData(0, 0, w, h).data, n = N * N; let q = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 127) q++;
+    if (!q) return 0;   // 記号が空の札
+    let e = Math.sqrt(q / n), a = [];
+    for (let j = 0; j < 12; j++, e *= 1.03) { a = []; for (let x = e / 2; x < w; x += e) for (let y = e / 2; y < h; y += e) if (d[((y | 0) * w + (x | 0)) * 4 + 3] > 127) a.push([x, y]); if (a.length <= n) break; }
+    if (!a.length) return 0;
+    for (let k = 0; k < n; k++) { const v = a[Math.floor(k * a.length / n)], x = (v[0] / w - .5) * s, z = (v[1] - h / 2) / w * s; for (let j = 0; j < 6; j++) { const i = (((k * 21) % n + Math.floor(k / 21)) * 6 + j) * 3; tl[i] = x; tl[i + 1] = 0; tl[i + 2] = z; } }
+    okuru();
+    return e / w * s;
+  }
+  const U = {}; 'uV uI uJ uL vJ uT uB uA uF uK uY uX uD uO uM uG uW uQ vK vT vB vZ vX vY vN'.split(' ').forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+  const set = (k, v) => gl.uniform1f(U[k], v), kind = k => { set('uK', k); set('vK', k); };
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(a => gl.texParameteri(gl.TEXTURE_2D, a[0], a[1]));
+  const tex = () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c2.canvas); tex();
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  let raf = 0, t = 0, last = 0, born = 0, until = 0, hit = 0, tx = 0, ty = 0, sx = 0, sy = 0, slow = 0, slowN = 0, was = '', lost = false, fast = 0, meg = 0, nF = 0, sF = 0;   // meg：QR → H 形の鋼 → QR のめぐり（秒）
+  let av = 0, avN = 0, lite = false, cut = null, late = 0, moyoNext = false;   // はじめの画面の描く速さ／かるい描き方／割れる札の置き場所／写し取りが遅かった回数
+  const idleOk = () => !camOn && !cam.classList.contains('err') && !document.hidden && !retired && !pickerOpen() && !h3State && !appsOpen();
+  function size(m) { const d = Math.min(m, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h); return w && h; }
+  function eye(o) { set('uA', cv.width / cv.height); set('uF', 1.9); set('uY', o.y); set('uX', o.x); set('uD', o.d); set('uO', o.o); set('uB', o.b); set('vB', o.vb); set('uT', t); set('vT', t * .25 % 1); set('vZ', Math.sin(t * .9) * 1.15); set('uM', 1); set('uQ', 1); set('uV', o.m || 0); set('vJ', o.j || 9); gl.depthMask(true); }
+  /** はじめの画面：床 → 映り込み → 鋼の QR → 火花 → レーザーの刃 */
+  function drawIdle(o) {
+    gl.clearColor(.02, .045, .1, 1); eye(o); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.depthMask(false); kind(1); gl.drawArrays(gl.TRIANGLES, nCube, 6); gl.depthMask(true); kind(0);
+    if (!lite) { set('uM', -1); set('uQ', .2); gl.drawArrays(gl.TRIANGLES, 0, nCube); gl.clear(gl.DEPTH_BUFFER_BIT); set('uM', 1); set('uQ', 1); }
+    gl.drawArrays(gl.TRIANGLES, 0, nCube); gl.depthMask(false);
+    if (!lite) { kind(4); gl.drawArrays(gl.TRIANGLES, nCube + 12 + nTile, nSpark); }
+    kind(2); set('uQ', o.vb); gl.drawArrays(gl.TRIANGLES, nCube + 6, 6);
+  }
+  /** 読めた瞬間：カメラの絵を写し取る（記録と送信の処理が済んだあとの、最初の 1 コマだけ） */
+  function copy() {
+    const q = cv.getBoundingClientRect(), m = $('msg').getBoundingClientRect(), f = $('frame').getBoundingClientRect(), d = 1.9 * 1.05 * q.height / (f.height * .6);
+    const px = 1.9 / d * q.height / 2;   // 札の半分の幅が、画面で何ドットか
+    cut = { g: Math.max(1.2, (m.top - f.top - f.height / 2) / px), w: m.width / 2 / px, p: q.bottom - m.top, r: q.bottom - m.bottom, u: q.bottom - cam.getBoundingClientRect().top,   /* 札はカードと上の帯の後ろを通り、上の縁に集まる（結果の字を隠さない） */ x: Math.round(f.left + f.width / 2 - q.left - q.width / 2), d: d, o: (.5 - (f.top + f.height / 2 - q.top) / q.height) * 2 * d / 1.9 };
+    const go = neoGoal; cut.i = go ? (go.x - f.left - f.width / 2) / px : 0; cut.j = go ? (go.y - f.top - f.height / 2) / px : 0; cut.c = cam.getBoundingClientRect().right - q.left;
+    const L = go ? wake2(go.t) : [], r2 = L.length > 1 ? .6 : 1, sz = go ? neoTry(() => moji(L, go.w * r2 / px)) : 0;
+    if (!sz) { tl.fill(0); okuru(); }   // 前の札の字を残さない
+    cut.m = go ? go.m / r2 : 1; cut.l = (sz || .04) / .0952;
+    if (moyoNext) { moyoNext = false; neoTry(tex); }
+    if (late > 1 || !video.videoWidth) return;
+    neoTry(() => { const t0 = performance.now(), r = roi(); c2.drawImage(video, r.x + r.w * .2, r.y + r.h * .2, r.w * .6, r.h * .6, 0, 0, 128, 128); tex(); if (performance.now() - t0 > 8 && ++late > 1) { c2.putImageData(moyo, 0, 0); late = 2; moyoNext = true; } });   // 2 回遅かった端末では、次から決まった模様で割る
+  }
+  function step(now) {
+    raf = 0; if (lost) return;
+    if (hit) {
+      const k = (now - hit) / NEO_MS;
+      if (last) { const dt = Math.min(250, now - last); slow = slow * .8 + dt * .2; sF += dt; nF++; } last = now;
+      const bad = slow > 70 || (k >= 1 && nF > 3 && sF / nF > 60), b = Math.max(0, NEO_MS === NEO_SHORT && k < .52 ? (k < .3 ? k * 1.3667 : .41 + (k - .3) * .5) : k);   // b：短い動きでは早く字にして、字を長く見せる
+      if (k >= 1 || !camOn || bad) { slowN = bad ? slowN + 1 : k >= 1 ? 0 : slowN; neoKill(); if (!camOn) wake(); return; }   // 2 回続けて描くのが遅い端末では、もう出さない（1 回の引っかかりでは止めない）
+      if (!cut) copy();
+      if (size(1)) { gl.clearColor(0, 0, 0, 0); eye({ b: b, vb: b, y: 0, x: 1.571, d: cut.d, o: cut.o }); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (cut.c < cv.clientWidth - 4) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, Math.round(cut.c * cv.width / cv.clientWidth), cv.height); }   /* 横向き：右の一覧の上は飛ばない */ kind(3); set('uG', cut.g); set('uW', cut.w); set('uI', cut.i); set('uJ', cut.j); set('uV', cut.m); set('uL', cut.l); { const e = cv.height / cv.clientHeight; set('vY', cut.p * e); set('vX', cut.r * e); set('vN', cut.u * e); } gl.viewport(cut.x, 0, cv.width, cv.height); gl.depthMask(false);
+        // 流れる向きが分かるように、少し前の位置をうすく重ねてから今の位置を描く
+        [[.05, .16], [.025, .34], [0, 1]].forEach(a => { if (a[0] && (b < .2 || (b > .3 && b < .85) || slow > 45)) return; set('uB', Math.max(0, b - a[0])); set('uQ', a[1]); if (!a[0]) gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, nCube + 12, nTile); }); gl.disable(gl.SCISSOR_TEST); }
+      raf = requestAnimationFrame(step); return;
+    }
+    if (!idleOk() || now > until) { last = 0; return; }   // しばらく触らなければ止める（電池）
+    if (last && now - last < 30) { raf = requestAnimationFrame(step); return; }
+    // 描くのが遅い端末：映り込みと火花をやめ、粗く描く。それでも遅ければ止める
+    if (last && ++avN > 10) { av = av ? av * .9 + Math.min(250, now - last) * .1 : now - last; if (avN > 24 && av > (lite ? 90 : 60)) { if (lite) until = 0; lite = true; av = avN = 0; } }
+    const dt = Math.min(.05, last ? (now - last) / 1000 : .03); last = now;
+    if (!born) born = now;
+    fast += ((starting ? 1 : 0) - fast) * dt * 6;   // カメラの準備中は真上へ回りこみ、読み取りの枠に重なる
+    t += dt * (1 + fast * 1.5); sx += (tx - sx) * .12; sy += (ty - sy) * .12;
+    const k = Math.min(1, (now - born) / 1900), on = Math.max(0, Math.min(1, (k - .7) / .3));   // 開いたとき、ばらばらの鋼が左上から順に組み上がり、そのあとレーザーがつく
+    if (k >= 1) meg = (meg + dt) % 10.4;
+    const nob = (a, b) => { const q = Math.max(0, Math.min(1, (meg - a) / (b - a))); return q * q * (3 - 2 * q); }, hen = (nob(2.6, 4.4) - nob(8.4, 10.2)) * (1 - fast);   // 0=QR 1=H 形の鋼
+    const wa = meg < 1.2 ? meg : meg > 4.1 && meg < 5.3 ? meg - 4.1 : -1;   // 組み上がるたびに床へ光の輪
+    if (size(lite ? 1 : 1.5)) {
+      const as = cv.width / cv.height, yoko = side.matches; if (yoko) gl.viewport(-Math.round(cv.width * .27), 0, cv.width, cv.height);
+      const near = as > 1.45 ? 3.2 : as < .95 ? 3.78 : 3.1;
+      drawIdle({ b: 1 - k, vb: on * (1 - fast), m: hen, j: k >= 1 && wa >= 0 ? .3 + wa * 2.6 : 9, y: (.62 + Math.sin(t * .28) * .42 + sx + 6.2832 * nob(2.6, 10.2) - Math.pow(1 - k, 3) * 4) * (1 - fast), x: (.86 - .34 * hen + sy) * (1 - fast) + 1.5 * fast, d: near + (1 - k) * .8 + .75 * hen, o: yoko ? .1 : (as < 1.45 ? .62 : .54) - .3 * fast - .22 * hen });
+      if (!cam.classList.contains('gl')) cam.classList.add('gl');
+    }
+    raf = requestAnimationFrame(step);
+  }
+  const wake = () => { until = performance.now() + 60000; if (!raf && !hit) { last = 0; raf = requestAnimationFrame(step); } };
+  neoWake = wake;
+  neoKill = () => { hit = 0; last = 0; cut = null; cv.classList.remove('hit'); };
+  neoCan = () => !lost && slowN < 2 && camOn;
+  neoBurst = () => { if (!neoCan()) return; slow = nF = sF = 0; hit = performance.now(); last = 0; cut = null; cv.classList.add('hit'); if (size(1)) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } if (!raf) raf = requestAnimationFrame(step); };
+  // 絵を描く所を端末に取り上げられたら、画面に戻ってから作り直す（3 回まで）
+  cv.addEventListener('webglcontextlost', () => {
+    lost = true; hit = 0; cam.classList.remove('gl'); neoBurst = neoKill = neoWake = () => {}; neoCan = () => false; neoAnOff();
+    const n = cv.cloneNode(false); n.classList.remove('hit'); cv.replaceWith(n);
+    if (neoRe++ > 2) { n.style.display = 'none'; neoBootOff(); return; }
+    const go = () => { if (document.hidden) document.addEventListener('visibilitychange', go, { once: true }); else if (!neoTry(neoGl)) neoBootOff(); };
+    setTimeout(go, 800);
+  }, { once: true });
+  // 開いた・止まった・失敗した、が変わったときだけ起こす（描くたびに起こすと 60 秒で止まらない）
+  new MutationObserver(() => { const v = camOn + '|' + cam.classList.contains('err'); if (v === was) return; was = v; if (!camOn) wake(); }).observe(cam, { attributes: true, attributeFilter: ['class'] });
+  const side = matchMedia('(orientation: landscape) and (max-height: 440px)');   // 低い横画面：ボタンを右に寄せ、立体は左に出す
+  const lim = v => Math.max(-.45, Math.min(.45, v));
+  window.addEventListener('deviceorientation', ev => { if (camOn || ev.gamma == null) return; tx = lim(ev.gamma / 60); ty = lim((ev.beta - 45) / 90); }, { passive: true });
+  cam.addEventListener('pointermove', ev => { if (camOn) return; const q = cam.getBoundingClientRect(); tx = ((ev.clientX - q.left) / q.width - .5) * .9; ty = ((ev.clientY - q.top) / q.height - .5) * .6; }, { passive: true });
+  document.addEventListener('click', () => { if (!camOn) setTimeout(wake, 0); }, { passive: true });   // 窓を閉じた・画面に触れた
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !camOn) wake(); });
+  window.addEventListener('resize', () => { if (!camOn) wake(); });
+  wake();
+  return true;
+}
 
 /* ================= はじめに ================= */
 (function init() {
