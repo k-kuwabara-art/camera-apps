@@ -2,226 +2,487 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbw2dsPJyqNzC04wgmM5BRfg5WNJ-CflRLCRAuo_n_R5lgfNjeeh3zUZvmNvj-BfGwaSVw/exec';</script>
-<script src="../gas-bridge.js"></script>
-<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#182338">
 <title>QR加工実績入力</title>
-<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.6/dist/iife/reader/index.js"></script>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbw2dsPJyqNzC04wgmM5BRfg5WNJ-CflRLCRAuo_n_R5lgfNjeeh3zUZvmNvj-BfGwaSVw/exec';</script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:"BIZ UDPGothic","Meiryo",sans-serif;background:#eef1f5;color:#111;font-size:17px}
-header{background:#1d2b44;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
-header h1{font-size:18px;margin:0;flex:1}
-main{max-width:640px;margin:0 auto;padding:12px}
-.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.lb{font-size:13px;font-weight:700;color:#444;margin-bottom:4px}
-.lb i{font-style:normal;font-weight:400;color:#777;margin-left:4px}
+/* 作業分類ごとの色 --k（分類ボタン・見出し・登録ボタンを同じ色にして、間違いに気づけるように） */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--k:#475569;--ink:#111827;--sub:#4b5563;--line:#d5dbe4;--bg:#eef1f5;--ok:#15803d;--okbg:#e8f7ed;--warn:#f5b800;--warnbg:#fff8dc;--warnink:#6b4300;--ng:#b42318;--ngbg:#fdeaea}
+body[data-kind="プレス"]{--k:#1b62cc}
+body[data-kind="ベンダー"]{--k:#117a48}
+body[data-kind="シャーリング"]{--k:#bb3f0c}
+html{scroll-padding:120px 0 150px}
+body{margin:0;font-family:"BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.4}
+body.formOpen{padding-bottom:132px}
+button,input,select{font-family:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer}
+button:active:not(:disabled){filter:brightness(.92)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+svg.i{width:1.25em;height:1.25em;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em}
+header{position:sticky;top:0;z-index:10;background:#182338;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;min-height:56px}
+header h1{font-size:17px;margin:0;flex:1;min-width:0}
+.helpBtn{min-height:40px;padding:0 14px;font-size:15px;font-weight:700;border:1px solid #7f8ca3;border-radius:8px;background:transparent;color:#fff}
+/* 送信の状態（送信中・未送信があるときだけ出る） */
+.net{display:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;font-size:14px;font-weight:700;background:#dbe7fb;color:#173f82;white-space:nowrap}
+.net.on{display:block}
+.net.bad{background:#ffd9d4;color:#8f1a10}
+main{max-width:640px;margin:0 auto;padding:10px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;border:1px solid var(--line)}
+.lb{font-size:15px;font-weight:700;margin-bottom:6px}
+.lb i{font-style:normal;font-weight:400;color:var(--sub);margin-left:6px;font-size:13px}
+small{font-weight:400}
+
+/* 作業者と作業分類 */
+#worker{display:none}
+.whoBar{display:none;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#f6f8fb;text-align:left}
+.whoBar b{flex:1;font-size:21px}
+.whoBar span{font-size:14px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.who.picked .whoBar{display:flex}
+.who.picked .workerGrid{display:none}
+.workerGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.workerGrid button{min-height:52px;padding:2px 4px;font-size:16px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:10px;word-break:break-all}
+.workerGrid p{grid-column:1/-1;margin:8px 0;color:var(--sub)}
 .seg{display:flex;gap:8px}
-.seg button{flex:1;min-height:56px;font-size:20px;font-weight:800;border:2px solid #9aa6b8;background:#fff;border-radius:10px;color:#333}
-.seg button.on{background:#1d6fe0;border-color:#1d6fe0;color:#fff}
-#stateSeg button[data-v="次工程待ち"].on{background:#f5b800;border-color:#f5b800;color:#3a2a00}
-#kindSeg{gap:6px}
+.seg button{flex:1;min-height:58px;font-size:20px;line-height:1.2;font-weight:800;border:2px solid #9aa6b8;background:#fff;border-radius:10px}
+.seg small{font-size:13px}
 #kindSeg button{font-size:17px;padding:0 2px}
- 
-body{--k:#1d6fe0}
-body[data-kind="ベンダー"]{--k:#138a52}
-body[data-kind="シャーリング"]{--k:#c2410c}
-#kindSeg button.on{background:var(--k);border-color:var(--k)}
-#form{border-top:8px solid var(--k)}
-.kindBar{margin:-4px 0 10px;padding:8px 12px;border-radius:8px;background:var(--k);color:#fff;font-size:20px;font-weight:800}
-.kindBar small{font-size:13px;font-weight:400;margin-left:6px}
-#saveBtn{background:var(--k)}
- 
-#saveBtn.wait{background:#c3c9d2;color:#f4f6f9}
-.saveHint{margin-top:6px;font-size:15px;font-weight:700;color:#b42318;text-align:right}
-.saveHint:empty{display:none}
- 
-.nextUp{outline:4px solid var(--k);outline-offset:3px;border-radius:10px}
- 
-.locked{opacity:.4;pointer-events:none}
-.lockTip{margin-top:10px;padding:10px 12px;border-radius:8px;background:#fff4d6;color:#7a4b00;font-weight:700;font-size:15px}
-input,select{width:100%;min-height:48px;font-size:18px;padding:6px 10px;border:2px solid #9aa6b8;border-radius:8px;background:#fff}
-input:focus{outline:none;border-color:#1d6fe0}
-.btn{width:100%;min-height:56px;font-size:20px;font-weight:800;border:0;border-radius:10px;background:#1d6fe0;color:#fff}
-.btn.sub{background:#5b6b82}
-.btn.go{background:#f07c00;min-height:64px;font-size:22px}
-.btn:disabled{opacity:.45}
-.row{display:flex;gap:8px;margin-top:8px}
-.row>div{flex:1;min-width:0}
-.fld{margin-top:12px}
-.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-.pick:empty{display:none}
-.pick button{flex:1 1 calc(33.3% - 6px);min-height:48px;font-size:17px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:8px;color:#333;padding:2px 4px;word-break:break-all}
-.pick button.on{background:#1d6fe0;border-color:#1d6fe0;color:#fff}
-.pick button.oth{color:#5b6b82;border-style:dashed}
-.pick button.oth.on{color:#fff;border-style:solid}
-.pick small{display:block;font-size:11px;font-weight:400}
-#camBox{margin-top:8px;display:none}
+#kindSeg button.on{background:var(--k);border-color:var(--k);color:#fff}
+#stateSeg button{min-height:64px}
+#stateSeg button.on{background:var(--ok);border-color:var(--ok);color:#fff}
+#stateSeg button[data-v="次工程待ち"].on{background:var(--warn);border-color:var(--warn);color:#3a2a00}
+.lockTip{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--warnbg);color:var(--warnink);font-weight:700;font-size:15px}
+/* 作業者名と作業分類を選ぶまでは読み取りできない */
+.locked{display:none}
+
+/* 読み取り */
+.btn{width:100%;min-height:56px;font-size:19px;font-weight:800;border:0;border-radius:10px;background:var(--k);color:#fff}
+.btn small{font-size:13px}
+.btn.sub{background:#fff;color:#2b3950;border:2px solid #9aa6b8}
+.btn:disabled{opacity:.5}
+#camBtn{min-height:84px;font-size:23px}
+#camBtn.stop{min-height:56px;font-size:19px;background:#2b3950}
+input,select{width:100%;min-height:52px;font-size:18px;padding:6px 12px;border:2px solid #9aa6b8;border-radius:10px;background:#fff}
+input:focus{outline:none;border-color:var(--k);box-shadow:0 0 0 3px rgba(27,98,204,.18)}
+.scanRow{display:flex;gap:8px;margin-top:10px}
+.scanRow>*{flex:1;min-width:0}
+.btn.manBtn{min-height:52px;font-size:16px;line-height:1.2}
+#scan{font-size:16px}
+#camBox{margin-top:10px;display:none}
 .camView{position:relative}
- 
+/* 古い機種は高解像度の映像をそのまま映せず真っ黒になるので、映像は透明にして縮小した絵を canvas に描いて見せる */
 #video{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none}
-#camPrev{width:100%;display:block;border-radius:8px;background:#000}
-.camView::before{content:"";position:absolute;left:3%;right:3%;top:35%;height:30%;border:2px dashed rgba(255,255,255,.7);border-radius:6px;pointer-events:none}
-.camView::after{content:"";position:absolute;left:3%;right:3%;top:50%;border-top:2px solid rgba(255,60,60,.9);pointer-events:none}
-.camTools{display:flex;gap:6px;margin-top:6px}
-.camTools button{flex:1;min-height:44px;font-size:15px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:8px;color:#333;display:none}
-.camTools button.on{background:#ffd84d;border-color:#e0b000}
-.camTip{font-size:13px;color:#555;margin-top:4px}
+#camPrev{width:100%;display:block;border-radius:10px;background:#000}
+.camView::before{content:"";position:absolute;left:3%;right:3%;top:35%;height:30%;border:3px dashed #fff;border-radius:8px;pointer-events:none}
+.camView::after{content:"";position:absolute;left:3%;right:3%;top:50%;border-top:2px solid #ff4d3d;pointer-events:none}
+.camTools{display:flex;gap:8px;margin-top:8px}
+.camTools button{flex:1;min-height:48px;font-size:16px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:10px;display:none}
+.camTools button.on{background:#ffd84d;border-color:#c99a00}
+.camTip{font-size:14px;color:var(--sub);margin-top:6px}
+
+/* 入力 */
+#form{display:none;padding-top:0;overflow:hidden}
+.kindBar{margin:0 -14px 12px;padding:10px 14px;background:var(--k);color:#fff;font-size:20px;font-weight:800}
+.kindBar small{font-size:14px;margin-left:8px}
+.code{font-family:"BIZ UDGothic","Noto Sans Mono",monospace;font-size:23px;font-weight:800;word-break:break-all;line-height:1.25}
 .fixed{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .fixed:empty{display:none}
-.fixed button{display:inline-flex;align-items:baseline;gap:6px;min-height:40px;padding:4px 10px;border:1px solid #c9d3e0;background:#f3f6fa;border-radius:8px;color:#111;font-size:17px;font-weight:800}
-.fixed button small{font-size:11px;font-weight:400;color:#667}
-.fixedTip{font-size:12px;color:#777;margin-top:4px}
-.hist li.dayh{display:flex;align-items:baseline;gap:8px;margin:8px 0 0;padding:4px 2px;border:0;border-bottom:2px solid #1d2b44;border-radius:0;background:none;font-weight:800;font-size:15px;color:#1d2b44}
-.hist li.dayh:first-child{margin-top:0}
-.dayh small{font-weight:400;color:#666;font-size:12px}
-#form{display:none}
-.code{font-family:"BIZ UDGothic",monospace;font-size:22px;font-weight:800;word-break:break-all}
-.btn.manBtn{min-height:48px;font-size:16px;background:#fff;color:#33415c;border:2px dashed #7d8aa0}
-.qty input{font-size:30px;font-weight:800;text-align:center}
- 
-.qtyBox{margin-top:12px;padding:10px;border-radius:10px;border:3px solid #f5b800;background:#fff8dc}
-.qtyBox .row{margin-top:6px}
-.qtyBox input{border-color:#f5b800;background:#fffdf0}
-.qtyWarn{font-size:15px;font-weight:700;color:#7a4b00;line-height:1.4}
-.qtyWarn small{font-weight:400}
-.qtyOk{width:100%;margin-top:8px;min-height:52px;font-size:17px;font-weight:800;border:0;border-radius:10px;background:#f5b800;color:#3a2a00}
-.qtyOk small{font-weight:400;font-size:12px}
-.qtyDone{display:none;margin-top:6px;font-size:16px;font-weight:800;color:#145a23}
-.qtyBox.ok{border-color:#2e9e4f;background:#e9f8ee}
-.qtyBox.ok input{border-color:#2e9e4f;background:#fff}
+.fixed button{display:inline-flex;align-items:baseline;gap:6px;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:#f3f6fa;border-radius:8px;font-size:17px;font-weight:800;align-items:center}
+.fixed button small{font-size:13px;color:var(--sub)}
+.fixedTip{font-size:13px;color:var(--sub);margin-top:4px}
+.fld{margin-top:16px}
+.row{display:flex;gap:8px;margin-top:10px}
+.row>div{flex:1;min-width:0}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.pick:empty{display:none}
+.pick button{min-height:52px;font-size:17px;line-height:1.2;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:10px;padding:2px 4px;word-break:break-all}
+.pick button.on{background:var(--k);border-color:var(--k);color:#fff}
+.pick button.oth{border-style:dashed}
+.pick button.oth.on{border-style:solid}
+.pick small{display:block;font-size:12px}
+/* 数量・寸法は QR の数を参考に出すだけ。数えて（測って）確認するまで黄色、確認したら緑 */
+.qtyBox{margin-top:16px;padding:12px;border-radius:12px;border:3px solid var(--warn);background:var(--warnbg)}
+.qtyBox .fld{margin-top:8px}
+.qtyBox input{border-color:#c99a00;font-weight:800;font-size:24px}
+.qty input{font-size:36px;min-height:68px;text-align:center}
+.hw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qtyWarn{font-size:15px;color:var(--warnink)}
+.qtyOk{width:100%;margin-top:10px;min-height:60px;font-size:18px;line-height:1.25;font-weight:800;border:0;border-radius:10px;background:var(--warn);color:#3a2a00}
+.qtyOk small{font-size:13px}
+.qtyDone{display:none;margin-top:8px;font-weight:800;color:var(--ok)}
+.qtyBox.ok{border-color:var(--ok);background:var(--okbg)}
+.qtyBox.ok input{border-color:var(--ok)}
 .qtyBox.ok .qtyWarn,.qtyBox.ok .qtyOk{display:none}
 .qtyBox.ok .qtyDone{display:block}
-#msg{position:sticky;top:0;z-index:5;padding:12px;border-radius:8px;margin-bottom:12px;font-weight:700;display:none}
-#msg.ok{background:#d8f5dd;color:#145a23;display:block}
-#msg.ng{background:#fde0e0;color:#a10f0f;display:block}
-#msg.info{background:#e3ecfb;color:#1d3f7a;display:block}
-.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.hist li{border:1px solid #dde2e8;border-left:6px solid #1d6fe0;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;background:#fff}
-.hist li.wait{border-left-color:#f0a000}
-.hist li.new{background:#fff6dc;border-color:#f0c040;border-left-color:#f07c00}
-.hist li.empty{border:0;color:#777;padding:4px 2px;background:none}
+/* 次に入れる項目を一瞬光らせる */
+.nextUp{outline:4px solid var(--k);outline-offset:3px;border-radius:10px}
+/* 登録ボタンは画面の下に固定（いつでも押せる・あと何が足りないかが見える） */
+.bar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(17,24,39,.12);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+body.formOpen .bar{display:block}
+.barIn{max-width:620px;margin:0 auto}
+.barBtns{display:flex;gap:8px}
+#clearBtn{flex:0 0 30%;min-height:64px;font-size:16px;line-height:1.2}
+#saveBtn{min-height:64px;font-size:21px;line-height:1.2}
+/* 必要な入力がそろうまで登録ボタンは灰色（押すと足りない項目を知らせる） */
+#saveBtn.wait{background:#d5dae2;color:#4b5563}
+.saveHint{margin-bottom:6px;font-size:15px;font-weight:700;color:var(--ng)}
+.saveHint:empty{display:none}
+
+/* お知らせ（画面の上に重ねて出すので、下の内容が動かない） */
+#msg{position:fixed;left:10px;right:10px;top:64px;z-index:12;max-width:620px;margin:0 auto;padding:12px 14px;border-radius:10px;font-weight:700;display:none;box-shadow:0 6px 20px rgba(17,24,39,.25);word-break:break-word}
+#msg.ok{background:var(--ok);color:#fff;display:block}
+#msg.ng{background:var(--ng);color:#fff;display:block}
+#msg.info{background:#22324f;color:#fff;display:block}
+
+/* 履歴 */
+.hist{list-style:none;margin:0;padding:0}
+.hist li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist li:last-child{border-bottom:0}
+.hist li.new,.hist li.sending{margin:6px 0;padding:10px 12px;border:2px solid var(--k);border-radius:10px;background:#f7faff}
+.hist li.bad{margin:6px 0;padding:10px 12px;border:2px solid var(--ng);border-radius:10px;background:var(--ngbg)}
+.hist li.empty{color:var(--sub);font-size:15px}
+.hist li.dayh{display:flex;align-items:baseline;gap:10px;margin-top:8px;padding:6px 0;border-bottom:2px solid #182338;font-weight:800;font-size:17px}
+.dayh small{color:var(--sub);font-size:14px}
 .hc-top{display:flex;align-items:flex-start;gap:8px}
-.hc-code{flex:1;min-width:0;font-family:"BIZ UDGothic",monospace;font-size:16px;font-weight:800;word-break:break-all}
-.badge{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#d8f5dd;color:#145a23}
-.badge.wait{background:#fff0cc;color:#8a5a00}
-.hc-main{display:flex;align-items:center;gap:14px;margin-top:6px;font-size:17px;font-weight:800}
-.hc-sub{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;color:#555;font-size:13px}
-.ic{display:inline-flex;align-items:center;gap:4px;min-width:0}
-.ic svg,.badge svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hc-main .ic svg{width:18px;height:18px;color:#1d6fe0}
-.undo{margin-top:8px;min-height:44px;font-size:15px;padding:0 14px;border:2px solid #c0392b;color:#c0392b;background:#fff;border-radius:8px;font-weight:700}
- 
-.histHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.histHead .lb{flex:1;margin:0}
-.modeBtn{min-height:36px;padding:0 12px;font-size:14px;font-weight:700;border:2px solid #9aa6b8;background:#fff;border-radius:8px;color:#333}
+.hc-code{flex:1;min-width:0;font-family:"BIZ UDGothic","Noto Sans Mono",monospace;font-size:17px;font-weight:800;word-break:break-all}
+.badge{flex:none;white-space:nowrap;font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--okbg);color:#0f5e2d}
+.badge.wait{background:#ffefc2;color:var(--warnink)}
+.badge.go{background:#dbe7fb;color:#173f82}
+.badge.bad{background:var(--ng);color:#fff}
+.hc-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin-top:4px;font-size:16px;font-weight:700}
+.hc-main b{font-size:19px}
+.hc-sub{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px;color:var(--sub);font-size:14px}
+.hc-err{margin-top:6px;color:var(--ng);font-weight:700;font-size:14px}
+.undo{margin-top:8px;min-height:48px;font-size:15px;padding:0 14px;border:2px solid var(--ng);color:var(--ng);background:#fff;border-radius:8px;font-weight:700}
+.histHead{display:flex;align-items:center;gap:8px}
+.histHead .lb{flex:1;margin:0;font-size:17px}
+.modeBtn{min-height:44px;padding:0 12px;font-size:14px;font-weight:700;border:1px solid #9aa6b8;background:#fff;border-radius:8px}
 .modeBtn.on{background:#7a1f1f;border-color:#7a1f1f;color:#fff}
-.editBanner{display:none;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:#fde0e0;color:#7a1f1f;font-weight:700;font-size:14px}
+.editBanner{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--ngbg);color:#7a1f1f;font-weight:700;font-size:14px}
 .hc-edit{display:flex;gap:8px;margin-top:8px}
-.hc-edit button{flex:1;min-height:40px;font-size:15px;font-weight:700;border-radius:8px;border:2px solid #1d6fe0;background:#fff;color:#1d6fe0}
-.hc-edit button.del{border-color:#c0392b;color:#c0392b}
-.editBg{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
-.editBox{max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:14px}
-.editBox h2{margin:0 0 6px;font-size:18px}
-.editBox .sub{font-size:13px;color:#666;margin-bottom:6px}
- 
-.helpBtn{min-height:40px;padding:0 12px;font-size:15px;font-weight:800;border:2px solid #fff;border-radius:20px;background:transparent;color:#fff}
-.helpList{margin:10px 0 0;padding-left:22px;font-size:15px;line-height:1.5}
-.helpList li{margin-bottom:8px}
-.helpList small{display:block;color:#667}
+.hc-edit button{flex:1;min-height:46px;font-size:15px;font-weight:700;border-radius:8px;border:2px solid #2b3950;background:#fff}
+.hc-edit button.del{border-color:var(--ng);color:var(--ng)}
+.editBg{display:none;position:fixed;inset:0;z-index:20;background:rgba(17,24,39,.55);overflow:auto;padding:16px}
+.editBox{max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:16px}
+.editBox h2{margin:0 0 10px;font-size:20px}
+.editBox .sub{font-size:14px;color:var(--sub);margin:4px 0}
+.helpList{margin:12px 0;padding-left:24px;font-size:16px;line-height:1.5}
+.helpList li{margin-bottom:10px}
+.helpList small{display:block;color:var(--sub);font-size:14px}
+
+/* 使い方デモ */
 .tourBlock{display:none;position:fixed;inset:0;z-index:40}
-.tourSpot{display:none;position:fixed;z-index:41;border:3px solid #ffd84d;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);transition:all .45s ease;pointer-events:none}
+.tourSpot{display:none;position:fixed;z-index:41;border:3px solid #ffd84d;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);transition:all .35s ease;pointer-events:none}
 .tourFinger{display:none;position:fixed;z-index:43;font-size:44px;line-height:1;transition:left .6s ease,top .6s ease,transform .15s;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .tourFinger.tap{transform:scale(.75)}
 .tourCap{display:none;position:fixed;left:8px;right:8px;z-index:44;max-width:620px;margin:0 auto;background:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.tourCap .tStep{font-size:12px;font-weight:700;color:#7a1f1f}
+.tourCap .tStep{font-size:13px;font-weight:700;color:#7a1f1f}
 .tourCap .tJa{font-size:18px;font-weight:800;line-height:1.45;margin-top:2px}
-.tourCap .tId{font-size:13px;color:#555;margin-top:4px}
+.tourCap .tId{font-size:14px;color:var(--sub);margin-top:4px}
 .tourCap .tBar{height:4px;background:#e1e5ea;border-radius:2px;margin-top:8px;overflow:hidden}
-.tourCap .tBar i{display:block;height:100%;width:0;background:#1d6fe0}
+.tourCap .tBar i{display:block;height:100%;width:0;background:#1b62cc}
 .tourCap .tBtns{display:flex;gap:6px;margin-top:8px}
-.tourCap .tBtns button{flex:1;min-height:42px;font-size:15px;font-weight:700;border:2px solid #9aa6b8;border-radius:8px;background:#fff;color:#333}
+.tourCap .tBtns button{flex:1;min-height:46px;font-size:15px;font-weight:700;border:2px solid #9aa6b8;border-radius:8px;background:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== 95点版：上は見る所、押す所は下 ===== */
+html{scroll-padding:72px 0 170px}
+body.idle{padding-bottom:168px}
+body.formOpen{padding-bottom:124px}
+header{background:var(--k);padding:6px 10px;min-height:60px}
+body:not([data-kind]) header,body[data-kind=""] header{background:#182338}
+.me{display:none;flex:1;min-width:0;line-height:1.2}
+.me b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me span{font-size:15px}
+body.picked .me{display:block}
+body.picked #appName{display:none}
+.helpBtn{min-height:48px;padding:2px 10px;font-size:15px;line-height:1.15;border-color:rgba(255,255,255,.75)}
+.helpBtn small{display:block;font-size:13px}
+#whoBar{display:none}
+body.picked:not(.formOpen) #whoBar{display:block}
+body.formOpen #helpBtn{display:none}
+.net{min-height:48px;padding:0 10px}
+.who.closed{display:none}
+.workerGrid button.on{background:#182338;border-color:#182338;color:#fff}
+/* 登録直後 */
+.done{display:none;background:#e8f7ed;border:2px solid var(--ok);border-left-width:10px;border-radius:12px;padding:12px;margin-bottom:10px}
+.done.on{display:block}
+.done.bad{background:var(--ngbg);border-color:var(--ng)}
+.done h2{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:19px}
+.done h2 span:first-child{flex:1}
+.done h2 small{font-size:14px}
+.done .badge.ok{background:var(--ok);color:#fff}
+.done .hc-code{font-size:19px}
+.doneRow{display:flex;align-items:flex-end;gap:10px;margin-top:4px}
+.doneRow>div{flex:1;min-width:0;font-size:16px}
+.doneRow b{font-size:24px}
+.done .undo{flex:none;margin:0;min-width:112px;line-height:1.15;color:var(--ng)}
+.done .undo small{display:block;font-size:13px}
+.done .undo:disabled{color:var(--sub);border-color:#9aa6b8}
+/* 下に固定の読み取り */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(17,24,39,.12);padding:8px 10px calc(10px + env(safe-area-inset-bottom));max-height:calc(100% - 60px);overflow:auto}
+.scanRow{margin:0 0 8px}
+#camBox{margin:0 0 8px}
+#camBtn{min-height:76px;font-size:22px;line-height:1.2}
+#camBtn.stop{min-height:64px}
+/* 入力：スクロールなしで状態まで見えるように詰める */
+#form{padding:12px}
+.fixed{align-items:center;gap:8px;margin-top:6px;flex-wrap:nowrap}
+.fixed span{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.35}
+.fixed span i{font-style:normal;color:#9aa6b8;margin:0 5px}
+.fixed button,.fix{flex:none;display:block;min-height:52px;min-width:84px;padding:2px 10px;border:2px solid #9aa6b8;border-radius:10px;background:#fff;font-size:17px;font-weight:800;line-height:1.15}
+.fixed button small,.fix small{display:block;font-size:13px;color:var(--ink)}
+.fld{margin-top:12px}
+.qtyBox{margin-top:12px;padding:10px}
+.qtyBox .fld{margin-top:6px}
+.qtyWarn{margin-bottom:6px;line-height:1.3}
+.qtyWarn b{font-size:18px}
+.qtyWarn small{margin-left:8px;font-size:14px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty .lb{flex:none;margin:0;line-height:1.2}
+.qty .lb i{display:block;margin:0}
+.qty input{flex:1;min-width:0;min-height:62px;font-size:38px;padding:0 6px}
+.qtyBox .fix{border-color:#8a6a00}
+.qtyBox.ok .fix{border-color:var(--ok)}
+.hw{gap:8px}
+.hw .lb{margin-bottom:2px}
+.hw input{min-height:56px;font-size:26px;text-align:center}
+.qtyOk{margin-top:8px;min-height:58px}
+.biko{display:flex;align-items:center;gap:10px}
+.biko .lb{flex:none;margin:0;line-height:1.2}
+.biko .lb i{display:block;margin:0}
+.biko input{min-height:48px;font-size:16px}
+#stateSeg button{min-height:62px}
+.saveHint small{font-size:14px;margin-left:6px}
+/* 数字キー */
+.padBg{display:none;position:fixed;inset:0;z-index:18;background:rgba(17,24,39,.5);align-items:flex-end}
+.padBg.on{display:flex}
+.pad{width:100%;max-width:640px;margin:0 auto;background:#fff;border-radius:16px 16px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.padHead{display:flex;align-items:baseline;gap:10px;font-size:20px}
+.padHead b{flex:1}
+.padHead span{font-size:16px;color:var(--sub);font-weight:700}
+.padVal{margin:8px 0;min-height:64px;border:3px solid var(--k);border-radius:12px;font-size:42px;font-weight:800;text-align:center;line-height:60px}
+.padVal.old{color:#8b95a5}
+.padKeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.padKeys button{min-height:58px;font-size:28px;font-weight:700;border:1px solid #9aa6b8;border-radius:10px;background:#f3f6fa;line-height:1.1}
+.padKeys button.t{font-size:17px}
+.padKeys small{display:block;font-size:13px}
+#padBack{flex:0 0 30%;font-size:17px;line-height:1.15}
+#padOk{min-height:66px;font-size:21px;line-height:1.15}
+.modeBtn{display:block;width:100%;margin-top:12px;min-height:48px}
+.editBanner button{display:block;width:100%;min-height:48px;margin-top:8px;border:0;border-radius:8px;background:#7a1f1f;color:#fff;font-weight:700;font-size:16px}
+@media (max-height:700px){#camBtn{min-height:64px}.qty input{min-height:54px}.qtyOk,#stateSeg button{min-height:52px}}
+.dayh{white-space:nowrap}
+.done h2{font-size:18px}
+.done h2 span:first-child{white-space:nowrap}
+.done h2 small{font-size:13px}
+.qtyWarn{white-space:nowrap}
+.saveHint{font-size:14px;line-height:1.3}
+.saveHint small{font-size:13px}
+
+/* 2回目の協議で直した所 */
+.workerGrid button{min-height:56px;font-size:17px}
+.item{display:flex;align-items:center;gap:10px}
+.item>div{flex:1;min-width:0}
+.item .fixed{margin-top:2px}
+.item .fixed span{font-size:15px}
+.code{font-size:21px}
+#infoFix{flex:none;min-height:48px;padding:2px 10px;border:1px solid #9aa6b8;border-radius:10px;background:#f3f4f6;font-size:15px;font-weight:700;line-height:1.15}
+#infoFix small{display:block;font-size:13px}
+#infoFix[hidden]{display:none}
+.fix{min-width:100px;border-color:var(--k)!important;color:var(--k);font-size:16px}
+.fix small{color:inherit}
+.hw .fld{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px;margin:0}
+.hw .fld .pick:empty+input{grid-column:2}
+.hw .lb{margin:0;line-height:1.15}
+.hw .lb i{display:block;margin:0;font-size:13px}
+.hw input{min-height:52px}
+.qtyBox{margin-top:10px;padding:8px 10px}
+.qtyBox .qtyOk{margin-top:6px;min-height:54px;line-height:1.2}
+.qty input{min-height:56px}
+.qtyDone{margin-top:4px;font-size:15px}
+.fld{margin-top:10px}
+#stateSeg button{min-height:58px}
+body[data-kind="シャーリング"] #form{padding:10px 12px}
+/* 送信中は青、登録できたら緑 */
+.done{background:#eaf1fd;border:2px dashed #1b62cc;border-left:10px solid #1b62cc}
+.done.sent{background:#e8f7ed;border:2px solid var(--ok);border-left-width:10px}
+.done.off{background:var(--warnbg);border:2px dashed #c99a00;border-left:10px solid #c99a00}
+.done .badge.off{background:var(--warn);color:#3a2a00}
+.padTip{min-height:22px;margin:-2px 0 6px;text-align:center;font-size:14px;color:var(--sub)}
+.padVal{margin-bottom:6px}
+.padVal.old{color:var(--ink)}
+.padVal.old span{background:#cfe0fb;border-radius:6px;padding:0 10px}
+.padKeys button.t{background:#fff;color:var(--ng);border-color:#d5dbe4}
+#padOk.keep{background:var(--warn);color:#3a2a00}
+@media (max-height:700px){.qty input,.hw input{min-height:48px}.qtyBox .qtyOk,#stateSeg button{min-height:50px}}
+.hw{grid-template-columns:1fr 1fr}
+.hw input{font-size:24px;padding:0 4px;min-width:0;width:100%;border-color:var(--k)!important}
+.hc-edit button small{display:block;font-size:13px}
+.hwHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.hwHead .qtyWarn{flex:1;margin:0}
+.hw .fld{grid-template-columns:1fr;gap:2px}
+.hw .lb{display:flex;gap:6px;align-items:baseline;font-size:14px}
+.qtyBox.ok .hwHead .fix{min-height:48px}
+.hw .fld .pick:empty+input{grid-column:1}
+/* 今やる枠だけ目立たせる（シャーリング：測る → 数える） */
+.qtyBox.later:not(.ok){border-color:#c3ccd8;background:#f7f9fb}
+.qtyBox.later:not(.ok) .qtyWarn{color:var(--sub)}
+.qtyBox.later:not(.ok) input{border-color:#9aa6b8}
+.qtyBox.later:not(.ok) .qtyOk{background:#fff;border:2px solid #c99a00}
+body[data-kind="シャーリング"] .fix{min-height:46px}
+body[data-kind="シャーリング"] .hw input{min-height:46px}
+body[data-kind="シャーリング"] .qtyOk{min-height:50px}
+body[data-kind="シャーリング"] .qty input{min-height:50px}
+body[data-kind="シャーリング"] #stateSeg button{min-height:54px}
+.hwHead .qtyDone{flex:1;margin:0}
+.dayh em{font-style:normal;font-weight:700;margin-left:6px}
+.dayh em.go{color:#1b62cc}
+.dayh em.off{background:var(--warn);color:#3a2a00;border-radius:6px;padding:1px 6px}
+.net{line-height:1.15}
+.net small{display:block;font-size:12px}
+.hc-err small{display:block;margin-top:2px;font-size:13px;font-weight:600}
+.who .lb em{font-style:normal;font-weight:500;font-size:13px;color:var(--sub);margin-left:auto}
+.who .lockTip{margin:0 0 8px}
+.qtyBox.later:not(.ok) .qtyOk{background:#eef1f5;border:1px solid #9aa6b8;color:#4a5568}
+.qtyBox.later:not(.ok) .fix{border-color:#9aa6b8;color:#4a5568}
+.kindTip{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--warnink)}
+.kindTip small{font-size:13px;font-weight:500}
+.lockTip small{display:block;font-size:13px;font-weight:500}
+.who .lockTip{padding:7px 12px}
+.qtyBox.later:not(.ok) button.fix{border-color:#9aa6b8!important;color:#4a5568!important}
+/* 要確認は帯の下に横いっぱいで出す（変更ボタンとの押し間違いを防ぐ） */
+header{flex-wrap:wrap}
+header .me{flex:1;min-width:0}
+header .net{flex:1 0 100%;order:9;min-height:48px;font-size:16px;margin:2px 0 4px}
+header .net small{display:inline;margin-left:8px;font-size:14px}
+body.formOpen header .net{display:none}
+.boxCard[hidden]{display:none}
+.boxCard.bad{border:2px solid var(--ng)}
+.boxCard .lb{margin:0 0 4px}
+.boxCard.bad .lb{color:var(--ng)}
+.boxCard .hc-edit{gap:16px}
+.boxCard .hc-edit .again{flex:2;min-height:54px;background:#1b62cc;border-color:#1b62cc;color:#fff}
+.boxCard .hc-edit .del{flex:1;min-height:54px}
+#stateSeg.later button:not(.on){background:#eef1f5;border:1px solid #9aa6b8;color:#4a5568}
+.done h2 .badge{padding-left:6px;padding-right:6px}
+.autoSend{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--warnink)}
+.autoSend small{display:block;font-size:13px;font-weight:500}
+.hist li.new{border-color:var(--ok);background:#f3fbf6}
+#scan{background:#f1f4f8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18' fill='%234a5568'%3E%3Cpath d='M0 0h2v18H0zM4 0h1v18H4zM7 0h3v18H7zM12 0h1v18h-1zM15 0h2v18h-2zM19 0h1v18h-1zM22 0h2v18h-2z'/%3E%3C/svg%3E") no-repeat 10px center;padding-left:42px;border-width:1px}
+#hwBox{margin-top:18px}
+.hwHead{margin-bottom:8px}
+#scan::placeholder{font-size:13px;color:#4a5568}
+#scan{padding-left:46px}
+#saveHint{font-size:16px;line-height:1.25;font-weight:800}
+#saveHint small{display:block;margin:0;font-size:14px;font-weight:600}
+.dayh em small{font-size:12px;font-weight:600;margin:0;color:inherit}
+.dayh small{white-space:nowrap}
+#scan:placeholder-shown{caret-color:transparent}
 </style>
 </head>
 <body>
-<header><h1>QR加工実績入力</h1><button type="button" class="helpBtn" id="helpBtn">❓ 使い方</button></header>
+<header id="top"><h1 id="appName">QR加工実績入力</h1>
+  <div class="me" id="me"><b id="whoName"></b><span id="kindName"></span></div>
+  <button type="button" class="helpBtn" id="whoBar">変更<small>Ubah</small></button>
+  <button type="button" class="helpBtn" id="helpBtn">使い方<small>Cara</small></button>
+  <button type="button" class="net" id="net"></button></header>
+<div id="msg" role="status"></div>
 <main>
-  <div id="msg"></div>
-
-  <div class="card">
-    <div class="lb">作業者名<i>Nama pekerja</i></div>
-    <select id="worker"><option value="">読込中…</option></select>
-    <div class="lb" style="margin-top:10px">作業分類<i>Jenis kerja</i></div>
+  <div class="card who" id="whoCard">
+    <div class="lb">作業分類<i>Jenis kerja</i></div>
+    <p class="kindTip">いつもと違う日だけ、先に押す <small>Hanya jika beda</small></p>
     <div class="seg" id="kindSeg">
-      <button data-v="プレス">プレス<br><small>Press</small></button>
-      <button data-v="ベンダー">ベンダー<br><small>Bender</small></button>
-      <button data-v="シャーリング">シャーリング<br><small>Shearing</small></button>
+      <button type="button" data-v="プレス">プレス<br><small>Press</small></button>
+      <button type="button" data-v="ベンダー">ベンダー<br><small>Bender</small></button>
+      <button type="button" data-v="シャーリング">シャーリング<br><small>Shearing</small></button>
     </div>
-    <div class="lockTip" id="lockTip">↑ 先に作業者名と作業分類を選んでください<br><small>Pilih nama dan jenis kerja dulu</small></div>
+    <div class="lb" style="margin-top:12px">作業者名<i>Nama pekerja</i></div>
+    <div class="lockTip" id="lockTip">自分の名前を押すと始まります<small>Ketuk nama Anda untuk mulai</small></div>
+    <select id="worker"><option value="">読込中…</option></select>
+    <div class="workerGrid" id="workerGrid"><p>読込中…</p></div>
   </div>
 
-  <div class="card" id="scanCard">
-    <div class="lb">QR・バーコードを読む<i>Scan QR / Barcode</i></div>
-    <input id="scan" placeholder="スキャナーで読む / ここに貼る" autocomplete="off">
-    <div class="row"><div><button class="btn sub" id="camBtn">📷 カメラで読む <small>Kamera</small></button></div></div>
-    <div class="row"><div><button class="btn sub manBtn" id="manBtn">✏ 手入力（QR・バーコードが無いとき） <small>Input manual</small></button></div></div>
-    <div class="camTip" id="camEng"></div>
-    <div id="camBox">
-      <div class="camView"><video id="video" playsinline muted></video><canvas id="camPrev" width="640" height="360"></canvas></div>
-      <div class="camTools"><button type="button" id="zoomBtn">🔍 ズーム 1倍</button><button type="button" id="torchBtn">💡 ライト</button></div>
-      <div class="camTip">バーコードは横向きにして、点線の枠に端から端まで入れる。近づけすぎるとピンボケで読めない。15〜20cm 離してズームを使う / Barcode horizontal di dalam kotak, jarak 15-20cm + zoom</div>
-    </div>
-  </div>
+  <!-- 登録したばかりのもの（送信中 → 登録済み が見える） -->
+  <div class="done" id="doneCard"></div>
 
   <div class="card" id="form">
-    <div class="kindBar" id="kindBar"></div>
-    <div class="lb">品名【バーコード】</div>
-    <div class="code" id="fCode"></div>
-    <div class="fixed" id="fixed"></div>
-    <div class="fixedTip" id="fixedTip">↑ QR で決まった項目。直すときはタップ / Ketuk untuk ubah</div>
+    <div class="kindBar" id="kindBar" hidden></div>
+    <div class="item"><div><div class="code" id="fCode"></div><div class="fixed" id="fixed"></div></div><button type="button" id="infoFix">情報を直す<small>Ubah info</small></button></div>
+    <div id="fixedTip" hidden></div>
     <div class="fld"><div class="lb">後工程<i>Proses berikut</i></div><div class="pick"></div><input id="fAto"></div>
     <div class="fld"><div class="lb">材質<i>Bahan</i></div><div class="pick"></div><input id="fMat"></div>
     <div class="fld"><div class="lb">板厚<i>Ketebalan</i></div><div class="pick"></div><input id="fT" inputmode="decimal"></div>
     <div id="rowHW"><div class="qtyBox" id="hwBox">
-      <div class="lb">縦・横<i>Ukuran</i></div>
-      <div class="qtyWarn">⚠ この寸法は QR の値（参考）です。<b>必ず実物を測って</b>、違えば直してください<br><small>Ukuran dari QR hanya referensi. Ukur barangnya dulu!</small></div>
-      <div class="fld"><div class="lb">縦<i>vertikal</i></div><div class="pick"></div><input id="fH" inputmode="decimal"></div>
-      <div class="fld"><div class="lb">横<i>Horizontal</i></div><div class="pick"></div><input id="fW" inputmode="decimal"></div>
-      <button type="button" class="qtyOk" id="hwOk">✔ 測った。この寸法で合っている<br><small>Sudah diukur, ukuran benar</small></button>
-      <div class="qtyDone">✔ 寸法確認済み / Sudah dicek</div>
+            <div class="hwHead"><div class="qtyWarn"><b>実物を測る</b><small>Ukur dulu</small></div><div class="qtyDone">✔ 寸法確認済み<br><small>Sudah dicek</small></div><button type="button" class="fix" id="hwFix">寸法を直す<small>Ubah ukuran</small></button></div>
+      <div class="hw">
+        <div class="fld"><div class="lb">縦<i>Vertikal</i></div><div class="pick"></div><input id="fH" inputmode="decimal"></div>
+        <div class="fld"><div class="lb">横<i>Horizontal</i></div><div class="pick"></div><input id="fW" inputmode="decimal"></div>
+      </div>
+      <button type="button" class="qtyOk" id="hwOk"><span id="hwOkT">測った。この寸法で合っている</span><br><small>Sudah diukur, ukuran benar</small></button>
     </div></div>
     <div id="rowHin">
-      <div class="fld"><div class="lb">品名</div><div class="pick"></div><input id="fHin"></div>
+      <div class="fld"><div class="lb">品名<i>Nama barang</i></div><div class="pick"></div><input id="fHin"></div>
     </div>
     <div class="qtyBox" id="qtyBox">
-      <div class="lb">数量<i>Kuantitas</i></div>
-      <div class="qtyWarn" id="qtyWarn">⚠ この数は QR の数（参考）です。<b>必ず実物を数えて</b>、違えば直してください<br><small>Angka dari QR hanya referensi. Hitung barangnya dulu!</small></div>
-      <div class="row qty"><div><input id="fQty" inputmode="numeric"></div></div>
-      <button type="button" class="qtyOk" id="qtyOk">✔ 数えた。この数で合っている<br><small>Sudah dihitung, jumlah benar</small></button>
+      <div class="qtyWarn" id="qtyWarn"><b>実物を数える</b><small>Hitung barangnya dulu</small></div>
+      <div class="qty"><div class="lb">数量<i>Jumlah</i></div><input id="fQty" inputmode="numeric" aria-label="数量"><button type="button" class="fix" id="qtyFix">数を直す<small>Ubah jml</small></button></div>
+      <button type="button" class="qtyOk" id="qtyOk"><span id="qtyOkT">数えた。この数で合っている</span><br><small>Sudah dihitung, jumlah benar</small></button>
       <div class="qtyDone" id="qtyDone">✔ 実数確認済み / Sudah dicek</div>
     </div>
-    <div class="lb" style="margin-top:10px">状態<i>Status</i></div>
+    <div class="fld st">
     <div class="seg" id="stateSeg">
-      <button data-v="完成品">完成品<br><small>Selesai</small></button>
-      <button data-v="次工程待ち">次工程待ち<br><small>Tunggu proses</small></button>
-    </div>
-    <div class="row"><div><div class="lb">備考<i>Catatan</i></div><input id="fBiko"></div></div>
-    <div class="row">
-      <div style="flex:0 0 32%"><button class="btn sub" id="clearBtn">やり直し<br><small>Ulang</small></button></div>
-      <div><button class="btn go wait" id="saveBtn">登録する <small>Simpan</small></button></div>
-    </div>
-    <div class="saveHint" id="saveHint"></div>
+      <button type="button" data-v="完成品">完成品<br><small>Selesai</small></button>
+      <button type="button" data-v="次工程待ち">次工程待ち<br><small>Tunggu</small></button>
+    </div></div>
+    <div class="fld biko"><div class="lb">備考<i>Catatan</i></div><input id="fBiko" aria-label="備考"></div>
   </div>
 
+  <!-- まだシートに入っていないもの（あるときだけ出る） -->
+  <div class="card boxCard" id="boxCard" hidden><div class="lb" id="boxHead"></div>
+    <ul class="hist" id="outbox"></ul>
+  </div>
   <div class="card">
-    <div class="histHead"><div class="lb">直近の登録<i>Riwayat</i></div><button type="button" class="modeBtn" id="modeBtn">🔒 編集モード</button></div>
-    <div class="editBanner" id="editBanner">編集モード中：修正・削除ができます。終わったら「編集モード終了」を押してください</div>
-    <ul class="hist" id="hist"><li>読込中…</li></ul>
+    <div class="histHead"><div class="lb">直近の登録<i>Riwayat</i></div></div>
+    <div class="editBanner" id="editBanner">編集モード中：修正・削除ができます<button type="button" id="modeEnd">編集モード終了</button></div>
+    <ul class="hist" id="hist"></ul>
+    <button type="button" class="modeBtn" id="modeBtn">編集モード（パスワード）</button>
   </div>
 </main>
 
+<!-- 入力中だけ画面の下に固定する -->
+<div class="bar" id="bar"><div class="barIn">
+  <div class="saveHint" id="saveHint"></div>
+  <div class="barBtns">
+    <button type="button" class="btn sub" id="clearBtn">やり直し<br><small>Ulang</small></button>
+    <button type="button" class="btn wait" id="saveBtn">登録する <small>Simpan</small></button>
+  </div>
+</div></div>
+
+<!-- 読み取りは画面の下に固定（親指で届く） -->
+<div class="dock locked" id="scanCard"><div class="barIn">
+  <div id="camBox">
+    <div class="camView"><video id="video" playsinline muted></video><canvas id="camPrev" width="640" height="360"></canvas></div>
+    <div class="camTools"><button type="button" id="zoomBtn">ズーム 1倍</button><button type="button" id="torchBtn">ライト</button></div>
+    <div class="camTip">点線の枠に端から端まで横向きに入れ、15〜20cm 離す。小さいときはズーム<br><small>Barcode horizontal di dalam kotak, jarak 15-20cm + zoom</small></div>
+  </div>
+  <div class="scanRow">
+    <input id="scan" placeholder="スキャナー / Scanner" aria-label="スキャナーで読む、またはここに貼る" autocomplete="off" inputmode="none">
+    <button type="button" class="btn sub manBtn" id="manBtn">手入力（QRなし）<br><small>Input manual</small></button>
+  </div>
+  <button type="button" class="btn" id="camBtn"></button>
+</div></div>
+
+<!-- 数字キー（スマホのとき。数量・縦・横を直すとき下から出る） -->
+<div class="padBg" id="padBg"><div class="pad" role="dialog" aria-label="数字を入れる">
+  <div class="padHead"><b id="padName"></b><span id="padRef"></span></div>
+  <div class="padVal" id="padVal"></div>
+  <div class="padTip" id="padTip"></div>
+  <div class="padKeys" id="padKeys"></div>
+  <div class="barBtns"><button type="button" class="btn sub" id="padBack">戻る<br><small>Kembali</small></button><button type="button" class="btn" id="padOk">この数で確定<br><small>Benar / OK</small></button></div>
+</div></div>
 
 <div class="editBg" id="editBg"><div class="editBox">
   <h2>履歴の修正</h2>
@@ -253,7 +514,7 @@ input:focus{outline:none;border-color:#1d6fe0}
 
 <div class="editBg" id="helpBg"><div class="editBox">
   <h2>使い方 / Cara pakai</h2>
-  <button class="btn go" id="tourStart">▶ 実際の画面で動かして説明<br><small>Lihat demo (otomatis)</small></button>
+  <button class="btn" id="tourStart">実際の画面で動かして説明<br><small>Lihat demo (otomatis)</small></button>
   <div class="sub" style="margin-top:6px">デモ中は登録されません。いつでも「終了」で止められます / Demo tidak menyimpan data</div>
   <ol class="helpList" id="helpList"></ol>
   <button class="btn sub" id="helpClose">閉じる / Tutup</button>
@@ -267,37 +528,63 @@ input:focus{outline:none;border-color:#1d6fe0}
   <div class="tJa" id="tJa"></div>
   <div class="tId" id="tId"></div>
   <div class="tBar"><i id="tBar"></i></div>
-  <div class="tBtns"><button id="tPause">⏸ 止める</button><button id="tNext">次へ ▶</button><button id="tEnd">✕ 終了</button></div>
+  <div class="tBtns"><button id="tPause">止める</button><button id="tNext">次へ</button><button id="tEnd">終了</button></div>
 </div>
+
 
 <script>
 const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
 const KINDS = ['プレス', 'ベンダー', 'シャーリング'];
-const FIELDS = { ato: 'fAto', mat: 'fMat', t: 'fT', h: 'fH', w: 'fW', hinmei: 'fHin' };   
+const FIELDS = { ato: 'fAto', mat: 'fMat', t: 'fT', h: 'fH', w: 'fW', hinmei: 'fHin' };   // 選択式にする項目 → 入力欄
 const KIND_LABEL = { 'プレス': 'Press', 'ベンダー': 'Bender', 'シャーリング': 'Shearing' };
-let kind = '';         
-let state = '';        
-let demo = null;       
-let cur = null;        
-let lastSaved = null;  
+let kind = '';         // 作業者名と作業分類は開くたびに選んでもらう（選ぶまで読み取りできない）
+let state = '';        // 状態は毎回選んでもらう（前回の値を残すと選び忘れて間違える）
+let demo = null;       // 使い方デモ中だけ { hist, worker }（サーバーには送らない）
+let cur = null;        // 読み取った内容
+let lastSaved = null;  // 取消用 {kind,row,code,worker,ts}
 let lastScanText = '';
-let choices = {};     
-let usual = {};       
-let kindByWorker = {}; 
+let choices = {};     // 作業分類ごとの選択肢（Googleフォームの選択肢） { worker:{list,other}, ato:{...}, ... }
+let usual = {};       // 作業者ごとの作業分類の件数（シートの直近の記録から） { 作業者: { 作業分類: 件数 } }
+let kindByWorker = {}; // この端末で作業者ごとに最後に選んだ作業分類
 try { kindByWorker = JSON.parse(store.get('qr.kindByWorker') || '{}') || {}; } catch(e){}
 
-function run(fn, ...args){
-  if (demo) return demoRun(fn, args);   
-  return new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[fn](...args));
+// ---- サーバー（GAS）との通信 ----
+// GAS は何もしない呼び出しでも1回1.5秒ほどかかる。だから画面は待たせず、端末に覚えた内容を先に出して裏で通信する。
+// e.server = true … サーバーが「できない」と返事をした（書き込まれていない）
+// それ以外のエラー … 返事が受け取れなかっただけ（書き込まれたかもしれない）
+async function callGas(fn, args, ms){
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms || 60000);
+  let text;
+  try {
+    const r = await fetch(window.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn, args }), redirect: 'follow', signal: ac.signal, keepalive: fn === 'qrSaveRecord' });
+    text = await r.text();
+  } catch(e){ throw new Error('サーバーにつながりません。電波を確認してください'); }
+  finally { clearTimeout(timer); }
+  let d;
+  try { d = JSON.parse(text); } catch(e){ throw new Error('サーバーの応答が読めません。少し待ってからもう一度試してください'); }
+  if (!d || !d.ok){ const e = new Error((d && d.error) || 'サーバーでエラーが起きました'); e.server = true; throw e; }
+  return d.result;
 }
-function msg(text, cls){ const m = $('msg'); m.textContent = text; m.className = cls || ''; if (cls === 'ok') setTimeout(() => { if (m.textContent === text) m.className = ''; }, 4000); }
+function run(fn, ...args){
+  if (demo) return demoRun(fn, args);   // デモ中はサーバーに送らない
+  return callGas(fn, args);
+}
+let msgTimer = 0;
+function msg(text, cls){
+  const m = $('msg');
+  clearTimeout(msgTimer);
+  m.textContent = text; m.className = text ? (cls || '') : '';
+  if (text && cls !== 'ng') msgTimer = setTimeout(() => { m.className = ''; }, cls === 'ok' ? 3000 : 4000);
+}
+$('msg').onclick = () => msg('');
 function esc(s){ return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 const z2h = s => String(s).replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
 
 function setSeg(id, v){ document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); updateSave(); }
-
-function saveLabel(){ return esc(kind) + 'で登録する <small>Simpan</small>'; }
+// シャーリングは縦・横、プレスとベンダーは品名
+function saveLabel(){ return esc(kind) + 'で登録<br><small>Simpan (' + (KIND_LABEL[kind] || '') + ')</small>'; }
 function applyKind(){
   setSeg('kindSeg', kind);
   document.body.dataset.kind = kind;
@@ -306,21 +593,33 @@ function applyKind(){
   $('rowHW').style.display = kind === 'シャーリング' ? '' : 'none';
   $('rowHin').style.display = kind === 'シャーリング' ? 'none' : '';
   renderPicks();
+  $('qtyBox').classList.toggle('later', !hwChecked && kind === 'シャーリング');
   applyLock();
 }
 function ready(){ return !!($('worker').value && kind); }
-
+// 作業者名と作業分類がそろうまで、読み取り（スキャナー・カメラ）を止めておく
+let kindFirst = false;   // 名前より先に分類を押したか
+let whoOpen = false;   // 選んだあと「変更」で作業者の一覧を開いているとき
 function applyLock(){
-  const ok = ready(), was = $('scanCard').classList.contains('locked');
-  $('scanCard').classList.toggle('locked', !ok);
-  if (ok && was) setTimeout(() => $('scan').focus(), 0);   
+  const ok = ready(), hide = !ok || !!cur || whoOpen, was = $('scanCard').classList.contains('locked');
+  $('scanCard').classList.toggle('locked', hide);   // 入力中は読み取りの欄をしまう
+  const w = $('worker').value;
+  document.body.classList.toggle('picked', ok);
+  document.body.classList.toggle('idle', !hide);
+  $('whoCard').classList.toggle('closed', ok && !whoOpen || !!cur);
+  $('whoBar').innerHTML = whoOpen ? '閉じる<small>Tutup</small>' : '変更<small>Ubah</small>';
+  $('whoName').textContent = w; $('kindName').textContent = kind ? kind + ' / ' + KIND_LABEL[kind] : '';
+  document.querySelectorAll('#workerGrid button').forEach(b => b.classList.toggle('on', b.dataset.n === w));
+  if (!camOn) camBtnLabel(false);
+  drawDone();
+  if (!hide && was) setTimeout(() => $('scan').focus({ preventScroll: true }), 0);   // そろったらすぐスキャナーで読めるように
   $('scan').disabled = !ok;
   $('camBtn').disabled = !ok;
   $('lockTip').style.display = ok ? 'none' : '';
   if (!ok){ if (camOn) stopCam(); if (cur) clearForm(); }
   updateSave();
 }
-
+// 作業者名は全分類の作業者をまとめて出す（作業者を選ぶと作業分類が自動で切り替わる）
 function fillWorkers(){
   const list = [];
   KINDS.forEach(k => { if (choices[k]) choices[k].worker.list.forEach(n => { if (!list.includes(n)) list.push(n); }); });
@@ -328,7 +627,14 @@ function fillWorkers(){
   const keep = $('worker').value;
   $('worker').innerHTML = '<option value="">選択してください / Pilih</option>' + list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   $('worker').value = list.includes(keep) ? keep : '';
+  $('workerGrid').innerHTML = list.map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');
 }
+$('workerGrid').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('worker').value = b.dataset.n; whoOpen = false; $('worker').onchange();
+  window.scrollTo(0, 0);
+};
+$('whoBar').onclick = () => { if (camOn) stopCam(); whoOpen = !whoOpen; if (!whoOpen && kindFirst){ kindFirst = false; keepKind($('worker').value); } applyLock(); if (whoOpen) window.scrollTo(0, 0); };
 // いつもの作業分類：この端末で最後に選んだもの → 無ければシートの記録でいちばん多いもの
 function usualKind(w){
   if (kindByWorker[w] && KINDS.includes(kindByWorker[w])) return kindByWorker[w];
@@ -336,13 +642,17 @@ function usualKind(w){
   if (!u) return '';
   return KINDS.filter(k => u[k]).sort((a, b) => u[b] - u[a])[0] || '';
 }
+function keepKind(w){ if (w && kind){ kindByWorker[w] = kind; store.set('qr.kindByWorker', JSON.stringify(kindByWorker)); } }
 function setKind(k){
   if (!k || k === kind) return;
   kind = k; store.set('qr.kind', kind); applyKind(); loadHist();
 }
 $('kindSeg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  setKind(b.dataset.v);
+  if (whoOpen && $('worker').value && !demo){   // 「変更」で開いているとき：前の人の名前のまま進ませない
+    kindFirst = true; setKind(b.dataset.v); applyLock(); msg('続けて自分の名前を押してください / Lalu ketuk nama Anda', 'info'); return;
+  }
+  whoOpen = false; kindFirst = !$('worker').value; setKind(b.dataset.v); applyLock();
   const w = $('worker').value.trim();
   if (w){ kindByWorker[w] = kind; store.set('qr.kindByWorker', JSON.stringify(kindByWorker)); }
 };
@@ -350,30 +660,32 @@ $('stateSeg').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 $('worker').onchange = () => {
   const w = $('worker').value.trim();
   store.set('qr.worker', w);
-  const k = usualKind(w);
+  if (kindFirst) keepKind(w);
+  const k = kindFirst ? '' : usualKind(w);
+  kindFirst = false;
   if (k && k !== kind){ setKind(k); msg('作業分類を「' + k + '」にしました / Jenis kerja: ' + KIND_LABEL[k], 'info'); }
   applyLock();
 };
-
+// 選んだ作業分類が、その作業者のいつもの分類とちがうか（記録が5件以上あって、その分類が1割未満のとき）
 function unusualKind(w){
   const u = usual[w];
   if (!u) return '';
   const total = KINDS.reduce((a, k) => a + (u[k] || 0), 0);
   if (total < 5 || (u[kind] || 0) / total >= 0.1) return '';
-  return usualKind(w);
+  return KINDS.slice().sort((a, b) => (u[b] || 0) - (u[a] || 0))[0];
 }
 
-
-
-
+// ---- 選択式の項目 ----
+// フォームに選択肢がある項目はボタンで選ぶ。QR の値が選択肢にあればそのボタンが選ばれた状態になる
+// 選択肢に無い値・手入力は「その他」で入力欄を出す
 function same(a, b){
   a = String(a).trim(); b = String(b).trim();
   if (a === b) return true;
-  return /^\d+(\.\d+)?$/.test(a) && /^\d+(\.\d+)?$/.test(b) && parseFloat(a) === parseFloat(b);   
+  return /^\d+(\.\d+)?$/.test(a) && /^\d+(\.\d+)?$/.test(b) && parseFloat(a) === parseFloat(b);   // 4.5 と 4.50 など
 }
 function renderPick(k){
   const inp = $(FIELDS[k]), fld = inp.closest('.fld'), box = fld.querySelector('.pick');
-  fld.style.display = inp.dataset.fixed === '1' ? 'none' : '';   
+  fld.style.display = inp.dataset.fixed === '1' ? 'none' : '';   // QR で決まった項目は上にまとめて小さく出す
   const list = choices[kind] ? choices[kind][k].list : [];
   if (!list.length){ box.innerHTML = ''; inp.style.display = ''; return; }
   const v = inp.value.trim(), hit = v ? list.find(x => same(x, v)) : undefined;
@@ -389,16 +701,12 @@ const LABELS = { ato: '後工程', mat: '材質', t: '板厚', h: '縦', w: '横
 function usesField(k){ return kind === 'シャーリング' ? k !== 'hinmei' : k !== 'h' && k !== 'w'; }
 function renderFixed(){
   const ks = Object.keys(FIELDS).filter(k => usesField(k) && $(FIELDS[k]).dataset.fixed === '1');
-  $('fixed').innerHTML = ks.map(k => `<button type="button" data-k="${k}"><small>${LABELS[k]}</small>${esc($(FIELDS[k]).value)}</button>`).join('');
-  $('fixedTip').style.display = ks.length ? '' : 'none';
+  $('fixed').innerHTML = ks.length ? '<span>' + ks.map(k => esc(k === 't' ? 't' + $(FIELDS[k]).value : $(FIELDS[k]).value)).join('<i>|</i>') + '</span>' : '';
+  $('infoFix').hidden = !ks.length;
 }
-$('fixed').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const inp = $(FIELDS[b.dataset.k]);
-  delete inp.dataset.fixed;
+$('infoFix').addEventListener('click', () => {
+  Object.values(FIELDS).forEach(id => { delete $(id).dataset.fixed; });
   renderPicks();
-  inp.closest('.fld').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 $('form').addEventListener('click', e => {
   const b = e.target.closest('.pick button');
@@ -410,9 +718,9 @@ $('form').addEventListener('click', e => {
   goNext(inp.id);
 });
 
-
-
-
+// ---- 入力が終わったら次の項目へ ----
+// 選択肢を選ぶ・Enter（次へ）・「✔ 数えた」・状態を選ぶ と、まだ入っていない次の項目に移る（全部そろったら登録ボタン）
+// ボタン（✔ 数えた・登録する）にはフォーカスを合わせない。スキャナーの Enter で押されてしまうため
 function steps(){ return ['fAto', 'fMat', 'fT'].concat(kind === 'シャーリング' ? ['fH', 'fW', 'hwOk'] : ['fHin'], ['fQty', 'qtyOk', 'state']); }
 function needs(s){
   if (s === 'state') return !state;
@@ -427,19 +735,20 @@ function flash(el){
 }
 function focusStep(s){
   let box = s === 'state' ? $('stateSeg') : $(s);
+  if (usePad && PAD[s]) return openPad(s);
   if (/^f/.test(s)){
-    if (box.style.display === 'none') box = box.closest('.fld').querySelector('.pick');   
+    if (box.style.display === 'none') box = box.closest('.fld').querySelector('.pick');   // 選択肢ボタンから選ぶ
     else { box.focus({ preventScroll: true }); if (s === 'fQty') box.select(); }
   }
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   flash(box);
 }
 function goNext(from){
-  if (tour) return;   
+  if (tour) return;   // デモ中は動かさない
   const list = steps(), i = list.indexOf(from);
   const s = list.slice(i + 1).concat(list.slice(0, i + 1)).find(needs);
   if (s) focusStep(s);
-  else { $('saveBtn').scrollIntoView({ behavior: 'smooth', block: 'center' }); flash($('saveBtn')); }
+  else flash($('saveBtn'));
 }
 $('form').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
@@ -447,29 +756,29 @@ $('form').addEventListener('keydown', e => {
   e.target.blur();
   goNext(e.target.id === 'fBiko' ? 'state' : e.target.id);
 });
-document.querySelectorAll('#form input').forEach(i => i.enterKeyHint = 'next');   
+document.querySelectorAll('#form input').forEach(i => i.enterKeyHint = 'next');   // スマホのキーボードの Enter を「次へ」に
 
-
-
-
-
-
+// 読める QR・バーコード
+//   加工指示書 QR：品名,数量,H/W,納期,タイプ　（品名だけのバーコードでも可）
+//   古い加工指示書 QR：品名,数量,H,W,納期,タイプ
+//   現品票（現品票作成アプリ）QR：記号,数量,印刷タグ,納入場所,M工程日,備考（＝後工程）
+// 納期・M工程日は備考に入れる
 function parseScan(s){
-  
+  // スキャナーが全角で打ってきても読めるように半角へ
   s = String(s).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ').trim();
   if (!s) return null;
   const p = s.split(',').map(x => x.trim());
   const name = p[0].replace(/^\*|\*$/g, '').trim();
-  
+  // 加工指示書の品名は「材質 板厚X縦X横-品名」（材質・品名は無いこともある）
   const m = name.match(/^([A-Za-z]*)\s*([\d.]+)\s*[X×]\s*([\d.]+)\s*[X×]\s*([\d.]+)(?:\s*-\s*(.+))?$/i);
-  const num = v => /^\d+(\.\d+)?$/.test(String(v || '').trim()) ? String(v).trim() : '';   
+  const num = v => /^\d+(\.\d+)?$/.test(String(v || '').trim()) ? String(v).trim() : '';   // 縦・横は数字（小数も可）のときだけ読む。文字が混ざっていたら空にして手で入れる
   const isDate = v => /^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}$/.test(String(v || '').trim());
-  
+  // 現品票の QR：5番目が日付で、3・4番目が数字でない（古い指示書は3・4番目が H・W の数字）
   const genpin = p.length >= 6 && isDate(p[4]) && !(num(p[2]) && num(p[3]));
-  const old = p.length >= 6 && !genpin;            
+  const old = p.length >= 6 && !genpin;            // H と W がカンマ区切りの古い形
   const hw = old ? [p[2], p[3]] : genpin ? [] : (p[2] || '').split('/');
-  const ato = p.length >= 5 ? p[p.length - 1] : '';  
-  
+  const ato = p.length >= 5 ? p[p.length - 1] : '';  // 後工程は常に最後（指示書はタイプ、現品票は備考）
+  // 納期（指示書）・M工程日（現品票）は備考に入れる
   const due = genpin || old ? p[4] : p[3];
   const biko = isDate(due) ? (genpin ? 'M工程日 ' : '納期 ') + due : '';
   return {
@@ -477,55 +786,116 @@ function parseScan(s){
     qty: p[1] || '',
     h: num((hw[0] || '').trim() || (m ? m[3] : '')),
     w: num((hw[1] || '').trim() || (m ? m[4] : '')),
-    ato: isDate(ato) ? '' : ato,   
-    
+    ato: isDate(ato) ? '' : ato,   // 日付は後工程に入れない
+    // この形以外（まったく別の QR・バーコード）は読まない
     valid: !!m || genpin,
     mat: m ? m[1].toUpperCase() : '',
     t: m ? m[2] : '',
     hinmei: m && m[5] ? m[5].replace(/\s+/g, '') : name
   };
 }
-
+// 数量の実数確認：「✔ 数えた」を押すか、数を打ち直したら確認済み
 let qtyChecked = false;
 function setQtyChecked(v){ qtyChecked = v; $('qtyBox').classList.toggle('ok', v); updateSave(); }
+// ---- 大きな数字キー（スマホのとき） ----
+// PC（マウス）は今までどおりキーボードで打つ
+const usePad = window.QR_PAD !== undefined ? window.QR_PAD : matchMedia('(pointer: coarse)').matches;
+const PAD = { fQty: ['数量', 'Jumlah'], fH: ['縦', 'Vertikal'], fW: ['横', 'Horizontal'] };
+let padId = '', padText = '', padNew = false, padAt = 0, hwSeen = {};   // padNew：1つ目の数字で前の値を消す
+function openPad(id){
+  padAt = Date.now();
+  padId = id; padText = z2h($(id).value.trim()); padNew = true;
+  $('padName').textContent = PAD[id].join(' / ');
+  const ref = cur && !cur.manual ? (id === 'fQty' ? cur.qty : id === 'fH' ? cur.h : cur.w) : '';
+  $('padRef').textContent = ref ? 'QR: ' + ref : '';
+  $('padKeys').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(n => `<button type="button" data-p="${n}">${n}</button>`).join('')
+    + (id === 'fQty' ? '<button type="button" class="t" data-p="C">全部消す<small>Hapus</small></button>' : '<button type="button" data-p=".">.</button>')
+    + '<button type="button" data-p="0">0</button><button type="button" class="t" data-p="B">1字消す<small>⌫</small></button>';
+  drawPad(); $('padBg').classList.add('on');
+}
+function drawPad(){
+  const keep = padNew && !!padText, unit = padId === 'fQty' ? '個' : '';
+  $('padVal').innerHTML = '<span>' + (padText || '―') + '</span>'; $('padVal').classList.toggle('old', keep);
+  $('padTip').textContent = keep ? '数字を押すと入れ直せます / Ketik untuk mengganti' : '';
+  // 変えていないときは「数えた」と同じ黄色で、そのまま確認することを言葉で示す
+  $('padOk').classList.toggle('keep', keep);
+  $('padOk').innerHTML = keep ? padText + unit + 'のまま確認<br><small>Tetap ' + padText + ', benar</small>' : (padText ? padText + unit + 'で確定' : '数を入れる') + '<br><small>Benar / OK</small>';
+}
+function closePad(){ padId = ''; $('padBg').classList.remove('on'); }
+$('padKeys').addEventListener('pointerdown', e => {   // 押した瞬間に入れる（続けて速く打っても落とさない）
+  const b = e.target.closest('button'); if (!b) return;
+  e.preventDefault();
+  const p = b.dataset.p;
+  if (p === 'C') padText = '';
+  else if (p === 'B') padText = padText.slice(0, -1);
+  else {
+    if (padNew) padText = '';
+    if (p === '.' && (padText.includes('.') || !padText)) return;
+    if (padText.replace('.', '').length >= 6) return;
+    padText = padText === '0' && p !== '.' ? p : padText + p;
+  }
+  padNew = false; drawPad();
+});
+$('padOk').onclick = () => {
+  const id = padId, v = padText.replace(/\.$/, '');
+  if (!id || (padNew && Date.now() - padAt < 500)) return;   // 開いた直後の二度押しは受け付けない
+  if (!(parseFloat(v) > 0)){ msg('数を入れてください / Isi angka', 'ng'); return; }
+  $(id).value = v; closePad();
+  $(id).dispatchEvent(new Event('input', { bubbles: true }));   // 直したら確認済みになる
+  if (id !== 'fQty'){   // 縦・横は両方見るまで確認済みにしない
+    const o = id === 'fH' ? 'fW' : 'fH'; hwSeen[id] = 1;
+    if (!hwSeen[o]){ setHwChecked(false); openPad(o); return; }
+  }
+  goNext(id);
+};
+$('padBack').onclick = closePad;
+$('padBg').onclick = e => { if (e.target === $('padBg')) closePad(); };
+if (usePad) Object.keys(PAD).forEach(id => { $(id).readOnly = true; $(id).inputMode = 'none'; $(id).addEventListener('click', () => { if (!tour) openPad(id); }); });
+const editNum = id => usePad ? openPad(id) : ($(id).focus(), $(id).select());
+$('qtyFix').onclick = () => editNum('fQty');
+$('hwFix').onclick = () => { hwSeen = {}; editNum('fH'); };
 $('qtyOk').onclick = () => {
+  if (!$('fQty').value.trim()) return editNum('fQty');
   if (!/^\d+(\.\d+)?$/.test(z2h($('fQty').value.trim()))){ msg('数量を入れてください / Isi jumlah', 'ng'); $('fQty').focus(); return; }
   setQtyChecked(true);
   goNext('qtyOk');
 };
 $('fQty').addEventListener('input', () => setQtyChecked(/^\d+(\.\d+)?$/.test(z2h($('fQty').value.trim()))));
-
+// シャーリングの縦・横も同じ：「✔ 測った」を押すか、寸法を打ち直したら確認済み
 let hwChecked = false;
 const hwValid = () => ['fH', 'fW'].every(id => /^\d+(\.\d+)?$/.test(z2h($(id).value.trim())));
-function setHwChecked(v){ hwChecked = v; $('hwBox').classList.toggle('ok', v); updateSave(); }
+function setHwChecked(v){ hwChecked = v; $('hwBox').classList.toggle('ok', v); $('qtyBox').classList.toggle('later', !v && kind === 'シャーリング'); updateSave(); }
 $('hwOk').onclick = () => {
   if (!hwValid()){ msg('縦・横を数字で入れてください / Isi ukuran', 'ng'); return; }
-  setHwChecked(true);
+  hwSeen = { fH: 1, fW: 1 }; setHwChecked(true);
   goNext('hwOk');
 };
 ['fH', 'fW'].forEach(id => $(id).addEventListener('input', () => setHwChecked(hwValid())));
-
+// 縦・横を選択肢ボタンで選んだときも確認済み
 $('hwBox').addEventListener('click', e => { if (e.target.closest('.pick button[data-v]')) setTimeout(() => setHwChecked(hwValid()), 0); });
 function showForm(r){
+  closePad();
+  if (camOn) stopCam();
   cur = r;
   $('fCode').textContent = r.code; $('fAto').value = r.ato;
   $('qtyWarn').innerHTML = r.manual ? QTY_WARN_MAN : QTY_WARN;
   $('fMat').value = r.mat; $('fT').value = r.t; $('fH').value = r.h; $('fW').value = r.w;
   $('fHin').value = r.hinmei; $('fQty').value = r.qty; $('fBiko').value = r.biko;
-  setQtyChecked(false);   
-  
-  
+  setQtyChecked(false);   // 数量は QR の数を参考に入れるだけ。数えて確認するまで登録できない
+  // QR・バーコードから取れた項目は確定扱い（選択肢を出さない）
+  // 縦・横は実物で確認してもらうので確定扱いにしない（黄色い枠の中に出す）
   Object.values(FIELDS).forEach(id => { const inp = $(id); delete inp.dataset.free; if (inp.value.trim() && id !== 'fH' && id !== 'fW') inp.dataset.fixed = '1'; else delete inp.dataset.fixed; });
-  setHwChecked(false);
+  hwSeen = {}; setHwChecked(false);
   renderPicks();
-  state = ''; setSeg('stateSeg', state);   
-  $('form').style.display = 'block';
-  $('form').scrollIntoView({ behavior: 'smooth' });
-  if (r.manual) setTimeout(() => goNext(), 300);   
+  state = ''; setSeg('stateSeg', state);   // 状態は読み取るたびに選び直す
+  $('form').style.display = 'block'; document.body.classList.add('formOpen');
+  applyLock();
+  $('form').scrollIntoView({ behavior: 'auto', block: 'start' });
+  if (r.manual) setTimeout(() => goNext(), 50);   // 手入力は最初の項目から
 }
 const QTY_WARN = $('qtyWarn').innerHTML;
-const QTY_WARN_MAN = '⚠ <b>実物を数えて</b>数を入れてください<br><small>Hitung barangnya, lalu isi jumlah</small>';
-
+const QTY_WARN_MAN = '<b>実物を数えて入れる</b><small>Hitung, lalu isi jumlah</small>';
+// QR・バーコードが無いときの手入力（品名【バーコード】は「バーコード無し」。プレス・ベンダーは品名、シャーリングは材質・板厚・縦・横を書く）
 $('manBtn').onclick = () => {
   if (!ready()){ msg('先に作業者名と作業分類を選んでください / Pilih nama dan jenis kerja dulu', 'ng'); return; }
   if (camOn) stopCam();
@@ -542,96 +912,178 @@ function onScan(text){
     $('scan').value = '';
     return;
   }
+  // 入力の途中で次の紙を読んだとき、だまって消さない
+  if (cur && !tour && (qtyChecked || hwChecked || state || cur.manual)){
+    msg('入力中です。先に登録するか「やり直し」を押してください / Simpan atau Ulang dulu', 'ng');
+    if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+    $('scan').value = ''; return;
+  }
   if (lastSaved && r.raw === lastScanText && !confirm('さっき登録したのと同じQRです。もう一度登録しますか？\nQR sama dengan sebelumnya. Lanjut?')) { $('scan').value = ''; return; }
-  msg('読み取りました: ' + r.code, 'info');
+  msg('');   // 読めたことは画面が変わるので分かる（上に重ねると品名が隠れる）
   showForm(r);
   $('scan').value = '';
 }
 $('scan').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); onScan($('scan').value); } });
+// いつもはキーボードを出さない（スキャナー用）。貼り付けや手打ちのときは、もう一度触ると出る
+$('scan').addEventListener('pointerdown', () => { if (document.activeElement === $('scan')) $('scan').inputMode = 'text'; });
+$('scan').addEventListener('blur', () => { $('scan').inputMode = 'none'; });
+// どの欄にもカーソルが無いときにスキャナーで読んでも受け取る（スキャナーは1文字0.1秒以内で続けて打ってくる）
+let keyBuf = '', keyAt = 0;
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey || tour || editing) return;
+  const now = Date.now();
+  if (now - keyAt > 100) keyBuf = '';
+  keyAt = now;
+  if (e.key === 'Enter'){ if (keyBuf.length >= 4){ e.preventDefault(); e.stopPropagation(); const t = keyBuf; keyBuf = ''; onScan(t); } }
+  else if (e.key.length === 1) keyBuf += e.key;
+}, true);
+$('fQty').addEventListener('focus', () => { if (!usePad) $('fQty').select(); });
 
-
-
-
-
-
+// ---- カメラ（QR と 1次元バーコードの両方） ----
+// 加工指示書のバーコードは横に長く線が細いので、カメラの元の解像度のまま読む（縮小すると線がつぶれる）
+// 読み方を4通り順番に試す（camTick）。1次元バーコードは読み違いがあるので、同じ値が2回続けて読めたら確定する（camAccept）
+// 読み取りは zxing-wasm（高速モード：ZXing の C++ 版。JS 版の10倍以上速く、ピントが合った一瞬を逃しにくい）を使う
+// 読めなかったときの予備：端末の機能（BarcodeDetector：Android の Chrome など）、ZXing の JS 版
 const CAM_FORMATS = ['qr_code', 'code_39', 'code_128', 'itf', 'codabar'];
 const WASM_FORMATS = ['QRCode', 'Code39', 'Code128', 'ITF', 'Codabar'];
-const HI_RES = { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 } };   
-const CAM_SAME = 2;   
+const HI_RES = { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 } };   // 線が細いので画素数は多いほどよい
+const CAM_SAME = 2;   // バーコードはこの回数続けて同じ値なら確定
 let camOn = false, stream = null, track = null, detector = null, zx = null, zx1 = null, wasmOk = false, camTurn = 0, zoomStep = 0, zoomSteps = [], torchOn = false;
-let camCand = null, camBad = '';   
-const camCanvas = document.createElement('canvas');
-function camBtnLabel(on){ $('camBtn').innerHTML = on ? '■ カメラを止める' : '📷 カメラで読む <small>Kamera</small>'; }
+let camCand = null, camBad = '';   // 読めたバーコードの候補 {text,n,t}・最後に知らせた関係ない QR
+const CAM_ICON = '<svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function camBtnLabel(on){ $('camBtn').innerHTML = on ? 'カメラを止める <small>Stop</small>' : lastSaved ? CAM_ICON + ' 次のQRを読む<br><small>Scan berikutnya (kamera)</small>' : CAM_ICON + ' カメラで読む<br><small>Scan QR dengan kamera</small>'; $('camBtn').classList.toggle('stop', on); }
 function camHit(text){
   if (!camOn) return;
   stopCam();
   if (navigator.vibrate) navigator.vibrate(80);
   onScan(text);
 }
+// カメラの起動は1秒前後かかるので、読み終わっても60秒は切らずに待たせておく（次に押したときすぐ映る）
+let camTok = 0, camRelease = 0;
+const camLive = () => !!(stream && track && track.readyState === 'live' && !track.muted);
 $('camBtn').onclick = async () => {
-  if (camOn){ stopCam(); return; }
-  camOn = true; camBtnLabel(true);
+  if (camOn){ stopCam(); freeCam(); return; }   // 自分で止めたときは切る（映らないときに押し直せば直るように）
+  const tok = ++camTok;
+  camOn = true; camBtnLabel(true); clearTimeout(camRelease);
   camCand = null; camBad = '';
+  $('camBox').style.display = 'block';
   try {
-    await setupDecoder();
-    stream = await navigator.mediaDevices.getUserMedia({ video: HI_RES, audio: false });
-    track = stream.getVideoTracks()[0];
-    setupCamTools();
-    const v = $('video'); v.srcObject = stream; $('camBox').style.display = 'block';
-    await v.play();
-    camTick();
+    const dec = setupDecoder();   // 読取部品の準備とカメラの起動は同時に進める
+    dec.catch(() => {});
+    if (!camLive()){
+      freeCam();
+      const s = await navigator.mediaDevices.getUserMedia({ video: HI_RES, audio: false });
+      if (tok !== camTok){ s.getTracks().forEach(t => t.stop()); return; }   // 待っている間に止められた
+      stream = s; track = s.getVideoTracks()[0];
+      setupCamTools();
+    }
+    // 使い回すときも映像をつなぎ直す（前に読んだ QR の絵が残っていて、もう一度読むのを防ぐ）
+    $('video').srcObject = null; $('video').srcObject = stream;
+    await $('video').play();
+    if (tok !== camTok) return;
     camPreview();
+    await dec;
+    if (tok === camTok) camTick(tok);
   } catch(e){
-    stopCam();
+    if (tok !== camTok) return;
+    stopCam(); freeCam();
     msg('カメラが使えません: ' + (e.message || e), 'ng');
   }
 };
-
-async function prepWasm(){
-  if (wasmOk || !window.ZXingWASM) return wasmOk;
-  try { await ZXingWASM.prepareZXingModule({ fireImmediately: true }); wasmOk = true; } catch(e){}
-  return wasmOk;
+const READER_JS = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.6/dist/iife/reader/index.js';
+const ZXING_JS = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+function loadScript(src){
+  return new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ng(new Error('部品を読めません')); }; document.head.appendChild(s); });
+}
+// 高速モード（wasm）は別スレッドで読む（読取中も画面が固まらない）。別スレッドが使えない機種は今までどおり画面側で読む
+let decWorker = null, decSeq = 0, wasmPrep = null;
+const decWait = new Map();
+function startWorker(){
+  return new Promise(ok => {
+    let w, timer;
+    const fin = v => { clearTimeout(timer); if (!v && w) w.terminate(); ok(v ? w : null); };
+    try {
+      const src = `importScripts('${READER_JS}');
+ZXingWASM.prepareZXingModule({ fireImmediately: true }).then(() => postMessage({ ready: true }), () => postMessage({ ready: false }));
+onmessage = async e => { const { id, buf, w, h, opt } = e.data; let r = null;
+  try { const a = await ZXingWASM.readBarcodes(new ImageData(new Uint8ClampedArray(buf), w, h), opt); if (a.length) r = { text: a[0].text, qr: a[0].format === 'QRCode' }; } catch(x){}
+  postMessage({ id, r }); };`;
+      w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      timer = setTimeout(() => fin(false), 60000);
+      w.onerror = () => fin(false);
+      w.onmessage = e => {
+        if ('ready' in e.data) return fin(e.data.ready);
+        const f = decWait.get(e.data.id); decWait.delete(e.data.id); if (f) f(e.data.r);
+      };
+    } catch(e){ fin(false); }
+  });
+}
+function prepWasm(){
+  if (wasmOk) return Promise.resolve(true);
+  if (!wasmPrep) wasmPrep = (async () => {
+    decWorker = await startWorker();
+    if (!decWorker){
+      try { if (!window.ZXingWASM) await loadScript(READER_JS); await ZXingWASM.prepareZXingModule({ fireImmediately: true }); }
+      catch(e){ wasmPrep = null; return false; }   // 次に押したときにもう一度試す
+    }
+    return wasmOk = true;
+  })();
+  return wasmPrep;
+}
+async function wasmRead(c, opt){
+  const img = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+  if (decWorker){
+    const id = ++decSeq;
+    return new Promise(ok => {
+      const timer = setTimeout(() => { decWait.delete(id); if (decWorker) decWorker.terminate(); decWorker = null; wasmOk = false; wasmPrep = null; prepWasm(); ok(null); }, 5000);
+      decWait.set(id, r => { clearTimeout(timer); ok(r); });
+      decWorker.postMessage({ id, buf: img.data.buffer, w: img.width, h: img.height, opt }, [img.data.buffer]);
+    });
+  }
+  const r = await ZXingWASM.readBarcodes(img, opt);
+  return r.length ? { text: r[0].text, qr: r[0].format === 'QRCode' } : null;
 }
 async function setupDecoder(){
-  detector = null;
   await prepWasm();
-  if ('BarcodeDetector' in window){
+  if (!detector && 'BarcodeDetector' in window){
     try {
       const fmts = (await BarcodeDetector.getSupportedFormats()).filter(f => CAM_FORMATS.includes(f));
       if (fmts.includes('qr_code') && fmts.includes('code_39') && fmts.includes('code_128')) detector = new BarcodeDetector({ formats: fmts });
     } catch(e){}
   }
   if (wasmOk || detector || zx) return;
+  // 予備の読取部品は、ほかが使えないときだけ読み込む
+  try { if (!window.ZXing) await loadScript(ZXING_JS); } catch(e){}
   if (!window.ZXing) throw new Error('カメラ読取の部品を読めませんでした（ネット接続を確認）');
   const Z = ZXing, hints = new Map();
   hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.ITF, Z.BarcodeFormat.CODABAR]);
   hints.set(Z.DecodeHintType.TRY_HARDER, true);
   zx = new Z.MultiFormatReader();
   zx.setHints(hints);
-  
+  // 中央の帯を読むとき用（バーコードだけ探すので速い）
   const hints1 = new Map(hints);
   hints1.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.ITF, Z.BarcodeFormat.CODABAR]);
   zx1 = new Z.MultiFormatReader();
   zx1.setHints(hints1);
 }
-
-function grab(v, sx, sy, sw, sh, dw){
-  const dh = Math.round(sh * dw / sw);
-  camCanvas.width = dw; camCanvas.height = dh;
-  camCanvas.getContext('2d', { willReadFrequently: true }).drawImage(v, sx, sy, sw, sh, 0, 0, dw, dh);
-  return camCanvas;
+// フレームの一部（sx,sy,sw,sh）を幅 dw に縮めて canvas に描く（dw = sw なら元の解像度のまま）
+// 読み方ごとに canvas を分けて使い回す（大きさを変えるたびに作り直すと遅い）
+const camCanvases = {};
+function grab(key, v, sx, sy, sw, sh, dw){
+  const dh = Math.round(sh * dw / sw), c = camCanvases[key] || (camCanvases[key] = document.createElement('canvas'));
+  if (c.width !== dw || c.height !== dh){ c.width = dw; c.height = dh; }
+  c.getContext('2d', { willReadFrequently: true }).drawImage(v, sx, sy, sw, sh, 0, 0, dw, dh);
+  return c;
 }
-
+// 読めたら { text, qr: QR コードか }。mode：q=QRだけ・1=全体・0/2=帯・3=帯を拡大
 async function decodeCanvas(c, mode){
-  
   if (wasmOk && !(detector && mode === 1)){
-    const img = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
-    const r = await ZXingWASM.readBarcodes(img, {
-      formats: WASM_FORMATS, tryHarder: true, tryRotate: mode === 1, tryInvert: false,
-      binarizer: mode === 2 ? 'GlobalHistogram' : 'LocalAverage',   
+    const q = mode === 'q';
+    return wasmRead(c, {
+      formats: q ? ['QRCode'] : WASM_FORMATS, tryHarder: !q, tryRotate: mode === 1, tryInvert: false,
+      binarizer: mode === 2 ? 'GlobalHistogram' : 'LocalAverage',   // 2 は白黒の分け方を変える（照明・反射で線がかすれるとき用）
       tryCode39ExtendedMode: false, maxNumberOfSymbols: 1
     });
-    return r.length ? { text: r[0].text, qr: r[0].format === 'QRCode' } : null;
   }
   if (detector){
     const r = await detector.detect(c);
@@ -639,55 +1091,65 @@ async function decodeCanvas(c, mode){
   }
   try {
     const Z = ZXing, src = new Z.HTMLCanvasElementLuminanceSource(c);
-    
+    // 2 番目の読み方は白黒の分け方を変える（照明・反射で線がかすれるとき用）
     const bin = mode === 2 ? new Z.GlobalHistogramBinarizer(src) : new Z.HybridBinarizer(src);
     const res = (mode === 1 ? zx : zx1).decodeWithState(new Z.BinaryBitmap(bin));
     return { text: res.getText(), qr: res.getBarcodeFormat() === Z.BarcodeFormat.QR_CODE };
   } catch(e){ return null; }
   finally { if (zx) zx.reset(); if (zx1) zx1.reset(); }
 }
-
-function camAccept(r){
+// 確定してよいか。関係ないものは読み続ける。バーコードは同じ値が CAM_SAME 回続いたら確定（読み違い防止）
+function camAccept(r, at){
   const p = parseScan(r.text);
   if (!p || !p.valid){
-    
+    // バーコードの読みかけ（途中で切れた値）は黙って読み直す。QR だけ知らせる
     if (r.qr && r.text !== camBad){ camBad = r.text; msg('加工指示書の QR ではありません / Bukan QR instruksi kerja: ' + r.text.slice(0, 40), 'ng'); }
     return false;
   }
   if (r.qr) return true;
-  const now = Date.now();
+  const now = at;   // 同じ1コマを2回読んで「2回一致」にしない（0.1秒以上あける）
+  if (camCand && camCand.text === r.text && now - camCand.t < 100) return false;
   if (camCand && camCand.text === r.text && now - camCand.t < 3000) camCand.n++;
   else camCand = { text: r.text, n: 1 };
   camCand.t = now;
   if (camCand.n < CAM_SAME){ msg('読取中… そのまま動かさないで（' + camCand.n + '/' + CAM_SAME + '）/ Tahan', 'info'); return false; }
   return true;
 }
-async function camTick(){
-  if (!camOn || !stream) return;
-  const v = $('video'), w = v.videoWidth, h = v.videoHeight;
-  if (v.readyState >= 2 && w){
-    camTurn = (camTurn + 1) % 4;
-    
-    
-    
-    let c;
-    if (camTurn === 1) c = grab(v, 0, 0, w, h, Math.min(w, wasmOk ? 1920 : 1000));
-    else if (camTurn === 3){ const sx = Math.round(w * 0.15), sw = w - sx * 2; c = grab(v, sx, Math.round(h * 0.4), sw, Math.round(h * 0.2), Math.min(Math.round(sw * 1.6), 2600)); }
-    else c = grab(v, 0, Math.round(h * 0.35), w, Math.round(h * 0.3), w);
+// 読む順番。帯の読み方（0・2・3）は今までと同じ。合間に QR だけを速く探す番（q）を入れる
+const CAM_PLAN = ['q', 1, 'q', 2, 3, 'q', 0];
+async function camTick(tok){
+  while (camOn && tok === camTok){
+    const v = $('video'), w = v.videoWidth, h = v.videoHeight;
+    if (v.readyState < 2 || !w){ await sleep(40); continue; }
+    const mode = CAM_PLAN[camTurn++ % CAM_PLAN.length];
+    if (mode === 'q' && !wasmOk) continue;
+    // q: 全体を幅1280pxに縮めて QR だけ探す
+    // 0・2: 中央の帯（高さ30%）を元の解像度で（2 は白黒の分け方を変える）
+    // 1: 全体を縮小（QR 用・枠からはみ出たバーコード用。高速モードは幅1920px、それ以外は1000pxまで）
+    // 3: 中央の細い帯を1.6倍に拡大（線が細い・離れているとき用）
     let r = null;
-    try { r = await decodeCanvas(c, camTurn); } catch(e){}
-    if (r && camAccept(r)){ camHit(r.text); return; }
+    const at = Date.now();
+    try {
+      let c;
+      if (mode === 'q') c = grab('q', v, 0, 0, w, h, Math.min(w, 1280));
+      else if (mode === 1) c = grab('full', v, 0, 0, w, h, Math.min(w, wasmOk ? 1920 : 1000));
+      else if (mode === 3){ const sx = Math.round(w * 0.15), sw = w - sx * 2; c = grab('zoom', v, sx, Math.round(h * 0.4), sw, Math.round(h * 0.2), Math.min(Math.round(sw * 1.6), 2600)); }
+      else c = grab('band', v, 0, Math.round(h * 0.35), w, Math.round(h * 0.3), w);
+      r = await decodeCanvas(c, mode);
+    } catch(e){}
+    if (!camOn || tok !== camTok) return;
+    if (r && camAccept(r, at)){ camHit(r.text); return; }
+    await sleep(decWorker ? 4 : 40);   // 画面側で読む機種は、画面が固まらないよう間をあける
   }
-  setTimeout(camTick, 40);
 }
-
+// ズーム・ライト（端末が対応しているときだけボタンを出す）
 function setupCamTools(){
   const cap = track.getCapabilities ? track.getCapabilities() : {};
   if (cap.focusMode && cap.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
   zoomSteps = cap.zoom ? [1, 1.5, 2, 3].filter(z => z >= cap.zoom.min && z <= cap.zoom.max) : [];
   zoomStep = 0; torchOn = false;
   $('zoomBtn').style.display = zoomSteps.length > 1 ? 'block' : 'none';
-  $('zoomBtn').textContent = '🔍 ズーム 1倍';
+  $('zoomBtn').textContent = 'ズーム 1倍';
   $('zoomBtn').classList.remove('on');
   $('torchBtn').style.display = cap.torch ? 'block' : 'none';
   $('torchBtn').classList.remove('on');
@@ -697,7 +1159,7 @@ $('zoomBtn').onclick = () => {
   zoomStep = (zoomStep + 1) % zoomSteps.length;
   const z = zoomSteps[zoomStep];
   track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
-  $('zoomBtn').textContent = '🔍 ズーム ' + z + '倍';
+  $('zoomBtn').textContent = 'ズーム ' + z + '倍';
   $('zoomBtn').classList.toggle('on', z > 1);
 };
 $('torchBtn').onclick = () => {
@@ -706,7 +1168,7 @@ $('torchBtn').onclick = () => {
   track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(() => {});
   $('torchBtn').classList.toggle('on', torchOn);
 };
-
+// 画面に映す絵（幅640pxに縮小して1秒に15回ほど描く）
 let prevAt = 0;
 function camPreview(t){
   if (!camOn || !stream) return;
@@ -720,51 +1182,68 @@ function camPreview(t){
   requestAnimationFrame(camPreview);
 }
 function stopCam(){
-  camOn = false; camBtnLabel(false);
-  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
-  track = null;
+  camOn = false; camTok++; camBtnLabel(false);
   $('camBox').style.display = 'none';
+  $('video').srcObject = null;
+  const p = $('camPrev'); p.getContext('2d').clearRect(0, 0, p.width, p.height);
+  if (torchOn && track){ torchOn = false; $('torchBtn').classList.remove('on'); track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); }
+  clearTimeout(camRelease);
+  camRelease = setTimeout(freeCam, 60000);
 }
+function freeCam(){
+  clearTimeout(camRelease);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; track = null; $('video').srcObject = null;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden){ if (camOn) stopCam(); freeCam(); } });
+window.addEventListener('pagehide', freeCam);
 
-function clearForm(){ cur = null; $('form').style.display = 'none'; $('scan').focus(); }
-$('clearBtn').onclick = clearForm;
+function clearForm(){ cur = null; $('form').style.display = 'none'; document.body.classList.remove('formOpen'); applyLock(); if (ready()) $('scan').focus({ preventScroll: true }); }
+$('clearBtn').onclick = () => { clearForm(); window.scrollTo(0, 0); };
 
 function formRec(){
   const val = id => z2h($(id).value.trim());
   return { kind, ato: val('fAto'), code: cur ? cur.code : '', mat: val('fMat'), t: val('fT'),
     h: val('fH'), w: val('fW'), hinmei: kind !== 'シャーリング' ? val('fHin') : '', qty: val('fQty'), worker: $('worker').value.trim(), state, biko: $('fBiko').value.trim() };
 }
-
+// 足りない項目（[ボタンの下に出す短い名前, 押したときの説明]）
 function missingList(rec){
   const miss = [], isNum = v => /^\d+(\.\d+)?$/.test(v);
   if (!rec.worker) miss.push(['作業者名', '作業者名']);
   if (!rec.code) miss.push(['品名', '品名']);
-  if (cur && cur.manual){   
+  if (cur && cur.manual){   // 手入力：プレス・ベンダーは品名、シャーリングは材質・板厚が必須（縦・横は下で見る）
     if (kind === 'シャーリング'){
       if (!rec.mat) miss.push(['材質', '材質']);
       if (!rec.t) miss.push(['板厚', '板厚']);
     } else if (!rec.hinmei) miss.push(['品名', '品名（手入力のときは必ず書く）']);
   }
   if (!rec.ato) miss.push(['後工程', '後工程']);
-  if (!isNum(rec.qty)) miss.push(['数量', '数量']);
-  else if (!qtyChecked) miss.push(['数量の確認', '数量の実数確認（数えてから「✔ 数えた」を押すか、数を直す）']);
-  if (kind === 'シャーリング'){   
+  if (kind === 'シャーリング'){   // シャーリングは縦・横が必須（数字のみ）
     if (!isNum(rec.h)) miss.push(['縦', '縦']);
     if (!isNum(rec.w)) miss.push(['横', '横']);
-    if (isNum(rec.h) && isNum(rec.w) && !hwChecked) miss.push(['縦・横の確認', '縦・横の実物確認（測ってから「✔ 測った」を押すか、寸法を直す）']);
+    if (isNum(rec.h) && isNum(rec.w) && !hwChecked) miss.push(['縦・横の確認', '縦・横の実物確認（測ってから「測った」を押すか、寸法を直す）']);
   }
+  if (!isNum(rec.qty)) miss.push(['数量', '数量']);
+  else if (!qtyChecked) miss.push(['数量の確認', '数量の実数確認（数えてから「数えた」を押すか、数を直す）']);
   if (!rec.state) miss.push(['状態', '状態（完成品／次工程待ち）']);
   return miss;
 }
-
+const MISS_JA = { '数量の確認': '数量', '縦・横の確認': '寸法', '縦': '寸法', '横': '寸法' };
+const MISS_ID = { '作業者名': 'nama', '品名': 'barang', '材質': 'bahan', '板厚': 'tebal', '後工程': 'proses', '数量': 'jumlah', '数量の確認': 'jumlah', '縦': 'ukuran', '横': 'ukuran', '縦・横の確認': 'ukuran', '状態': 'status' };
+// 入力が変わるたびに、登録ボタンを光らせるか（そろったら分類の色、足りなければ灰色＋残りを表示）
 function updateSave(){
   if (!$('saveHint')) return;
+  const q = $('fQty').value.trim();
+  $('qtyOkT').textContent = q ? '数えた。' + q + '個で合っている' : '数を入れる';
+  const hh = $('fH').value.trim(), ww = $('fW').value.trim();
+  $('hwOkT').textContent = hh && ww ? '測った。' + hh + '×' + ww + 'で合っている' : '寸法を入れる';
   const miss = missingList(formRec());
+  $('stateSeg').classList.toggle('later', !qtyChecked || (kind === 'シャーリング' && !hwChecked));   // 状態は最後に選ぶ
   $('saveBtn').classList.toggle('wait', miss.length > 0);
-  $('saveHint').textContent = miss.length ? 'あと：' + miss.map(m => m[0]).join('・') : '';
+  $('saveHint').innerHTML = miss.length ? 'あと：' + [...new Set(miss.map(m => MISS_JA[m[0]] || m[0]))].map(esc).join('・') + '<small>Belum: ' + [...new Set(miss.map(m => MISS_ID[m[0]]).filter(Boolean))].join(', ') + '</small>' : '';
 }
 $('form').addEventListener('input', updateSave);
-$('form').addEventListener('click', () => setTimeout(updateSave, 0));   
+$('form').addEventListener('click', () => setTimeout(updateSave, 0));   // 選択肢ボタンで値が入ったとき
 
 $('saveBtn').onclick = async () => {
   const rec = formRec(), worker = rec.worker;
@@ -773,47 +1252,197 @@ $('saveBtn').onclick = async () => {
   const usualK = unusualKind(worker);
   if (usualK && !confirm(worker + ' さんはいつも「' + usualK + '」です。\n「' + kind + '」で登録しますか？\n\nBiasanya ' + KIND_LABEL[usualK] + '. Simpan sebagai ' + KIND_LABEL[kind] + '?')) return;
   store.set('qr.worker', worker);
-  $('saveBtn').disabled = true; $('saveBtn').textContent = '登録中…';
-  try {
+  const raw = cur.raw;
+  if (demo){
     const res = await run('qrSaveRecord', rec);
-    lastSaved = { kind, row: res.row, code: rec.code, worker, ts: res.ts };
-    lastScanText = cur.raw;
-    msg('登録しました（' + kind + '）: ' + rec.code + '　' + rec.qty + '個  ✔ Tersimpan', 'ok');
-    state = ''; setSeg('stateSeg', state);
-    clearForm();
-    loadHist();
-  } catch(e){
-    msg('登録できませんでした: ' + (e.message || e) + '（入力はそのまま残っています）', 'ng');
-  } finally {
-    $('saveBtn').disabled = false; $('saveBtn').innerHTML = saveLabel();
+    lastSaved = { kind, row: res.row, code: rec.code, worker, ts: res.ts, rec };
+  } else {
+    // 端末の「未送信」に入れたらすぐ次へ進む。送るのは裏で行う
+    const it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), rec, st: 'wait', at: Date.now() };
+    lastSaved = { id: it.id, kind, row: 0, code: rec.code, worker, ts: '', rec };
+    setBox(getBox().concat(it));
   }
+  lastScanText = raw;
+  state = ''; setSeg('stateSeg', state);
+  clearForm();
+  if (demo) loadHist(); else { drawHist(); pump(); }
+  drawDone(); msg('');
+  window.scrollTo(0, 0);
 };
 
-
-const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
-const ICON = {
-  qty: svg('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>'),
-  ato: svg('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>'),
-  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
-  time: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
-  size: svg('<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h3M4 14h3M9 4v3M14 4v3"/>'),
-  tag: svg('<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
-  done: svg('<path d="M5 12l5 5 9-10"/>'),
-  wait: svg('<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>')
+// 登録したばかりのものを、いちばん上に緑で出す（送信中 → 登録済み）
+const STATE_ID = { '完成品': 'Selesai', '次工程待ち': 'Tunggu' };
+function drawDone(){
+  const s = lastSaved, el = $('doneCard'), it = s && s.id && !demo ? getBox().find(x => x.id === s.id) : null;
+  if (!s || !s.rec || cur || (it && it.st === 'err')){ el.className = 'done'; el.innerHTML = ''; return; }
+  const r = s.rec, sent = !it && s.row, wait = it && (it.st === 'check' || it.tries || !navigator.onLine);
+  el.className = 'done on' + (sent ? ' sent' : wait ? ' off' : '');
+  el.innerHTML = `<h2><span>${sent ? '登録しました <small>Tersimpan</small>' : '受け付けました <small>Diterima</small>'}</span><span class="badge ${sent ? 'ok' : wait ? 'off' : 'go'}">${sent ? '✔ 登録済み / OK' : it && it.st === 'check' ? '確認中 / Dicek' : wait ? '電波待ち / Offline' : '送信中 / Mengirim'}</span></h2>
+    ${wait && it.st !== 'check' ? '<p class="autoSend">電波が戻ると自動で送ります<small>Otomatis dikirim saat ada sinyal</small></p>' : ''}<div class="hc-code">${esc(r.code)}</div>
+    <div class="doneRow"><div><b>${esc(r.qty)}</b>個　→ ${esc(r.ato)}<br>${esc(r.state)} / ${STATE_ID[r.state] || ''}${r.kind === 'シャーリング' ? '　' + esc(r.h) + '×' + esc(r.w) : ''}</div>
+    ${sent && s.undoing ? '<button type="button" class="undo" disabled>取り消し中…<small>Batal</small></button>' : sent ? '<button type="button" class="undo" id="undoBtn">取り消す<small>Batal</small></button>' : it && it.st === 'wait' ? `<button type="button" class="undo" data-ob="drop" data-id="${it.id}">取り消す<small>Batal</small></button>` : '<button type="button" class="undo" disabled>取り消す<small>Batal</small></button>'}</div>`;
+  if ($('undoBtn')) $('undoBtn').onclick = undo;
+}
+// 今日の件数の横に、まだシートに入っていない件数を出す
+function restLabel(){
+  const a = getBox().filter(x => x.rec.kind === kind && x.st !== 'err'), off = a.filter(x => !navigator.onLine || x.st === 'check' || x.tries).length, go = a.length - off;
+  return (go ? `<em class="go">＋送信中${go}件</em>` : '') + (off ? `<em class="off">＋未送信${off}件</em>` : '');
+}
+// ---- 未送信（送信待ち）の箱 ----
+// 端末に残すので、電波が切れても画面を閉じても消えない。1件ずつ順番に送る。
+// st: wait=これから送る / sending=送信中 / check=返事が受け取れず、書き込まれたか確認中 / err=サーバーが受け付けなかった
+let boxMem = [], boxLS = true;
+function getBox(){
+  if (boxLS){ try { const a = JSON.parse(localStorage.getItem('qr.outbox') || '[]'); return Array.isArray(a) ? a.filter(x => x && x.id && x.rec) : []; } catch(e){} }
+  return boxMem.slice();
+}
+function setBox(list){
+  boxMem = list;
+  try { localStorage.setItem('qr.outbox', JSON.stringify(list)); boxLS = true; } catch(e){ boxLS = false; }
+  drawBox();
+}
+$('modeEnd').onclick = () => setEditMode('');
+function patchBox(id, p){ setBox(getBox().map(it => it.id === id ? Object.assign({}, it, p) : it)); }
+// シートやフォームの設定が原因の断り、または2回以上の失敗：現場では直せない
+const needBoss = it => !it.maybe && (it.fails > 1 || /シートがありません|作業分類が不正|つながっていません|質問がありません/.test(it.err || ''));
+function drawBox(){
+  const list = demo ? [] : getBox(), bad = list.filter(it => it.st === 'err').length, stuck = !navigator.onLine || list.some(it => it.st === 'check' || it.tries);
+  $('net').className = 'net' + (list.length && (bad || stuck) ? ' on' : '') + (bad || (list.length && stuck) ? ' bad' : '');
+  $('net').innerHTML = (bad ? '要確認 ' + bad + '件<small>Cek</small>　↓' : stuck ? '未送信 ' + list.length + '件<small>Belum terkirim</small>' : '送信中 ' + list.length + '件<small>Mengirim</small>');
+  drawDone();
+  $('outbox').innerHTML = list.slice().reverse().filter(it => it.st === 'err' || !lastSaved || lastSaved.id !== it.id).map(it => {   // 登録したばかりのものは上の緑の枠に出す
+    const r = it.rec, wait = it.st === 'wait' && !it.busy;
+    const label = it.st === 'err' ? (it.maybe ? '要確認 / Cek' : '未登録 / Gagal') : it.st === 'check' ? '登録を確認中…' : it.st === 'sending' ? '送信中…' : navigator.onLine ? '送信待ち' : '電波待ち';
+    return `<li class="${it.st === 'err' ? 'bad' : 'sending'}"><div class="hc-top"><div class="hc-code">${esc(r.code)}</div><span class="badge ${it.st === 'err' ? 'bad' : 'go'}">${label}</span></div>
+      <div class="hc-main"><span><b>${esc(r.qty)}</b>個</span><span>→ ${esc(r.ato)}</span><span>${esc(r.state)}</span></div>
+      <div class="hc-sub"><span>${esc(r.worker)}</span><span>${esc(r.kind)}</span>${it.at ? `<span>${(d => `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`)(new Date(it.at))} 入力</span>` : ''}${r.kind === 'シャーリング' ? `<span>${esc(r.h)}×${esc(r.w)}</span>` : ''}</div>
+      ${it.st === 'err' ? `<div class="hc-err">${esc(it.err)}${it.err === 'サーバーでエラーが起きました' ? ' / Error server' : ''}<small>${it.maybe ? 'Mungkin sudah tersimpan. Cek di sheet dulu' : needBoss(it) ? '送り直しても直りません。責任者へ知らせてください<br>Lapor ke leader' : '少し待って、もう一度送ってください<br>Tunggu sebentar, lalu kirim ulang'}</small></div>` : ''}
+      ${it.st === 'err' || wait ? `<div class="hc-edit">${it.st === 'err' ? `<button type="button" class="${needBoss(it) ? '' : 'again'}" data-ob="retry" data-id="${it.id}">もう一度送る<small>Kirim ulang</small></button>` : ''}<button type="button" class="del" data-ob="drop" data-id="${it.id}">取り消す<small>Batal</small></button></div>` : ''}</li>`;
+  }).join('');
+}
+const drawBox0 = drawBox;
+drawBox = () => {
+  drawBox0();
+  document.querySelectorAll('#hist .rest').forEach(el => { el.innerHTML = demo ? '' : restLabel(); });
+  const n = $('outbox').children.length, bad = !!$('outbox').querySelector('li.bad');
+  $('boxCard').hidden = !n; $('boxCard').classList.toggle('bad', bad);
+  $('boxHead').innerHTML = bad ? 'まだ登録できていません<i>Belum tersimpan</i>' : '送信を待っています<i>Menunggu dikirim</i>';
 };
+$('net').onclick = () => { if (!cur) ($('outbox').children.length ? $('outbox') : $('doneCard')).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+const boxClick = e => {
+  const b = e.target.closest('button[data-ob]'); if (!b) return;
+  const it = getBox().find(x => x.id === b.dataset.id);
+  if (!it || (it.st !== 'err' && it.st !== 'wait')) return;
+  if (b.dataset.ob === 'retry'){ patchBox(it.id, { st: 'wait', err: '', maybe: false, tries: 0 }); pump(); return; }
+  if (!confirm((it.maybe ? 'シートにもう入っているかもしれません。この「未送信」だけを消しますか？' : 'この登録を取り消しますか？（まだ登録されていません）') + '\nBatalkan data ini?\n' + it.rec.code)) return;
+  const now = getBox().find(x => x.id === it.id);   // 確認を出している間に送信が始まっていないか
+  if (!now || (now.st !== 'err' && now.st !== 'wait')) return msg('もう送信が始まっています。登録後に取り消してください', 'ng');
+  setBox(getBox().filter(x => x.id !== it.id));
+  if (lastSaved && lastSaved.id === it.id){ lastSaved = null; lastScanText = ''; drawDone(); camBtnLabel(false); }
+};
+$('outbox').addEventListener('click', boxClick); $('doneCard').addEventListener('click', boxClick);
+
+const tsMs = s => { const m = String(s).match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2}):(\d{2})/); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], m[4] - 9, +m[5], +m[6]) : 0; };
+// 送った内容と同じ行か（返事が受け取れなかったとき、書き込まれていたかを調べる）
+function sameRec(r, rec){
+  // 数字はサーバー（qrNum_）と同じ直し方をしてから比べる。備考はシートが日付などに変えて見せるので比べない
+  const s = v => String(v == null ? '' : v).trim(), n = v => { const x = parseFloat(s(v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : ''; };
+  return ['code', 'ato', 'worker', 'state'].concat(rec.kind === 'シャーリング' ? [] : 'hinmei').every(k => s(r[k]) === s(rec[k]))
+    && ['qty', 't'].concat(rec.kind === 'シャーリング' ? ['h', 'w'] : []).every(k => n(r[k]) === n(rec[k]));
+}
+const CHECK_WAIT = window.QR_CHECK_WAIT || 25000;   // サーバー側の順番待ちは最大20秒。それより長く待ってから確かめる
+const RELOAD_WAIT = window.QR_CHECK_WAIT ? 0 : 35000;   // 送信中に画面が閉じられたときは、さらに長く待つ
+let pumping = false, repump = false, pumpTimer = 0, done = [];   // done：この画面で登録できたもの
+function later(ms){ clearTimeout(pumpTimer); pumpTimer = setTimeout(pump, ms); }
+async function pump(){
+  if (pumping){ repump = true; return; }
+  pumping = true; clearTimeout(pumpTimer);
+  try {
+    // 同じ端末で2つ開いていても、送るのは1つだけ（二重登録を防ぐ）
+    if (navigator.locks) await navigator.locks.request('qr-outbox', pumpLoop); else await pumpLoop();
+  } finally { pumping = false; }
+  if (repump){ repump = false; pump(); }
+}
+async function pumpLoop(){
+  for (;;){
+    const it = getBox().find(x => x.st !== 'err');
+    if (!it) return;
+    if (!navigator.onLine){ drawBox(); later(15000); return; }
+    const tries = (it.tries || 0) + 1, back = Math.min(30000, 3000 * tries);
+    if (it.st === 'wait'){
+      // 送る前からある同じ内容の行は、確認のときに数えない
+      const c = getHist(it.rec.kind), old = (c ? c.list : []).concat(done).filter(r => sameRec(r, it.rec)).map(r => tsMs(r.ts));
+      // 電波が無くて日をまたいだとき：シートの時刻は送った時刻になるので、入力した時刻を備考に残す
+      const d = new Date(it.at);
+      if (!it.noted && d.toDateString() !== new Date().toDateString()){
+        it.rec = Object.assign({}, it.rec, { biko: (it.rec.biko + ` （${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} 入力）`).trim() });
+        msg('前の日の未送信を送りました。備考に入力した日時を書きました: ' + it.rec.code, 'info');
+      }
+      patchBox(it.id, { st: 'sending', sentAt: Date.now(), lostAt: 0, old, rec: it.rec, noted: true });
+      try { const res = await callGas('qrSaveRecord', [it.rec]); store.set('qr.skew', String(Date.now() - tsMs(res.ts))); finish(it, res); }
+      catch(e){
+        if (e.server) patchBox(it.id, { st: 'err', err: e.message, fails: (it.fails || 0) + 1 });
+        else { patchBox(it.id, { st: 'check', lostAt: Date.now(), tries }); later(CHECK_WAIT); return; }
+      }
+      continue;
+    }
+    // sending のまま残っている＝送信中に画面が閉じられた。check と同じく、書き込まれたかを先に確かめる
+    const lost = it.lostAt || it.sentAt + RELOAD_WAIT, rest = lost + CHECK_WAIT - Date.now();
+    if (rest > 0){ if (it.st === 'sending') patchBox(it.id, { st: 'check', lostAt: lost }); later(rest); return; }
+    let list;
+    try { list = await callGas('qrGetRecent', [it.rec.kind], 30000); }
+    catch(e){ patchBox(it.id, { st: 'check', tries }); later(back); return; }
+    // 端末の時計のずれ（前に登録できたときに測ったもの）を直し、5分の余裕を見て比べる
+    const from = it.sentAt - (+store.get('qr.skew') || 0) - 300000;
+    const cand = list.filter(r => sameRec(r, it.rec) && !(it.old || []).includes(tsMs(r.ts))), hit = cand.find(r => tsMs(r.ts) >= from);
+    if (hit) finish(it, { row: hit.row, ts: hit.ts });
+    // 送った頃の履歴まで見えていて、似た行も無いときだけ送り直す。はっきりしないときは人に見てもらう
+    else if (!cand.length && (!list.length || list.some(r => tsMs(r.ts) <= from))) patchBox(it.id, { st: 'wait' });
+    else patchBox(it.id, { st: 'err', maybe: true, err: 'もう登録されているかもしれません。シートを確認して、無ければ「もう一度送る」、あれば「取り消す」を押してください' });
+  }
+}
+// 登録できた：未送信から消して、履歴のいちばん上に足す
+function finish(it, res){
+  const r = it.rec, k = r.kind;
+  // シートの表示は「8:05:12」、取消の照合は「08:05:12」なので両方作る
+  const full = String(res.ts).replace(/ (\d):/, ' 0$1:'), shown = full.replace(/ 0(\d):/, ' $1:');
+  done.push(Object.assign({}, r, { ts: full }));
+  [lastSaved, tour && tour.saved.lastSaved].forEach(s => { if (s && s.id === it.id){ s.row = res.row; s.ts = full; } });
+  touch(k);
+  const c = getHist(k), row = { row: res.row, day: full.split(' ')[0], ts: shown, code: r.code, ato: r.ato, qty: r.qty, hw: r.h && k === 'シャーリング' ? r.h + '×' + r.w : '',
+    hinmei: r.hinmei, worker: r.worker, state: r.state, mat: r.mat, t: r.t, h: r.h, w: r.w, biko: r.biko };
+  if (c) setHist(k, [row].concat(c.list.filter(x => x.row !== row.row)), c.t);   // 同じ行番号の古い控えは捨てる
+  store.set('qr.sent', JSON.stringify({ id: it.id, row: res.row, ts: full }));
+  setBox(getBox().filter(x => x.id !== it.id));
+  if (!demo) drawHist();
+  clearTimeout(finish.t); finish.t = setTimeout(() => loadHist(true), 1500);   // 続けて登録しているときは最後にまとめて読み直す
+}
+window.addEventListener('online', () => { drawBox(); pump(); });
+window.addEventListener('offline', drawBox);
+window.addEventListener('storage', e => {
+  const s = demo ? tour && tour.saved && tour.saved.lastSaved : lastSaved;
+  if (e.key === 'qr.sent'){
+    let v; try { v = JSON.parse(e.newValue); } catch(x){}
+    if (v && s && s.id === v.id){ s.row = v.row; s.ts = v.ts; touch(s.kind); drawBox(); if (!demo) loadHist(true); }
+  }
+  if (e.key === 'qr.outbox'){
+    // 別の画面で取り消されたもの（送れたものは先に qr.sent が届いて row が入っている）
+    if (!demo && s && s.id && !s.row && !getBox().some(x => x.id === s.id)){ lastSaved = null; lastScanText = ''; if (!camOn) camBtnLabel(false); }
+    drawBox();
+  }
+});
+window.addEventListener('beforeunload', e => { if (getBox().length){ e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !demo){ pump(); loadHist(); } });
+
 // 「2026/11/02 17:30:20」→「11/02 17:30」
 const shortTs = s => { const m = String(s).match(/^\d{4}\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')} ${m[3].padStart(2, '0')}:${m[4]}` : s; };
 function histCard(r, isNew){
-  const wait = r.state === '次工程待ち';
-  const extra = kind === 'シャーリング' ? (r.hw ? `<span class="ic">${ICON.size}${esc(r.hw)}</span>` : '')
-    : (r.hinmei && r.hinmei !== r.code ? `<span class="ic">${ICON.tag}${esc(r.hinmei)}</span>` : '');
-  return `<li class="${isNew ? 'new' : wait ? 'wait' : ''}">
-    <div class="hc-top"><div class="hc-code">${esc(r.code)}</div>
-      <span class="badge${wait ? ' wait' : ''}">${wait ? ICON.wait : ICON.done}${esc(r.state)}</span></div>
-    <div class="hc-main"><span class="ic">${ICON.qty}${esc(r.qty)}個</span><span class="ic">${ICON.ato}${esc(r.ato)}</span></div>
-    <div class="hc-sub"><span class="ic">${ICON.user}${esc(r.worker)}</span><span class="ic">${ICON.time}${esc(shortTs(r.ts))}</span>${extra}</div>
-    ${isNew && !editPass ? '<button class="undo" id="undoBtn">この登録を取り消す / Batal</button>' : ''}
-    ${editPass ? `<div class="hc-edit"><button type="button" data-act="edit" data-row="${r.row}">✏ 修正</button><button type="button" class="del" data-act="del" data-row="${r.row}">🗑 削除</button></div>` : ''}</li>`;
+  const extra = kind === 'シャーリング' ? r.hw : (r.hinmei && r.hinmei !== r.code ? r.hinmei : '');
+  return `<li class="${isNew ? 'new' : ''}">
+    <div class="hc-top"><div class="hc-code">${esc(r.code)}</div><span class="badge${r.state === '次工程待ち' ? ' wait' : ''}">${esc(r.state)} / ${STATE_ID[r.state] || ''}</span></div>
+    <div class="hc-main"><span><b>${esc(r.qty)}</b>個</span><span>→ ${esc(r.ato)}</span></div>
+    <div class="hc-sub"><span>${esc(r.worker)}</span><span>${esc(shortTs(r.ts))}</span>${extra ? `<span>${esc(extra)}</span>` : ''}</div>
+    ${editPass ? `<div class="hc-edit"><button type="button" data-act="edit" data-ts="${esc(r.ts)}" data-row="${r.row}">修正</button><button type="button" class="del" data-act="del" data-ts="${esc(r.ts)}" data-row="${r.row}">削除</button></div>` : ''}</li>`;
 }
 // 日付の見出し「11/02（月）今日　12件・3,450個」
 function dayHead(day, rows){
@@ -825,31 +1454,94 @@ function dayHead(day, rows){
     label = `${m[2].padStart(2, '0')}/${m[3].padStart(2, '0')}（${'日月火水木金土'[d.getDay()]}）${today ? ' 今日' : ''}`;
   }
   const sum = rows.reduce((a, r) => a + (parseFloat(String(r.qty).replace(/,/g, '')) || 0), 0);
-  return `<li class="dayh">${esc(label)}<small>${rows.length}件・${sum.toLocaleString()}個</small></li>`;
+  return `<li class="dayh">${esc(label)}<small>${rows.length}件・${sum.toLocaleString()}個${label.includes('今日') ? '<span class="rest">' + (demo ? '' : restLabel()) + '</span>' : ''}</small></li>`;
 }
-async function loadHist(){
+// 履歴は端末にも覚えておき、すぐ出してから裏で読み直す
+const histMem = {}, histSeq = {}, histBusy = {};
+function getHist(k){
+  if (!histMem[k]){ try { const c = JSON.parse(store.get('qr.hist.' + k)); if (c && Array.isArray(c.list)) histMem[k] = c; } catch(e){} }
+  return histMem[k] || null;
+}
+function setHist(k, list, t){ histMem[k] = { t: t || 0, list }; store.set('qr.hist.' + k, JSON.stringify(histMem[k])); }
+// 登録・取消・修正をしたら印を進める（その前に頼んだ読み直しの結果は古いので捨てる）
+function touch(k){ histSeq[k] = (histSeq[k] || 0) + 1; }
+// 1行消えたとき：覚えている履歴からも消し、下の行の番号を1つ詰める（プレスとベンダーは同じシート）
+function dropRow(k, row, code){
+  const sheet = x => x === 'シャーリング' ? 1 : 0;
+  if (lastSaved && sheet(lastSaved.kind) === sheet(k) && lastSaved.row > row) lastSaved.row--;
+  KINDS.filter(x => sheet(x) === sheet(k)).forEach(x => {
+    touch(x);
+    const c = getHist(x);
+    if (c) setHist(x, c.list.filter(r => !(r.row === row && r.code === code)).map(r => r.row > row ? Object.assign({}, r, { row: r.row - 1 }) : r), 0);
+  });
+}
+function drawHist(list){
   if (!kind){ $('hist').innerHTML = '<li class="empty">作業分類を選ぶと表示します</li>'; return; }
+  if (!list){ const c = getHist(kind); list = c && c.list; }
+  if (!list){ $('hist').innerHTML = '<li class="empty">読込中…</li>'; return; }
+  histRows = list;
+  const days = [];
+  list.forEach(r => { let g = days.find(d => d.day === r.day); if (!g) days.push(g = { day: r.day, rows: [] }); g.rows.push(r); });
+  $('hist').innerHTML = list.length ? days.map(g => dayHead(g.day, g.rows) + g.rows.map(r => {
+    const isNew = lastSaved && lastSaved.row && lastSaved.kind === kind && lastSaved.row === r.row && lastSaved.code === r.code;
+    return histCard(r, isNew);
+  }).join('')).join('') : '<li class="empty">まだありません</li>';
+  drawDone();
+}
+async function loadHist(force){
+  const k = kind;
+  if (demo){
+    if (!k) return drawHist();
+    try { const list = await run('qrGetRecent', k); if (demo) drawHist(list); } catch(e){}
+    return;
+  }
+  drawHist();
+  const c = getHist(k);
+  if (!k || (!force && c && Date.now() - c.t < 15000)) return;
+  if (histBusy[k]){ if (force) histBusy[k] = 2; return; }
+  histBusy[k] = 1;
+  let again = false;
   try {
-    const list = await run('qrGetRecent', kind);
-    histRows = list;
-    const days = [];
-    list.forEach(r => { let g = days.find(d => d.day === r.day); if (!g) days.push(g = { day: r.day, rows: [] }); g.rows.push(r); });
-    $('hist').innerHTML = list.length ? days.map(g => dayHead(g.day, g.rows) + g.rows.map(r => {
-      const isNew = lastSaved && lastSaved.kind === kind && lastSaved.row === r.row && lastSaved.code === r.code;
-      return histCard(r, isNew);
-    }).join('')).join('') : '<li class="empty">まだありません</li>';
-    if ($('undoBtn')) $('undoBtn').onclick = undo;
-  } catch(e){ $('hist').innerHTML = '<li class="empty">履歴を読めませんでした: ' + esc(e.message || e) + '</li>'; }
+    const seq = histSeq[k] || 0, list = await callGas('qrGetRecent', [k], 30000);
+    again = histBusy[k] === 2 || seq !== (histSeq[k] || 0);
+    if (seq === (histSeq[k] || 0)){
+      const old = getHist(k), changed = !old || JSON.stringify(old.list) !== JSON.stringify(list);
+      setHist(k, list, Date.now()); checkUndo(k, list);
+      if (changed && k === kind && !demo) drawHist();
+    }
+  } catch(e){
+    if (k === kind && !demo && !getHist(k)) $('hist').innerHTML = '<li class="empty">履歴を読めませんでした: ' + esc(e.message || e) + '</li>';
+  }
+  histBusy[k] = 0;
+  if (again) loadHist(true);
+}
+// 取り消しの返事が届かなかったもの：履歴から消えていれば取り消せている
+function checkUndo(k, list){
+  const s = lastSaved;
+  if (demo || !s || !s.row || !s.unsure || s.undoing || s.kind !== k) return;
+  const m = list.find(r => r.code === s.code && r.worker === s.worker && tsMs(r.ts) === tsMs(s.ts));
+  if (m) s.row = m.row;
+  else { lastSaved = null; lastScanText = ''; if (!camOn) camBtnLabel(false); msg('取り消しました: ' + s.code, 'ok'); }
+  drawDone();
 }
 async function undo(){
-  if (!lastSaved || !confirm('今の登録を取り消しますか？\nBatalkan data ini?\n' + lastSaved.code)) return;
-  $('undoBtn').disabled = true;
+  const s = lastSaved;
+  if (!s || !s.row || s.undoing || !confirm('今の登録を取り消しますか？\nBatalkan data ini?\n' + s.code)) return;
+  if (lastSaved !== s || !s.row) return;
+  s.undoing = true; drawDone();
   try {
-    await run('qrUndoRecord', lastSaved.kind, lastSaved.row, lastSaved.code, lastSaved.worker, lastSaved.ts);
-    msg('取り消しました: ' + lastSaved.code, 'ok');
-    lastSaved = null; lastScanText = '';
-    loadHist();
-  } catch(e){ msg('取消できませんでした: ' + (e.message || e), 'ng'); $('undoBtn').disabled = false; }
+    await run('qrUndoRecord', s.kind, s.row, s.code, s.worker, s.ts);
+    if (!demo) dropRow(s.kind, s.row, s.code);
+    msg('取り消しました: ' + s.code, 'ok');
+    if (lastSaved === s){ lastSaved = null; lastScanText = ''; camBtnLabel(false); }
+    drawDone();
+    loadHist(true);
+  } catch(e){
+    s.undoing = false;
+    if (!demo && !e.server){ s.unsure = true; touch(s.kind); msg('取り消せたか確認しています。下の履歴を見てください / Sedang dicek', 'info'); }
+    else msg('取消できませんでした: ' + (e.message || e), 'ng');
+    drawHist(); loadHist(true);
+  }
 }
 
 // ---- 履歴の編集モード ----
@@ -864,15 +1556,15 @@ $('modeBtn').onclick = async () => {
 };
 function setEditMode(p){
   editPass = p;
-  $('modeBtn').textContent = p ? '🔓 編集モード終了' : '🔒 編集モード';
+  $('modeBtn').textContent = p ? '編集モード終了' : '編集モード（パスワード）';
   $('modeBtn').classList.toggle('on', !!p);
   $('editBanner').style.display = p ? 'block' : 'none';
-  loadHist();
+  loadHist(!!p);
 }
 $('hist').addEventListener('click', e => {
   const b = e.target.closest('.hc-edit button');
   if (!b || !editPass) return;
-  const r = histRows.find(x => x.row === +b.dataset.row);
+  const r = histRows.find(x => x.row === +b.dataset.row && x.ts === b.dataset.ts);
   if (!r) return;
   if (b.dataset.act === 'edit') openEdit(r); else deleteRow(r);
 });
@@ -910,19 +1602,24 @@ $('eSave').onclick = async () => {
   $('eSave').disabled = true;
   try {
     await run('qrUpdateRecord', editPass, kind, r.row, r.code, r.ts, rec);
+    const s = lastSaved;
+    if (s && s.row === r.row && s.kind === kind && tsMs(s.ts) === tsMs(r.ts)){ s.rec = Object.assign({}, s.rec, rec); s.code = rec.code; s.worker = rec.worker; }
     msg('修正しました: ' + r.code, 'ok');
-    closeEdit(); loadHist();
+    KINDS.forEach(touch);
+    closeEdit(); loadHist(true);
   } catch(e){ alert('修正できませんでした: ' + (e.message || e)); }
   finally { $('eSave').disabled = false; }
 };
 async function deleteRow(r){
+  const k = kind;   // 待っている間に作業分類を変えられても、消したシートのほうを直す
   if (!confirm('この履歴を削除しますか？（元に戻せません）\n\n' + r.code + '　' + r.qty + '個\n' + r.ts + '　' + r.worker)) return;
   try {
-    await run('qrDeleteRecord', editPass, kind, r.row, r.code, r.ts);
-    if (lastSaved && lastSaved.kind === kind && lastSaved.row === r.row) lastSaved = null;
+    await run('qrDeleteRecord', editPass, k, r.row, r.code, r.ts);
+    if (lastSaved && lastSaved.kind === k && lastSaved.row === r.row) lastSaved = null;
+    dropRow(k, r.row, r.code);
     msg('削除しました: ' + r.code, 'ok');
-    loadHist();
-  } catch(e){ msg('削除できませんでした: ' + (e.message || e), 'ng'); loadHist(); }
+    loadHist(true);
+  } catch(e){ msg('削除できませんでした: ' + (e.message || e), 'ng'); loadHist(true); }
 }
 
 // ---- 使い方（ヘルプ）と、実際の画面を自動で動かして見せるデモ ----
@@ -957,32 +1654,32 @@ async function tap(sel, fn){
 }
 const TOUR = [
   { el: 'header', ja: 'QR加工実績入力の使い方を、実際の画面で説明します（デモなので登録はされません）。', id: 'Cara pakai aplikasi ini (demo, data tidak disimpan).' },
-  { el: '#worker', ja: '① まず自分の名前を選びます。いつもの作業分類が自動で選ばれます。', id: '① Pilih nama Anda. Jenis kerja dipilih otomatis.',
-    act: () => tap('#worker', () => { $('worker').value = demo.worker; $('worker').onchange(); }) },
+  { el: '#whoCard', ja: '① まず自分の名前を押します。いつもの作業分類が自動で選ばれます。', id: '① Pilih nama Anda. Jenis kerja dipilih otomatis.',
+    act: () => tap('#workerGrid button', () => { $('worker').value = demo.worker; whoOpen = true; $('worker').onchange(); }) },
   { el: '#kindSeg', ja: '② 作業分類を確認します。違うときは押して変えます。分類ごとに色が変わります（プレス＝青・ベンダー＝緑・シャーリング＝橙）。', id: '② Cek jenis kerja. Warna berbeda per jenis.',
-    act: () => tap('#kindSeg button[data-v="シャーリング"]', () => setKind('シャーリング')) },
-  { el: '#scanCard', ja: '③ 加工指示書の QR を読みます。スキャナーで読むか、「カメラで読む」を押して点線の枠に入れます。QR・バーコードが無いときは「✏ 手入力」を押します（品名【バーコード】は「バーコード無し」。プレス・ベンダーは品名、シャーリングは材質・板厚・縦・横を入れます）。', id: '③ Scan QR instruksi kerja (scanner atau kamera). Tanpa QR: Input manual.',
-    act: async () => { await tap('#camBtn', () => {}); if (tour) onScan(demo.qr); } },
-  { el: '#fixed', ja: '④ QR で決まった項目は小さく表示されます。違うときはタップすると直せます。', id: '④ Data dari QR tampil kecil. Ketuk untuk mengubah.' },
-  { el: '#hwBox', ja: '⑤ シャーリングは縦・横を必ず実物で測ります。合っていれば「✔ 測った」、違えば数字を直します。', id: '⑤ Ukur barangnya. Benar → tekan ✔, salah → ubah angka.',
+    act: () => tap('#kindSeg button[data-v="シャーリング"]', () => { setKind('シャーリング'); whoOpen = false; applyLock(); }), after: '#top' },
+  { el: '#scanCard', ja: '③ 加工指示書の QR を読みます。スキャナーで読むか、「カメラで読む」を押して点線の枠に入れます。QR・バーコードが無いときは「手入力」を押します（品名【バーコード】は「バーコード無し」。プレス・ベンダーは品名、シャーリングは材質・板厚・縦・横を入れます）。', id: '③ Scan QR instruksi kerja (scanner atau kamera). Tanpa QR: Input manual.',
+    act: async () => { await tap('#camBtn', () => {}); if (tour) onScan(demo.qr); }, after: '#fCode' },
+  { el: '#fixed', ja: '④ QR で決まった項目は1行で表示されます。違うときは「直す」を押します。', id: '④ Data dari QR. Salah → tekan Ubah.' },
+  { el: '#hwBox', ja: '⑤ シャーリングは縦・横を必ず実物で測ります。合っていれば「測った」、違えば数字を押して直します。', id: '⑤ Ukur barangnya. Benar → tekan tombol kuning, salah → ubah angka.',
     act: () => tap('#hwOk') },
-  { el: '#qtyBox', ja: '⑥ 数量は QR の数（参考）です。必ず実物を数えて、違えば直します（直すと緑になります）。', id: '⑥ Hitung barangnya. Jika beda, ubah angkanya.',
+  { el: '#qtyBox', ja: '⑥ 数量は QR の数（参考）です。必ず実物を数えて、合っていれば「数えた」、違えば「直す」で打ち直します（緑になれば確認済み）。', id: '⑥ Hitung barangnya. Jika beda, ubah angkanya.',
     act: () => tap('#fQty', () => { $('fQty').value = String(Math.max(1, (parseFloat($('fQty').value) || 10) - 2)); $('fQty').dispatchEvent(new Event('input')); }) },
   { el: '#stateSeg', ja: '⑦ 状態（完成品／次工程待ち）を毎回選びます。「次工程待ち」は黄色になります。', id: '⑦ Pilih status setiap kali.',
     act: () => tap('#stateSeg button[data-v="次工程待ち"]') },
   { el: '#fBiko', ja: '⑧ 備考には納期が自動で入ります。必要なら書き足します。', id: '⑧ Tanggal kirim masuk otomatis ke catatan.' },
   { el: '#saveBtn', ja: '⑨ 最後に「〇〇で登録する」を押します。ボタンの色と作業分類をもう一度確認してください。', id: '⑨ Cek jenis kerja, lalu tekan Simpan.',
     act: async () => { await tap('#saveBtn'); await sleep(700); } },
-  { el: '#hist', ja: '⑩ 登録すると下の履歴に出ます。間違えたら、すぐ「この登録を取り消す」で取り消せます。', id: '⑩ Data muncul di riwayat. Salah → tekan Batal.' },
+  { el: '#doneCard', ja: '⑩ 登録すると上に緑で出ます。待たずに次のQRを読めます。間違えたら、すぐ「取り消す」で取り消せます。', id: '⑩ Muncul di atas (hijau). Langsung scan berikutnya. Salah → tekan Batal.' },
   { el: '#modeBtn', ja: '⑪ あとで直すときは「編集モード」（パスワードが必要）で修正・削除します。', id: '⑪ Untuk mengubah nanti: mode edit (perlu password).' },
   { el: '#msg', pre: true, ja: '⑫ 加工指示書・現品票以外の QR は読めません。このように赤い表示が出ます。', id: '⑫ QR lain tidak bisa dibaca (muncul pesan merah).',
     act: async () => { onScan('4901234567894'); await sleep(300); } },   // 例は商品の JAN コード（GAS は文字列中のスラッシュ2つ以降を消すので URL は書かない）
-  { el: 'header', ja: '以上です。わからないときは右上の「❓ 使い方」でもう一度見られます。', id: 'Selesai. Tekan ❓ untuk melihat lagi.' }
+  { el: 'header', ja: '以上です。わからないときは右上の「使い方」でもう一度見られます。', id: 'Selesai. Tekan 使い方 untuk melihat lagi.' }
 ];
 let tour = null;   // デモ中だけ { paused, skip, saved }
 function placeTour(el){
   const sp = $('tourSpot'), cap = $('tourCap');
-  if (!el){ sp.style.display = 'none'; return; }
+  if (!el || !el.offsetParent && getComputedStyle(el).position !== 'fixed' && !el.getClientRects().length){ sp.style.display = 'none'; return; }
   const r = el.getBoundingClientRect(), pad = 6;
   Object.assign(sp.style, { display: 'block', left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
   // 説明は、光らせた場所と重ならない側（上か下）に出す
@@ -1014,12 +1711,13 @@ async function runStep(s, i){
   placeTour(el());
   await tourWait(1600);
   if (!tour) return;
-  if (!s.pre && s.act){ await s.act(); if (!tour) return; await sleep(300); if (el()) el().scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(450); placeTour(el()); }
+  if (!s.pre && s.act){ await s.act(); if (!tour) return; await sleep(300); const en = s.after ? document.querySelector(s.after) : el(); if (en) en.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(450); placeTour(en); }
   await tourWait(Math.max(3500, s.ja.length * 90));
 }
 async function startTour(){
   $('helpBg').style.display = 'none';
   if (tour) return;
+  if (cur && !confirm('入力中の内容は消えます。デモを始めますか？\nData yang diisi akan hilang.')) return;
   if (camOn) stopCam();
   // 今の画面を覚えておく（終わったら元に戻す）。いつもと違う分類の確認なども出さない
   tour = { paused: false, skip: false, saved: { worker: $('worker').value, kind, lastSaved, lastScanText, usual, choices, confirm: window.confirm, editPass } };
@@ -1037,9 +1735,9 @@ async function startTour(){
     { row: 999990, day: t, ts: t + ' 08:35:12', code: 'P4.5X90X135-AF166', ato, qty: '120', hw: '90×135', hinmei: '', worker: w, state: '完成品', mat: 'P', t: '4.5', h: '90', w: '135', biko: '' },
     { row: 999989, day: t, ts: t + ' 08:10:40', code: 'P6X45X100-AE028', ato, qty: '300', hw: '45×100', hinmei: '', worker: w, state: '次工程待ち', mat: 'P', t: '6', h: '45', w: '100', biko: '' }] };
   window.confirm = () => true; usual = {}; editPass = ''; lastSaved = null; lastScanText = '';
-  clearForm(); $('worker').value = ''; kind = ''; state = ''; setSeg('stateSeg', ''); applyKind(); loadHist(); msg('');
+  clearForm(); $('worker').value = ''; kind = ''; state = ''; setSeg('stateSeg', ''); applyKind(); loadHist(); drawBox(); msg('');
   ['tourBlock', 'tourCap'].forEach(id => $(id).style.display = 'block');
-  $('tPause').textContent = '⏸ 止める';
+  $('tPause').textContent = '止める';
   for (let i = 0; i < TOUR.length && tour; i++) await runStep(TOUR[i], i);
   endTour();
 }
@@ -1048,13 +1746,13 @@ function endTour(){
   const s = tour.saved;
   tour = null; demo = null;
   ['tourBlock', 'tourCap', 'tourSpot', 'tourFinger'].forEach(id => $(id).style.display = 'none');
-  window.confirm = s.confirm; usual = s.usual; choices = s.choices; editPass = s.editPass;
+  whoOpen = false; closePad(); window.confirm = s.confirm; usual = s.usual; choices = s.choices; editPass = s.editPass;
   clearForm(); fillWorkers(); $('worker').value = s.worker; kind = s.kind; state = ''; setSeg('stateSeg', '');
   lastSaved = s.lastSaved; lastScanText = s.lastScanText;
-  applyKind(); loadHist(); msg(''); window.scrollTo(0, 0);
+  applyKind(); loadHist(); drawBox(); msg(''); window.scrollTo(0, 0);
 }
-$('tPause').onclick = () => { if (!tour) return; tour.paused = !tour.paused; $('tPause').textContent = tour.paused ? '▶ 続ける' : '⏸ 止める'; };
-$('tNext').onclick = () => { if (tour){ tour.paused = false; $('tPause').textContent = '⏸ 止める'; tour.skip = true; } };
+$('tPause').onclick = () => { if (!tour) return; tour.paused = !tour.paused; $('tPause').textContent = tour.paused ? '続ける' : '止める'; };
+$('tNext').onclick = () => { if (tour){ tour.paused = false; $('tPause').textContent = '止める'; tour.skip = true; } };
 $('tEnd').onclick = endTour;
 window.addEventListener('scroll', () => { if (tour){ const s = TOUR.find(x => x.ja === $('tJa').textContent); if (s) placeTour(document.querySelector(s.el)); } }, { passive: true });
 $('helpBtn').onclick = () => {
@@ -1064,15 +1762,29 @@ $('helpBtn').onclick = () => {
 $('helpClose').onclick = () => { $('helpBg').style.display = 'none'; };
 $('tourStart').onclick = startTour;
 
-applyKind(); setSeg('stateSeg', state);
-// カメラ読取の高速モードを先に読み込んでおく（カメラを押したときにすぐ読めるように）
-setTimeout(() => prepWasm().then(ok => { if (ok) $('camEng').textContent = '📷 カメラ読取：高速モード'; }), 1500);
-run('qrGetInit').then(d => {
-  choices = d.choices; usual = d.usual || {};
-  fillWorkers(); renderPicks();
-}).catch(e => { $('worker').innerHTML = '<option value="">読込失敗</option>'; msg('フォームの選択肢を読めませんでした: ' + (e.message || e), 'ng'); });
+applyKind(); setSeg('stateSeg', state); camBtnLabel(false); drawBox();
+// 選択肢は前回のものをすぐ使い、裏で最新にする
+function useInit(d){ choices = d.choices; usual = d.usual || {}; fillWorkers(); renderPicks(); applyLock(); }
+let initText = store.get('qr.init') || '';
+try { if (initText) useInit(JSON.parse(initText)); } catch(e){ initText = ''; }
+function loadInit(n){
+  callGas('qrGetInit', [], 30000).then(d => {
+    const t = JSON.stringify(d);
+    if (t === initText) return;
+    initText = t; store.set('qr.init', t);
+    if (tour){ tour.saved.choices = d.choices; tour.saved.usual = d.usual || {}; } else useInit(d);
+  }).catch(e => {
+    if (n < 3) return setTimeout(() => loadInit(n + 1), 2000 * n);
+    if (!initText){ $('workerGrid').innerHTML = '<p>選択肢を読めませんでした。画面を開き直してください</p>'; msg('フォームの選択肢を読めませんでした: ' + (e.message || e), 'ng'); }
+  });
+}
+loadInit(1);
 loadHist();
-$('scan').focus();
+pump();
+// カメラ読取の部品は、画面が出てから裏で用意しておく（カメラを押したときにすぐ読めるように）。
+// そのあと画面と部品を端末に覚えておく（次からは電波が弱くてもすぐ開く）
+const regSW = () => { if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {}); };
+setTimeout(() => prepWasm().then(regSW, regSW), 300);
 </script>
 </body>
 </html>
