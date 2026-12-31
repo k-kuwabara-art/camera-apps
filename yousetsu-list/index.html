@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>溶接リスト</title>
 <style>
 :root{--main:#1d5fb8;--dk:#123f7d;--lt:#e3eefb;--ink:#13233a;--sub:#4a5a70;--line:#93a1b5;--edge:#7486a0}
@@ -207,7 +209,7 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://script.google.com/macros/s/AKfycbwjky2cs4tAN5RUxSMsVy-idWmFidV_7t8YhpjA3BQSgi53dJoZ-yGr1QafAeKytFTISA/exec';   // 読み取り役のURL。空なら見本のデータを出す
 const LIVE=!!API;
-const S={f:'3',v:1,q:'',fac:'',h3:false,ready:false,view:'week',wk:'',day:'',ship:'nara',sd:'',pick:false,rows:{},at:{},req:{},busy:{},err:{}};
+const S={f:'3',v:1,q:'',fac:'',h3:false,ready:false,view:'week',wk:'',day:'',ship:'nara',sd:'',pick:false,rows:{},at:{},req:{},busy:{},err:{},got:{},raw:{}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const toD=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
@@ -338,22 +340,32 @@ function detail(k){
   $('#dlg').showModal();$('#dlg .scroll').scrollTop=0;
 }
 /* 読み込み（見るだけ。書き込みはしない） */
-function load(f){
+/* 前に読んだ内容を端末に残し、次に開いたときはすぐ出す（裏で最新に入れ替える） */
+const KEEP='yousetsuList1.';
+function keep(k,v){try{localStorage.setItem(KEEP+k,v)}catch(e){}}
+function kept(k){try{return localStorage.getItem(KEEP+k)}catch(e){return null}}
+function restore(f){try{const d=JSON.parse(kept(f));if(d&&d.at&&Array.isArray(d.rows)&&d.rows.every(r=>Array.isArray(r)&&r.length===18)){S.raw[f]=JSON.stringify(d.rows);d.rows.forEach((r,i)=>r.i=i);S.rows[f]=d.rows;S.at[f]=d.at}}catch(e){}}
+const other=()=>S.f==='3'?'4':'3',fresh=f=>S.got[f]&&Date.now()-S.got[f]<60000;
+function load(f,now){
   const n=S.req[f]=(S.req[f]||0)+1;S.busy[f]=true;if(f===S.f)status();
-  const ok=d=>{if(n!==S.req[f])return;d.rows.forEach((r,i)=>r.i=i);S.rows[f]=d.rows;S.at[f]=d.at;S.busy[f]=S.err[f]=false;
+  const ok=d=>{if(n!==S.req[f])return;const raw=JSON.stringify(d.rows),same=raw===S.raw[f];S.at[f]=d.at;S.got[f]=Date.now();S.busy[f]=S.err[f]=false;
+    if(LIVE)keep(f,JSON.stringify({at:d.at,rows:d.rows}));
+    if(LIVE&&f===S.f&&!S.got[other()]&&!S.busy[other()])load(other());
+    if(same&&S.rows[f]&&S.on===today()){if(f===S.f)status();return}
+    d.rows.forEach((r,i)=>r.i=i);S.rows[f]=d.rows;S.raw[f]=raw;
     if(f!==S.f)return;const m=$('.mx'),y=m&&m.scrollTop,x=m&&m.scrollLeft,dx=$('#days').scrollLeft;draw();
     const m2=$('.mx');if(m&&m2){m2.scrollTop=y;m2.scrollLeft=x}$('#days').scrollLeft=dx};
   const ng=()=>{if(n!==S.req[f])return;S.busy[f]=false;S.err[f]=true;if(f===S.f)S.rows[f]?status():draw()};
-  LIVE?fetchList(f).then(ok).catch(ng):setTimeout(()=>ok(sample(f)),30);
+  LIVE?fetchList(f,now).then(ok).catch(ng):setTimeout(()=>ok(sample(f)),30);
 }
-async function fetchList(f){
+async function fetchList(f,now){
   const c=new AbortController(),id=setTimeout(()=>c.abort(),45000);
-  try{const r=await fetch(API+'?f='+f,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);const d=await r.json();if(!Array.isArray(d.rows))throw new Error(d.error);return d}finally{clearTimeout(id)}
+  try{const r=await fetch(API+'?f='+f+(now?'&n=1':''),{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);const d=await r.json();if(!Array.isArray(d.rows))throw new Error(d.error);return d}finally{clearTimeout(id)}
 }
 function status(){
   const f=S.f,has=!!S.rows[f],er=!!S.err[f]&&!S.busy[f];$('#reload').disabled=!!S.busy[f];$('#err').hidden=!er;
   if(er)$('#err').textContent='読み込めませんでした。電波を確かめて、右上の ↻ を押してください。'+(has?'（下は前に読んだ内容です）':'');
-  $('#when').innerHTML=has?'<b>'+esc(S.at[f])+'</b> 時点':er?'読み込めていません':'読み込み中…';
+  $('#when').innerHTML=has?'<b>'+esc(S.at[f])+'</b> 時点'+(S.busy[f]?'　更新中…':''):er?'読み込めていません':'読み込み中…';
 }
 /* 見本のデータ（作りもの） */
 function sample(f){
@@ -371,7 +383,7 @@ function sample(f){
 }
 /* 押したとき */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.f){unpeek();S.f=d.f;S.day='';S.fac='';S.wk='';S.pick=false;if(!S.busy[S.f])load(S.f);draw()}
+  if(d.f){unpeek();S.f=d.f;S.day='';S.fac='';S.wk='';S.pick=false;keep('f',S.f);if(!S.busy[S.f]&&!fresh(S.f))load(S.f);draw()}
   else if(d.v){unpeek();S.v=+d.v;S.day='';draw()}
   else if('d' in d){S.day=d.d;const x=$('#days').scrollLeft;draw();$('#days').scrollLeft=x}
   else if(d.s){S.ship=d.s;draw()}
@@ -381,7 +393,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.go){S.view='day';S.peek=S.v===4?{sd:S.sd,pick:S.pick,go:d.go}:{};if(S.v===4){S.sd=d.go;S.pick=true}else S.day=d.go;draw();scrollTo(0,0)}
   else if(d.wk){S.wk=d.wk;draw()}
   else if('back' in d){unpeek();S.day='';draw()}
-  else if(b.id==='reload')load(S.f);
+  else if(b.id==='reload')load(S.f,1);
   else if(b.id==='close')$('#dlg').close();
   else if(b.id==='prev'||b.id==='next'){if(S.view==='week'){S.sd=addD(S.sd,b.id==='next'?7:-7);S.pick=true;draw();return}const s=SHIP[S.ship],c=s.col(),a=[...new Set(rows().filter(s.ok).map(r=>r[c]).filter(Boolean))].sort(),n=b.id==='next'?a.find(x=>x>S.sd):a.filter(x=>x<S.sd).pop();if(n){S.sd=n;S.pick=true;draw()}}});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
@@ -391,6 +403,7 @@ $('#sd').addEventListener('change',e=>{if(e.target.value){S.sd=e.target.value;S.
 $$('[data-view]').forEach(x=>x.addEventListener('change',e=>{if(e.target.value==='week')unpeek();S.peek=null;S.view=e.target.value;S.day='';draw()}));
 wide.addEventListener('change',()=>draw());addEventListener('resize',()=>document.documentElement.style.setProperty('--top',$('.top').offsetHeight+'px'));
 $('#mihon').hidden=!!LIVE;
+if(LIVE){if(kept('f')==='4')S.f='4';restore('3');restore('4')}
 draw();load(S.f);
 if(LIVE)document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open&&!S.busy[S.f])load(S.f)});
 if(LIVE)setInterval(()=>{if(!document.hidden&&!$('#dlg').open)load(S.f)},300000);
