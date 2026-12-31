@@ -190,12 +190,12 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
     <div class="tools"><input type="search" id="q" placeholder="記号" aria-label="EDI記号で探す">
       <select id="fac" aria-label="しぼる"></select>
       <button class="b" id="h3">3H</button>
-      <select class="vs" data-view aria-label="見かた"><option value="week">1週間</option><option value="day">日ごと</option><option value="all">全部の日</option></select></div>
+      <select class="vs" data-view aria-label="見かた"><option value="day">1日ごと</option><option value="week">1週間</option><option value="all">全部の日</option></select></div>
     <div class="wn" id="wn"><button class="b" id="wprev" aria-label="前の1週間">◀</button><div class="lb" id="wlb" aria-live="polite"></div><button class="b" id="wnext" aria-label="次の1週間">▶</button></div>
     <div class="days" id="days"></div>
   </section>
   <section id="shipTools" hidden>
-    <div class="tools" role="group" aria-label="行き先"><button class="b" data-s="lz">レーザー</button><button class="b" data-s="kw">コーワ行き</button><select class="vs" data-view aria-label="見かた"><option value="week">1週間</option><option value="day">1日</option></select></div>
+    <div class="tools" role="group" aria-label="行き先"><button class="b" data-s="lz">レーザー</button><button class="b" data-s="kw">コーワ行き</button><select class="vs" data-view aria-label="見かた"><option value="day">1日ごと</option><option value="week">1週間</option></select></div>
     <div class="dnav"><button class="b" id="prev" aria-label="前の日">◀</button><input type="date" id="sd" aria-label="日付"><button class="b" id="next" aria-label="次の日">▶</button><p id="rule"></p></div>
   </section>
   <div id="out"></div>
@@ -208,7 +208,7 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
    10 工場名 11 完了時間  日付は yyyy-MM-dd */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://script.google.com/macros/s/AKfycbwjky2cs4tAN5RUxSMsVy-idWmFidV_7t8YhpjA3BQSgi53dJoZ-yGr1QafAeKytFTISA/exec';   // 読み取り役のURL。空なら見本のデータを出す
-const S={f:'m',v:1,q:'',fac:'',h3:false,view:'week',wk:'',day:'',ship:'lz',sd:'',pick:false,rows:{},at:{},busy:false,err:false,raw:''};
+const S={f:'m',v:1,q:'',fac:'',h3:false,view:'day',wk:'',day:'',ship:'lz',sd:'',pick:false,rows:{},at:{},busy:false,err:false,raw:''};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const toD=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
@@ -257,10 +257,10 @@ function drawList(){
   $('#h3').setAttribute('aria-pressed',S.h3);
   if(S.view==='week'){drawWeek();return}
   const a=base(),C=DC(),g=group(a,r=>!r[C]?'none':r[C]<t?'late':r[C]),keys=[...g.keys()].sort((x,y)=>x==='late'?-1:y==='late'?1:x<y?-1:1);
-  if(S.day&&!g.has(S.day))S.day='';
+  /* 1日ごと：はじめは残りがある最初の日。'*' は全部の日 */if(S.view==='all'&&!S.day)S.day='*';if(S.day!=='*'&&!g.has(S.day))S.day=keys.find(k=>k!=='late'&&k!=='none')||keys[0]||'';
   const max=Math.max(1,...keys.map(k=>sum(g.get(k))));
-  $('#days').innerHTML=keys.length?'<button class="b d" data-d="" aria-pressed="'+!S.day+'"><em>全部</em><b>'+num(sum(a))+'</b><u></u></button>'+keys.map(k=>'<button class="b d'+(k==='late'?' late':'')+'" data-d="'+esc(k)+'" aria-pressed="'+(S.day===k)+'"><em>'+(k==='late'?'過ぎた分':k==='none'?'日付なし':md(k))+'</em><b>'+num(sum(g.get(k)))+'</b><u><i style="width:'+Math.round(sum(g.get(k))/max*100)+'%"></i></u></button>').join(''):'';
-  const show=keys.filter(k=>!S.day||k===S.day);
+  $('#days').innerHTML=keys.length?'<button class="b d" data-d="*" aria-pressed="'+(S.day==='*')+'"><em>全部</em><b>'+num(sum(a))+'</b><u></u></button>'+keys.map(k=>'<button class="b d'+(k==='late'?' late':'')+'" data-d="'+esc(k)+'" aria-pressed="'+(S.day===k)+'"><em>'+(k==='late'?'過ぎた分':k==='none'?'日付なし':md(k))+'</em><b>'+num(sum(g.get(k)))+'</b><u><i style="width:'+Math.round(sum(g.get(k))/max*100)+'%"></i></u></button>').join(''):'';
+  const show=keys.filter(k=>S.day==='*'||k===S.day);
   if(!show.length){$('#out').innerHTML='<div class="none">'+(S.q||S.fac||S.h3?'条件に合うものはありません':'残りはありません')+'</div>';return}
   $('#out').innerHTML=S.view==='all'?table(show.flatMap(k=>g.get(k))):show.map(k=>card(k,g.get(k),t)).join('');
 }
@@ -381,7 +381,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='close')$('#dlg').close();
   else if(b.id==='prev'||b.id==='next'){if(S.view==='week'){S.sd=addD(S.sd,b.id==='next'?7:-7);S.pick=true;draw();return}const s=SHIP[S.ship],c=s.col(),a=[...new Set(rows().filter(s.ok).map(r=>r[c]).filter(Boolean))].sort(),n=b.id==='next'?a.find(x=>x>S.sd):a.filter(x=>x<S.sd).pop();if(n){S.sd=n;S.pick=true;draw()}}});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
-$('#q').addEventListener('input',e=>{S.q=e.target.value;S.day='';draw()});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;S.day=norm(S.q)?'*':'';draw()});
 $('#fac').addEventListener('change',e=>{S.fac=e.target.value;draw()});
 $('#sd').addEventListener('change',e=>{if(e.target.value){S.sd=e.target.value;S.pick=true;draw()}});
 $$('[data-view]').forEach(x=>x.addEventListener('change',e=>{if(e.target.value==='week')unpeek();S.peek=null;S.view=e.target.value;S.day='';draw()}));
