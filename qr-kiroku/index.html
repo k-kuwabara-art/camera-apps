@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#050a18">
 <title>QR記録アプリ</title>
 <script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbxiFcvKvjW61xiBnZGUDxmr9-XAsMitB1XnyBbKlvLg_cmNenfCthj6UL-I0sZe6ily/exec';</script>
+<script>window.LIST_URL = '/camera-apps/laser-list/';   // レーザーリストのURL。空のあいだは「リスト」ボタンを出さない</script>
 <style>
   :root {
     --ink: #111827; --sub: #4b5563; --line: #d1d5db; --bg: #eef1f5; --card: #fff;
@@ -31,6 +32,8 @@
     padding: calc(env(safe-area-inset-top) + 5px) 8px 5px;
   }
   .swap { flex: none; display: flex; align-items: center; min-height: 46px; padding: 0 10px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 800; border: 0; white-space: nowrap; }
+  #listBtn { justify-content: center; text-decoration: none; touch-action: manipulation; } #listBtn[hidden] { display: none; }
+  #listBtn:focus-visible { outline: 3px solid #bfeeff; outline-offset: 2px; }
   #workerBtn {
     flex: 1; min-width: 0; min-height: 46px; border: 2px solid #9ca3af; border-radius: 10px;
     background: transparent; color: #fff; font-size: clamp(16px, 5.4vw, 22px); font-weight: 800;
@@ -545,6 +548,7 @@
   <header>
     <button class="swap apBtn" id="apBtn" type="button" aria-label="アプリの一覧（いま レーザー）" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg>レーザー</button>
     <button id="workerBtn" type="button"><small class="ar">担当</small><span class="nm" id="workerName">名前を選ぶ</span><small>▼</small></button>
+    <a class="swap" id="listBtn" hidden>リスト</a>
   </header>
 
   <div class="cam" id="cam">
@@ -658,6 +662,14 @@
     const a = ev.target.closest('a.apT');
     if (!a) { if (!ev.target.closest('.apTop b')) close(); return; }        // 札の外を押したら閉じる
     if (a.classList.contains('now')) { ev.preventDefault(); close(); return; }
+    const g = window.appsGuard ? window.appsGuard() : true;
+    if (g === false) { ev.preventDefault(); return; }
+    if (g !== 'kiita' && navigator.onLine === false && !confirm('電波がないので、移った先が開けないかもしれません。\n移りますか？\n\nTidak ada sinyal. Tetap pindah?')) ev.preventDefault();
+  });
+  // レーザーリストへ移るボタン（移る前の確かめは、アプリの一覧と同じ）
+  const lb = document.getElementById('listBtn');
+  if (window.LIST_URL) { lb.href = window.LIST_URL; lb.hidden = false; }
+  lb.addEventListener('click', ev => {
     const g = window.appsGuard ? window.appsGuard() : true;
     if (g === false) { ev.preventDefault(); return; }
     if (g !== 'kiita' && navigator.onLine === false && !confirm('電波がないので、移った先が開けないかもしれません。\n移りますか？\n\nTidak ada sinyal. Tetap pindah?')) ev.preventDefault();
