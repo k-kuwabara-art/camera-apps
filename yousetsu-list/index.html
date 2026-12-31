@@ -164,6 +164,9 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
 .sw #reload{min-width:46px;padding:3px 8px}
 @media(max-width:480px){.sw .b{min-width:58px;padding:3px 5px}.sw #reload{min-width:44px}.qr{padding:0 6px;font-size:14.5px}}
 @media(max-width:374px){.bar{gap:4px}.sw{gap:3px}.sw .b{min-width:54px;padding:3px 3px;font-size:14px}.sw #reload{font-size:20px}.qr{padding:0 4px;font-size:13.5px}.bar h1{font-size:15px}}
+.k{white-space:nowrap}
+@media(max-width:480px){.k.big strong{font-size:18.5px}.k.big small{font-size:11px}}
+@media(max-width:374px){.k.big strong{font-size:16px}.k.big small{font-size:10px}}
 </style>
 </head>
 <body>
@@ -202,7 +205,8 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
    0 EDI記号 1 数量 2 印刷タグ 3 納入場所 4 M工程日 5 作成場所 6 菰野出荷日 7 本社出荷日 8 3H 9 備考
    10 工場名 11/12 仮付け日時・名前 13/14 溶接 15/16 工程検査 17 ステータス  日付は yyyy-MM-dd */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const LIVE=typeof google!=='undefined'&&google.script&&google.script.run;
+const API='https://script.google.com/macros/s/AKfycbwjky2cs4tAN5RUxSMsVy-idWmFidV_7t8YhpjA3BQSgi53dJoZ-yGr1QafAeKytFTISA/exec';   // 読み取り役のURL。空なら見本のデータを出す
+const LIVE=!!API;
 const S={f:'3',v:1,q:'',fac:'',h3:false,ready:false,view:'week',wk:'',day:'',ship:'nara',sd:'',pick:false,rows:{},at:{},req:{},busy:{},err:{}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -231,7 +235,7 @@ function draw(){
   $$('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.f));
   const t=today(),ship=S.v===4;if(S.on!==t){if(S.on&&S.sd<t)S.pick=false;S.on=t}
   $$('.k').forEach(b=>{const v=+b.dataset.v;b.setAttribute('aria-selected',v===S.v);
-    const has=!!S.rows[S.f];if(v<4){b.children[2].textContent=has?num(sum(rows().filter(pend[v]))):'－';b.children[3].textContent=has?'個':''}
+    const has=!!S.rows[S.f];if(v<4){b.children[2].textContent=has?num(sum(rows().filter(pend[v]))):'－';b.children[3].textContent=has?'個':'';b.classList.toggle('big',b.children[2].textContent.length>4)}
     else{if(!S.pick)S.sd=nextDay();b.children[2].textContent=has?md(S.sd)+(S.view==='week'?'〜':''):'－';b.children[3].textContent=''}});
   document.documentElement.style.setProperty('--top',$('.top').offsetHeight+'px');
   $$('[data-view]').forEach(x=>x.value=x.options.length<3&&S.view==='all'?'day':S.view);
@@ -278,11 +282,13 @@ function weekTable({w,ds,kd},mark){
 }
 const nc=n=>n>9999?' n5':n>999?' n4':n>99?' n3':'';
 const lg=(c,x)=>'<span><i class="'+c+'"></i>'+x+'</span>';
-function hit(a,end){const t=today(),l=a.map(r=>r[4]).sort(),x=l.find(d=>d>end)||t,y=l.some(d=>d<=addD(t,6))?t:x;return addD(t,Math.floor(Math.round((toD(y)-toD(t))/864e5)/7)*7)}
+/* はじめの週は、残りがある最初の日から（休みの間に空の列を並べない）。S.wk が空ならはじめの週 */
+function home(){const t=today(),l=rows().filter(r=>pend[S.v](r)&&r[4]>=t).map(r=>r[4]).sort();return l[0]||t}
+function hit(a,end){const t=home(),l=a.map(r=>r[4]).sort(),x=l.find(d=>d>end)||t,y=l.some(d=>d<=addD(t,6))?t:x;return addD(t,Math.floor(Math.round((toD(y)-toD(t))/864e5)/7)*7)}
 function unpeek(){const p=S.peek;if(!p)return;S.peek=null;S.view='week';if(p.go===S.sd){S.sd=p.sd;S.pick=p.pick}}
 function drawWeek(){
-  const t=today();if(S.wk<t)S.wk=t;
-  const a=base(),st=S.wk,W=weekOf(a,4,st,st===t),end=addD(st,6);
+  const t=home();if(S.wk<=t)S.wk='';
+  const a=base(),st=S.wk||t,W=weekOf(a,4,st,st===t),end=addD(st,6);
   $('#wlb').innerHTML='<span>'+md(st)+'〜'+md(end)+'</span><span><b>'+num(sum(W.w))+'</b>個</span>';
   $('#wprev').disabled=st<=t;$('#wnext').disabled=!a.some(r=>r[4]>end);
   if(!W.w.length){$('#out').innerHTML='<div class="none">この1週間は、'+(S.q||S.fac||S.h3||(S.v===2&&S.ready)?'条件に合うものがありません':'残りがありません')+(a.length?'<br><button class="b" style="margin-top:12px" data-wk="'+hit(a,end)+'">ほかの週に '+num(sum(a))+'個　見る</button>':'')+'</div>';return}
@@ -328,7 +334,7 @@ function drawShip(){
 function detail(k){
   const [c,ids]=JSON.parse(k),l=rows().filter(r=>ids.includes(r.i)),w=(t,n)=>t?esc(t.slice(5).replace('-','/'))+' '+esc(n):'まだ';
   $('#dlg header').textContent=c;
-  $('#dlg .scroll').innerHTML=l.map(r=>'<div class="lot"><p>'+num(r[1])+'個　'+esc(r[17]||'仮付け前')+(r[8]==='3H'?' <span class="t h3">3H</span>':'')+'</p><dl><dt>仮付け</dt><dd>'+w(r[11],r[12])+'</dd><dt>溶接</dt><dd>'+w(r[13],r[14])+'</dd><dt>工程検査</dt><dd>'+w(r[15],r[16])+'</dd><dt>M工程日</dt><dd>'+md(r[4])+'</dd><dt>菰野出荷日</dt><dd>'+md(r[6])+'</dd><dt>本社出荷日</dt><dd>'+md(r[7])+'</dd><dt>工場・納入場所</dt><dd>'+esc(r[10])+'　'+esc(r[3])+'</dd><dt>印刷タグ</dt><dd>'+esc(r[2])+'</dd><dt>作成場所</dt><dd>'+esc(r[5])+'</dd>'+(r[9]?'<dt>備考</dt><dd>'+esc(r[9])+'</dd>':'')+'</dl></div>').join('');
+  $('#dlg .scroll').innerHTML=l.map(r=>'<div class="lot"><p>'+num(r[1])+'個　'+esc(r[17]||'仮付け前')+(r[8]==='3H'?' <span class="t h3">3H</span>':'')+'</p><dl><dt>仮付け</dt><dd>'+w(r[11],r[12])+'</dd><dt>溶接</dt><dd>'+w(r[13],r[14])+'</dd><dt>工程検査</dt><dd>'+w(r[15],r[16])+'</dd><dt>M工程日</dt><dd>'+md(r[4])+'</dd><dt>菰野出荷日</dt><dd>'+md(r[6])+'</dd><dt>本社出荷日</dt><dd>'+md(r[7])+'</dd><dt>工場</dt><dd>'+esc(r[10])+'</dd><dt>印刷タグ</dt><dd>'+esc(r[2])+'</dd><dt>作成場所</dt><dd>'+esc(r[5])+'</dd>'+(r[9]?'<dt>備考</dt><dd>'+esc(r[9])+'</dd>':'')+'</dl></div>').join('');
   $('#dlg').showModal();$('#dlg .scroll').scrollTop=0;
 }
 /* 読み込み（見るだけ。書き込みはしない） */
@@ -338,7 +344,11 @@ function load(f){
     if(f!==S.f)return;const m=$('.mx'),y=m&&m.scrollTop,x=m&&m.scrollLeft,dx=$('#days').scrollLeft;draw();
     const m2=$('.mx');if(m&&m2){m2.scrollTop=y;m2.scrollLeft=x}$('#days').scrollLeft=dx};
   const ng=()=>{if(n!==S.req[f])return;S.busy[f]=false;S.err[f]=true;if(f===S.f)S.rows[f]?status():draw()};
-  LIVE?google.script.run.withSuccessHandler(ok).withFailureHandler(ng).getData(f):setTimeout(()=>ok(sample(f)),30);
+  LIVE?fetchList(f).then(ok).catch(ng):setTimeout(()=>ok(sample(f)),30);
+}
+async function fetchList(f){
+  const c=new AbortController(),id=setTimeout(()=>c.abort(),45000);
+  try{const r=await fetch(API+'?f='+f,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);const d=await r.json();if(!Array.isArray(d.rows))throw new Error(d.error);return d}finally{clearTimeout(id)}
 }
 function status(){
   const f=S.f,has=!!S.rows[f],er=!!S.err[f]&&!S.busy[f];$('#reload').disabled=!!S.busy[f];$('#err').hidden=!er;
@@ -367,7 +377,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.s){S.ship=d.s;draw()}
   else if(d.k)detail(d.k);
   else if(b.id==='h3'||b.id==='ready'){S[b.id]=!S[b.id];draw()}
-  else if(b.id==='wprev'||b.id==='wnext'){S.wk=addD(S.wk,b.id==='wnext'?7:-7);draw()}
+  else if(b.id==='wprev'||b.id==='wnext'){S.wk=addD(S.wk||home(),b.id==='wnext'?7:-7);draw()}
   else if(d.go){S.view='day';S.peek=S.v===4?{sd:S.sd,pick:S.pick,go:d.go}:{};if(S.v===4){S.sd=d.go;S.pick=true}else S.day=d.go;draw();scrollTo(0,0)}
   else if(d.wk){S.wk=d.wk;draw()}
   else if('back' in d){unpeek();S.day='';draw()}
