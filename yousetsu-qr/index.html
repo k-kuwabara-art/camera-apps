@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111827">
 <title>溶接QRコード履歴 記録アプリ</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycby9GnBtHnWw_atZ0h32pqPjgFW2B-tMRxmZdxkSYdErXJ6NZPcr_FXFIbNUA4_au4YujQ/exec';</script>
 <script>window.LIST_URL = '/camera-apps/yousetsu-list/';   // 溶接リストのURL。空のあいだは「リスト」ボタンを出さない</script>
 <style>
@@ -858,7 +861,8 @@ function replayPending() {
 }
 // 日が変わったのに、まだ作業者を確かめていない
 const needDayCheck = () => !!worker && workerDay !== dayKey(Date.now());
-$('pickReload').onclick = () => { workers = []; workersErr = ''; renderPicker(); loadWorkers(); };
+// 読み直すあいだも、前の名前は消さずに押せるようにしておく
+$('pickReload').onclick = () => { const b = $('pickReload'), h = b.innerHTML; if (b.disabled) return; b.disabled = true; b.textContent = '読込中…'; workersErr = ''; renderPicker(); loadWorkers().finally(() => { b.disabled = false; b.innerHTML = h; }); };
 async function loadWorkers() {
   clearTimeout(workersTimer);
   try {
@@ -2206,6 +2210,7 @@ $('srvReload').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); $('s
   window.addEventListener('online', () => { if (!retired && !zumenAt) loadZumen(); });   // 電波が無くて聞けなかったときは、戻ったら聞き直す
   loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
   pump(); sendH3(); loadH3();
+  setTimeout(() => { if (!retired) loadZx(); }, 400);   // 読み取りの部品を先に用意しておく（カメラを押したらすぐ読めるように）
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
   if (newDay || !worker) { openPicker(); idleMsg(); return; }
   resumeDim();
