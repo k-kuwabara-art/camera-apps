@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.qr:focus-visible
 /* 厚みのあるボタン */
 .b{border:1px solid var(--edge);border-width:1px 3px 4px 1px;border-radius:9px;background:linear-gradient(#fff,#e8edf4);min-height:42px;padding:3px 12px;font-weight:700;white-space:nowrap}
 .b:active{border-width:3px 1px 1px 3px}
-.b:disabled{opacity:.4;cursor:default}
+.b:disabled,input:disabled{opacity:.4;cursor:default}
 .b[aria-pressed=true]{background:linear-gradient(var(--main),var(--dk));color:#fff;border-color:#0b2447;border-width:3px 1px 1px 3px}
 #reload{min-width:46px;padding:3px 8px;font-size:22px;line-height:1}
 /* 日付と行き先 */
@@ -62,6 +62,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.qr:focus-visible
 .dot.on{border:1.5px solid #12743a;background:#12743a;color:#fff}
 .q{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .q small{font-size:13px;font-weight:600;color:var(--sub)}
+.tools #q{flex:1 1 150px;max-width:340px;padding:0 10px}
+.hit{margin:0 0 8px;font-weight:700}
 .rows p{grid-column:1/-1;margin:0;padding:8px 12px;font-weight:700;color:#0d5a2b}
 #todo[aria-pressed=true]{background:linear-gradient(#c4161f,#8c0d15)}
 .none{background:#fff;border-radius:12px;padding:34px 14px;text-align:center;font-weight:700;font-size:17px;border:1px solid var(--edge);border-width:1px 5px 6px 1px}
@@ -92,6 +94,7 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
   <div class="tools">
     <div><button class="b" id="prev" aria-label="前の日">◀</button><input type="date" id="sd" aria-label="M工程日"><button class="b" id="next" aria-label="次の日">▶</button></div>
     <div role="group" aria-label="行き先"><button class="b" data-s="lz">レーザー</button><button class="b" data-s="kw">コーワ行き</button></div><div><button class="b" id="todo">未完了のみ</button></div>
+    <input type="search" id="q" placeholder="記号で検索" aria-label="EDI記号で検索" enterkeyhint="search" autocomplete="off" autocapitalize="characters" spellcheck="false">
   </div>
   <div id="out"></div>
 </main>
@@ -104,8 +107,8 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://script.google.com/macros/s/AKfycbwjky2cs4tAN5RUxSMsVy-idWmFidV_7t8YhpjA3BQSgi53dJoZ-yGr1QafAeKytFTISA/exec';   // 読み取り役のURL
 const BOX='laserList1';
-/* ship 行き先 sd 日付 pick 日付を自分で選んだか shut たたんだ工場 todo 未完了のみ */
-const S={ship:'lz',sd:'',pick:false,shut:new Set(),todo:false,rows:null,at:'',busy:false,err:false,raw:'',on:''};
+/* ship 行き先 sd 日付 pick 日付を自分で選んだか shut たたんだ工場 todo 未完了のみ q 検索の言葉 */
+const S={ship:'lz',sd:'',pick:false,shut:new Set(),todo:false,q:'',rows:null,at:'',busy:false,err:false,raw:'',on:''};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const toD=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
@@ -128,22 +131,32 @@ const now=()=>S.rows.filter(r=>isKw(r)===(S.ship==='kw'));
 /* 出す日。未完了のみのときは、未完了がある日だけ */
 const days=()=>[...new Set(now().filter(r=>r.d&&!(S.todo&&r[11])).map(r=>r.d))].sort();
 
-function draw(){
-  const t=today();if(S.on!==t){if(S.on&&S.sd<t)S.pick=false;S.on=t}
+/* 検索：日付と行き先に関係なく、全部から探す。全角・小文字・空白のちがいは気にしない */
+const norm=s=>String(s).normalize('NFKC').toUpperCase().replace(/\s/g,'');
+const MAX=300;
+function found(t){
+  const all=S.rows.filter(r=>norm(r[0]).includes(S.q)&&!(S.todo&&r[11])),g=[...group(all,r=>r.d+'\n'+r[10]).values()];
+  /* 今日からあとを近い順、そのあとに過ぎた日を近い順 */
+  g.sort((x,y)=>{const a=x[0].d,b=y[0].d,p=a<t,q=b<t;return p-q||(a===b?facs().indexOf(x[0][10])-facs().indexOf(y[0][10]):(a<b)===p?1:-1)});
+  const show=[];let n=0;for(const a of g){if(n>=MAX)break;show.push(a);n+=a.length}
+  return'<p class="hit">全部の日から '+(all.length?num(all.length)+'件　'+num(sum(all))+'個'+(show.length<g.length?'（多いので近い日だけ出しています。記号をもう少し入れてください）':''):(S.todo?'未完了で':'')+'探しましたが、見つかりません')+'</p>'+show.map(a=>dayList(a[0][10],a,a[0].d)).join('');
+}
+function draw(){  const t=today();if(S.on!==t){if(S.on&&S.sd<t)S.pick=false;S.on=t}
   if(S.rows&&!S.pick)S.sd=days().find(d=>d>=t)||t;
   $('#sd').value=S.sd;
   $$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.ship));$('#todo').setAttribute('aria-pressed',S.todo);
   document.documentElement.style.setProperty('--top',$('.top').offsetHeight+'px');
   status();
   if(!S.rows){$('#out').innerHTML=S.err&&!S.busy?'':'<div class="none">読み込み中です…</div>';return}
+  if(S.q){$('#out').innerHTML=found(t);return}
   const by=group(now().filter(r=>r.d===S.sd),r=>r[10]);
   $('#out').innerHTML=facs().filter(f=>by.has(f)).map(f=>dayList(f,by.get(f))).join('')||'<div class="none">'+md(S.sd)+' の'+SHIP[S.ship]+'はありません</div>';
 }
 const key=l=>esc(JSON.stringify([l[0][0],l.map(r=>r.i)]));
 /* 工場ごとの塊。見出しに、まだの個数とどこまで済んだか。まだのものを上に出す */
-function dayList(f,a){
+function dayList(f,a,day){
   const q=sum(a),n=sum(fin(a)),l=[...group(S.todo?a.filter(r=>!r[11]):a,r=>r[0]+'\n'+(r[11]?1:0)).values()].sort((x,y)=>(x[0][11]?1:0)-(y[0][11]?1:0)||byCode(x[0],y[0]));
-  return'<details class="g '+cls(f)+'" data-f="'+esc(f)+'"'+(S.shut.has(f)?'':' open')+'><summary class="gh"><h2>'+esc(f||'工場名なし')+'　M工程日 '+md(S.sd)+'</h2><span>'+(a.some(r=>!r[11])?'まだ <b>'+num(q-n)+'</b>':'<b>✓</b> 全部済み')+' / '+num(q)+'個</span><div class="pg"><i style="width:'+Math.floor(n/Math.max(1,q)*100)+'%"></i></div></summary><div class="rows">'+(l.map(row).join('')||'<p>未完了はありません</p>')+'</div></details>';
+  return'<details class="g '+cls(f)+'" '+(day?'open':'data-f="'+esc(f)+'"'+(S.shut.has(f)?'':' open'))+'><summary class="gh"><h2>'+esc(f||'工場名なし')+'　M工程日 '+md(day||S.sd)+'</h2><span>'+(a.some(r=>!r[11])?'まだ <b>'+num(q-n)+'</b>':'<b>✓</b> 全部済み')+' / '+num(q)+'個</span><div class="pg"><i style="width:'+Math.floor(n/Math.max(1,q)*100)+'%"></i></div></summary><div class="rows">'+(l.map(row).join('')||'<p>未完了はありません</p>')+'</div></details>';
 }
 function row(l){
   const u=i=>[...new Set(l.map(r=>r[i]).filter(x=>x&&x!=='-'))],t=x=>'<span class="t">'+esc(x)+'</span>',ok=!!l[0][11];
@@ -176,7 +189,7 @@ async function fetchList(now){
   try{const r=await fetch(API+'?f=L'+(now?'&n=1':''),{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.text()}finally{clearTimeout(id)}
 }
 function status(){
-  const has=!!S.rows,er=S.err&&!S.busy;$('#reload').disabled=S.busy;$('#prev').disabled=$('#next').disabled=!has;$('#err').hidden=!er;
+  const has=!!S.rows,er=S.err&&!S.busy;$('#reload').disabled=S.busy;$('#prev').disabled=$('#next').disabled=!has||!!S.q;$('#sd').disabled=!!S.q;$$('[data-s]').forEach(b=>b.disabled=!!S.q);$('#err').hidden=!er;
   if(er)$('#err').textContent='読み込めませんでした。電波を確かめて、右上の ↻ を押してください。'+(has?'（下は前に読んだ内容です）':'');
   $('#when').innerHTML=has?'<b>'+esc(S.at)+'</b> 時点'+(S.busy?'　更新中…':''):er?'読み込めていません':'読み込み中…';
 }
@@ -194,6 +207,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='prev'||b.id==='next')move(b.id==='next')});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
 $('#sd').addEventListener('change',e=>{if(e.target.value){S.sd=e.target.value;S.pick=true;draw()}});
+$('#q').addEventListener('input',e=>{const q=norm(e.target.value);if(q!==S.q){S.q=q;draw();scrollTo(0,0)}});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()});
 $('#out').addEventListener('toggle',e=>{const d=e.target;if(d.dataset.f!=null&&d.isConnected)S.shut[d.open?'delete':'add'](d.dataset.f)},true);
 addEventListener('resize',()=>document.documentElement.style.setProperty('--top',$('.top').offsetHeight+'px'));
 draw();load();
