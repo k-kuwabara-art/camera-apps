@@ -217,12 +217,12 @@ const addD=(s,n)=>{const d=toD(s);d.setDate(d.getDate()+n);return iso(d)};
 const md=s=>{if(!s)return'日付なし';const d=toD(s);return(d.getMonth()+1)+'/'+d.getDate()+'('+'日月火水木金土'[d.getDay()]+')'};
 const num=n=>Number(n).toLocaleString('ja-JP');
 const sum=a=>a.reduce((x,r)=>x+(Number(r[1])||0),0);
-/* 元のシートと同じ決まり：コーワ研磨行きは別の表。奈良は M工程日、ほかの工場は 本社出荷日で見る */
+/* 元のシートと同じ決まり：コーワ研磨行きは別の表。奈良は M工程日（コーワ行きは 菰野出荷日）、ほかの工場は 本社出荷日で見る */
 const isKw=r=>r[5].includes('コーワ');
 const pend={1:r=>!r[11]&&!isKw(r),2:r=>!r[11]&&isKw(r)};
-const DC=()=>S.f==='n'?4:7;
-const SHIP={lz:{t:'レーザー',col:DC,ok:r=>!isKw(r)},kw:{t:'コーワ行き',col:DC,ok:isKw}};
-const COLN={4:'M工程日',7:'本社出荷日'};
+const colOf=kw=>S.f!=='n'?7:kw?6:4,DC=()=>colOf(S.v===4?S.ship==='kw':S.v===2);
+const SHIP={lz:{t:'レーザー',col:()=>colOf(false),ok:r=>!isKw(r)},kw:{t:'コーワ行き',col:()=>colOf(true),ok:isKw}};
+const COLN={4:'M工程日',6:'菰野出荷日',7:'本社出荷日'};
 const rows=()=>S.rows[S.f]||[];
 /* しぼりこみ：工場と、レーザーのあとの加工 */
 const MAKE={'曲げ':r=>r[5].includes('曲げ'),'菰野':r=>r[5].includes('菰野'),'タップ':r=>r[5].includes('タップ'),'切板':r=>r[5].includes('切板'),'Lだけ':r=>r[5]==='L'};
