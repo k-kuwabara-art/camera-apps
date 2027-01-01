@@ -308,7 +308,7 @@
     /* 材料：ありは白く光る。なしは字で知らせる */
     .is-material-on .checkbox-rect { background: radial-gradient(circle at 50% 35%, #fff, #cfe4ff 75%); box-shadow: inset 0 0 0 1px #fff, 0 0 16px rgba(var(--hud),.85); } .is-material-on .checkbox-rect::after { color: #06204a; }
     .row-off .is-material-on .checkbox-rect { background: rgba(200,220,255,.12); box-shadow: inset 0 0 0 1.5px rgba(200,220,255,.7); } .row-off .is-material-on .checkbox-rect::after { color: #dbe9ff; }
-    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 2px #ffd9a0; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料なし'; white-space: pre; text-align: center; font-size: 13px; line-height: 15px; color: #ffe7c4; }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 2px #ffd9a0; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; white-space: pre; text-align: center; font-size: 13px; line-height: 15px; color: #ffe7c4; }
     .row-empty:not(.row-off) .checkbox-rect { opacity: .55; } .fx-pop .checkbox-rect::before { border-color: #fff; }
     /* 札と左の帯を大きく */
     .prog-badges span { font-size: 12.5px; } .row-finished:not(.row-off) .shelf-col { box-shadow: inset 11px 0 0 var(--fin), inset 0 1.5px 0 rgba(215,243,255,.95), 0 6px 0 rgba(var(--hud),.75); } .row-done:not(.row-off) .shelf-col { box-shadow: inset 11px 0 0 var(--done), inset 0 1.5px 0 rgba(215,243,255,.95), 0 6px 0 rgba(var(--hud),.75); }
@@ -324,7 +324,7 @@
       .clear-btn { margin-right: 10px; } .hdr-scan { min-width: 0; padding: 0 8px; }
       .row-running .shelf-col { font-size: 26px; } .row-running .prog-cell.st-running .edit-input { font-size: 19px; padding-bottom: 22px; } .row-running .prog-badges { bottom: 4px; } .row-running .prog-badges span { font-size: 12px; line-height: 17px; padding: 0 6px; }
       .row-running .remain .ring { width: min(50px, calc(var(--rr) - 6px), 13vw); height: min(50px, calc(var(--rr) - 6px), 13vw); } .row-running .remain .ring b { font-size: 22px; } .row-running .remain .ring.over b { font-size: 18px; }
-      .prog-badges span { font-size: 11px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし'; font-size: 12px; line-height: 13px; }
+      .prog-badges span { font-size: 11px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; font-size: 12px; line-height: 13px; }
       .checkbox-rect { height: calc(100% - 8px); width: calc(100% - 6px); }
       .row-finished:not(.row-off) .shelf-col { box-shadow: inset 7px 0 0 var(--fin), 0 6px 0 rgba(var(--hud),.75); } .row-done:not(.row-off) .shelf-col { box-shadow: inset 7px 0 0 var(--done), 0 6px 0 rgba(var(--hud),.75); }
     }
@@ -349,7 +349,7 @@
     .is-material-on .checkbox-rect { background: rgba(200,225,255,.2); box-shadow: inset 0 0 0 1.5px rgba(225,240,255,.85), 0 0 10px rgba(var(--hud),.35); } .is-material-on .checkbox-rect::after { color: #fff; }
     tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: linear-gradient(#ffc04d, #ff9a1f); box-shadow: inset 0 0 0 1px #ffe3b0, 0 0 16px rgba(255,160,30,.75); } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { color: #2b1400; font-weight: 900; font-size: 14px; }
     tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: #fff; box-shadow: 0 0 14px rgba(255,255,255,.7); } .row-running .checkbox-rect { max-height: 44px; }
-    .row-empty .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '空き'; } .row-off:not(.row-empty) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '－'; }
+    .row-empty .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '空き'; } .row-off:not(.row-empty) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; }
     .checkbox-rect { max-width: 72px; }
     /* 見出しの光は、字に重ならないよう下の細い線で走らせる */
     .header::after { top: auto; height: 3px; border-right: 0; background: linear-gradient(90deg, transparent, var(--m) 70%, #fff); }
@@ -431,7 +431,7 @@
     .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 24px; color: #e3ecf9; } .row-off .time-input { font-size: 24px; color: #e3ecf9; } .row-off select.edit-select { font-size: 19px; opacity: 1; } .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 24px; color: #eef4fd; } .row-off .prog-badges span { opacity: 1; }
     /* 材料なしは赤むらさきの警告。ありは太い✓ */
     tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect, tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: linear-gradient(#f03bd0, #b80f9a); box-shadow: inset 0 0 0 2px #ffc4f4, 0 0 18px rgba(255,60,220,.7); }
-    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '！材料なし'; color: #fff; font-size: 13.5px; letter-spacing: -.4px; text-shadow: 0 1px 2px rgba(80,0,60,.8); } .checkbox-rect { max-width: 82px; }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; color: #fff; font-size: 13.5px; letter-spacing: -.4px; text-shadow: 0 1px 2px rgba(80,0,60,.8); } .checkbox-rect { max-width: 82px; }
     .is-material-on .checkbox-rect, .row-off .is-material-on .checkbox-rect { box-shadow: inset 0 0 0 1.5px rgba(200,222,250,.6); } .is-material-on .checkbox-rect::after, .row-off .is-material-on .checkbox-rect::after { color: #f2f8ff; font-size: 25px; -webkit-text-stroke: 1px #f2f8ff; }
     /* 棚番号は押すボタン。□ を押すと ✓ になる */
     tr:not(.row-running) .shelf-col:not(.shelf-finished) { background: linear-gradient(rgba(var(--mr),.5), rgba(var(--mr),.16)); } tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { content: ''; display: inline-block; width: 15px; height: 15px; margin-left: 8px; border: 2px solid currentColor; border-radius: 4px; opacity: .75; vertical-align: 2px; } .row-empty .shelf-col:not(.shelf-finished)::after { visibility: hidden; }
@@ -442,7 +442,7 @@
     /* 朝夜の光は細く短く。字をかくさない */
     #sweep { width: 34vw; background: linear-gradient(90deg, transparent, rgba(var(--hud),.05) 40%, rgba(var(--hud),.3) 94%, rgba(255,255,255,.9) 98%, transparent); } #sweep.go { animation-duration: .5s; }
     .clear-btn { height: 46px; font-size: 15px; padding: 0 10px; opacity: 1; margin-right: 6px; }
-    @media (max-width: 1250px) { .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 18px; } .row-off .time-input { font-size: 20px; } .row-off select.edit-select { font-size: 15px; } .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 21px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '！\A材料なし'; font-size: 12px; line-height: 13px; } .finish-time[data-miss]::after { content: '＋α'; margin-left: 3px; } .time-cell.notime::before { font-size: 12px; left: 2px; right: 2px; } }
+    @media (max-width: 1250px) { .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 18px; } .row-off .time-input { font-size: 20px; } .row-off select.edit-select { font-size: 15px; } .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 21px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; font-size: 12px; line-height: 13px; } .finish-time[data-miss]::after { content: '＋α'; margin-left: 3px; } .time-cell.notime::before { font-size: 12px; left: 2px; right: 2px; } }
     @media (max-width: 700px) {
       /* バラシ済は№の下に、加工中の札と同じ大きさで */
       .row-done .shelf-col::before, .row-finished .shelf-col::before { display: none; } .row-done:not(.row-off) .shelf-col, .row-finished:not(.row-off) .shelf-col { font-size: 25px; padding: 0; }
@@ -450,7 +450,7 @@
       tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-bottom: 18px; }
       .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 19px; } .row-off .time-input { font-size: 20px; } .row-off select.edit-select { font-size: 15px; } .row-off .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 20px; padding: 0; }
       tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 12px; height: 12px; margin-left: 5px; } .shelf-finished::after { margin-left: 3px; }
-      tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし！'; font-size: 14px; line-height: 15px; } .clear-btn { height: 46px; font-size: 13px; padding: 0 6px; margin-right: 2px; }
+      tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; font-size: 14px; line-height: 15px; } .clear-btn { height: 46px; font-size: 13px; padding: 0 6px; margin-right: 2px; }
     }
     @media (max-width: 370px) { .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 16px; } .row-off select.edit-select { font-size: 13px; } .time-cell.notime::before { font-size: 11px; } .shelf-col.shelf-finished { font-size: 17px; } }
     /* スキャン登録 */
@@ -469,7 +469,7 @@
     td.shelf-col:active, td:active > .check-wrapper { filter: brightness(2.4) !important; } tr td.shelf-col:active { transform: translateY(4px); }
     /* 材料なしはマス全体。ありの✓は細く静かに */
     tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect, tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { width: 100%; max-width: none; max-height: none; height: 100%; border-radius: 4px; }
-    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし！'; font-size: 18px; line-height: 19px; letter-spacing: 0; } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 21px !important; line-height: 23px !important; }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; font-size: 18px; line-height: 19px; letter-spacing: 0; } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 21px !important; line-height: 23px !important; }
     .is-material-on .checkbox-rect, .row-off .is-material-on .checkbox-rect { box-shadow: inset 0 0 0 1px rgba(190,212,245,.3); } .is-material-on .checkbox-rect::after { color: #b4c8e6; font-size: 22px; -webkit-text-stroke: 0; } .row-off .is-material-on .checkbox-rect::after { color: #7f93b3; font-size: 20px; -webkit-text-stroke: 0; }
     /* 小さい字を大きく */
     select.edit-select { font-size: 25px; } .row-off select.edit-select { font-size: 21px; } .row-running select.edit-select { font-size: 28px; }
@@ -477,7 +477,7 @@
     .row-off .prog-badges span { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor; } .row-off .pb-done { color: #5ff0b4 !important; } .row-off .pb-st { color: #84d3ff !important; }
     @media (min-width: 1251px) { .col-shelf { width: 13%; } .col-mat { width: 21.5%; } .col-prog { width: 35.5%; } .col-time { width: 17.5%; } .col-chk { width: 12.5%; } tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-done .pb-done, tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-finished:not(.st-done) .pb-st { font-size: 17px; line-height: 27px; } tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-right: 92px; letter-spacing: 0; } .row-running .prog-badges span { font-size: 17px; } }
     @media (min-width: 1251px) and (max-width: 1500px) { select.edit-select { font-size: 23px; } .row-off select.edit-select { font-size: 20px; } .row-running select.edit-select { font-size: 25px; } }
-    @media (max-width: 1250px) { select.edit-select { font-size: 18px; } .row-off select.edit-select { font-size: 16px; } .row-running select.edit-select { font-size: 20px; } .finish-time { font-size: 18px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし！'; font-size: 16px; line-height: 17px; } .row-over .remain small { display: none !important; } tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 15px; height: 15px; margin-left: 5px; } .row-running .remain .ring.over b { transform: translateY(-5px); } .row-running .remain .ring.over::after { content: '分超過'; position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 10.5px; line-height: 1; font-weight: 900; color: #fff; } }
+    @media (max-width: 1250px) { select.edit-select { font-size: 18px; } .row-off select.edit-select { font-size: 16px; } .row-running select.edit-select { font-size: 20px; } .finish-time { font-size: 18px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: 'まだ'; font-size: 16px; line-height: 17px; } .row-over .remain small { display: none !important; } tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 15px; height: 15px; margin-left: 5px; } .row-running .remain .ring.over b { transform: translateY(-5px); } .row-running .remain .ring.over::after { content: '分超過'; position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 10.5px; line-height: 1; font-weight: 900; color: #fff; } }
     #undo::before { display: none; }
     @media (max-width: 700px) {
       .header { height: 58px; } .finish-time { font-size: 16px; } .header > div:first-child { font-size: 22px; }
@@ -501,7 +501,7 @@
     th { height: 15px; padding: 0; font-size: 13px; line-height: 15px; font-weight: 800; letter-spacing: 2px; color: #a9c2e6; } .header { height: 58px; } thead tr { transform: translateY(5px); }
     .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(35px, calc((100vh - 258px) / var(--u, 10.45)), 84px); } @supports (height: 100dvh) { .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(35px, calc((100dvh - 258px) / var(--u, 10.45)), 84px); } }
     /* ✓ は棚完了だけに使う。材料は「あり」の字。押せる段は浮いたボタン、終わった段は字だけ */
-    .is-material-on .checkbox-rect::after, .row-off .is-material-on .checkbox-rect::after { content: 'あり'; font-size: 18px; font-weight: 800; letter-spacing: 1px; } .is-material-on .checkbox-rect::after { color: #e4f0ff; } .row-off .is-material-on .checkbox-rect::after { color: #8fa3c4; font-size: 16px; }
+    .is-material-on .checkbox-rect::after, .row-off .is-material-on .checkbox-rect::after { content: '完了'; font-size: 18px; font-weight: 800; letter-spacing: 1px; } .is-material-on .checkbox-rect::after { color: #e4f0ff; } .row-off .is-material-on .checkbox-rect::after { color: #8fa3c4; font-size: 16px; }
     tr:not(.row-off) .is-material-on .checkbox-rect { height: calc(100% - 10px); max-height: none; background: linear-gradient(rgba(190,220,255,.36), rgba(150,190,240,.14)); box-shadow: inset 0 1.5px 0 rgba(230,243,255,.85), inset 0 0 0 1px rgba(190,215,250,.4), 0 3px 0 rgba(4,12,28,.85); }
     .row-off .checkbox-rect, .row-off .is-material-on .checkbox-rect { background: transparent; box-shadow: none; }
     /* 立体：板の前の面をぬり、下に濃い影。終わった棚はさらに奥へ。床を明るく */
@@ -549,6 +549,31 @@
       tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-done .pb-done, tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-finished:not(.st-done) .pb-st { font-size: 21px; line-height: 34px; } tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-right: 104px; }
       .time-cell.notime::before { font-size: 21px; height: 34px; line-height: 31px; margin-top: -17px; } .finish-time { font-size: 27px; margin-top: 0; } .hdr-scan { font-size: 21px; } #status-legend { font-size: 18px; }
     }
+
+    /* ===== 材料は 完了／まだ ===== */
+    /* まだ：ふだんは枠だけ。加工中の段だけ強く光らせる */
+    tr:not(.row-empty):not(.row-off):not(.row-running) .check-wrapper:not(.is-material-on) .checkbox-rect { width: calc(100% - 4px); height: calc(100% - 5px); background: rgba(120,10,100,.5); box-shadow: inset 0 0 0 2px #ff6fe0, 0 3px 0 rgba(4,12,28,.85); }
+    tr:not(.row-empty):not(.row-off):not(.row-running) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 21px; line-height: 1; color: #ffd3f6; }
+    .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 25px !important; line-height: 1 !important; }
+    .row-off:not(.row-empty) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 18px; color: #f0a5e0; }
+    @media (max-width: 1250px) { tr:not(.row-empty):not(.row-off):not(.row-running) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 18px; } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 20px !important; } .row-off:not(.row-empty) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 16px; } }
+    @media (min-width: 1800px) and (min-height: 860px) { tr:not(.row-empty):not(.row-off):not(.row-running) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 30px; } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 36px !important; } .row-off:not(.row-empty) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 25px; } }
+
+    /* ===== 朝＝オレンジ、夜＝青むらさき。画面全体の色で分ける ===== */
+    body { --hud: 255,206,150; --floor: rgba(255,170,70,.85); background: radial-gradient(80% 45% at 50% 0, rgba(255,160,40,.6), transparent 75%), linear-gradient(#5a3208, #2a1604 55%, #3a2006); }
+    body[data-mode="夜"] { --hud: 158,150,255; --floor: rgba(150,130,255,.9); background: radial-gradient(80% 45% at 50% 0, rgba(95,80,255,.6), transparent 75%), linear-gradient(#1c1560, #0b0730 55%, #150d48); }
+    .pane { background: linear-gradient(rgba(44,24,6,.88), rgba(36,20,6,.62) 70%, rgba(var(--hud),.1)); } body[data-mode="夜"] .pane { background: linear-gradient(rgba(16,11,56,.88), rgba(12,8,46,.62) 70%, rgba(var(--hud),.1)); }
+    .header { background: linear-gradient(100deg, rgba(var(--mr),.34), rgba(70,38,8,.97) 42%, rgba(70,38,8,.97)), #46260a; } body[data-mode="夜"] .header { background: linear-gradient(100deg, rgba(var(--mr),.34), rgba(32,24,104,.97) 42%, rgba(32,24,104,.97)), #201868; }
+    tr:not(.row-off):not(.row-running):not(.row-unsaved) td { box-shadow: inset 0 2px 0 rgba(255,240,220,.85), 0 7px 0 rgb(112,68,26), 0 8px 0 rgba(var(--hud),.7), 0 13px 9px #000; } body[data-mode="夜"] tr:not(.row-off):not(.row-running):not(.row-unsaved) td { box-shadow: inset 0 2px 0 rgba(232,232,255,.85), 0 7px 0 rgb(62,54,150), 0 8px 0 rgba(var(--hud),.7), 0 13px 9px #000; }
+    .row-off td { background: linear-gradient(rgba(20,10,2,.9), rgba(52,30,10,.75)); } body[data-mode="夜"] .row-off td { background: linear-gradient(rgba(6,4,24,.9), rgba(28,20,80,.75)); }
+    th { color: #ffdfb8; } body[data-mode="夜"] th { color: #d3ceff; }
+    .prog-cell .edit-input, .time-input { text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+    /* 加工中は朝のオレンジと混ざらないよう、明るい黄色の面に黒い字 */
+    .row-running:not(.row-over) td { background: linear-gradient(#ffe27a, #ffb81f 55%, #ff9f0a); box-shadow: inset 0 2px 0 #fff, 0 7px 0 rgb(150,82,0), 0 8px 0 #ffe9a8, 0 11px 4px rgba(0,0,0,.4), 0 0 30px rgba(255,190,40,.9); }
+    .row-running:not(.row-over) .shelf-col, .row-running:not(.row-over) .prog-cell .edit-input { color: #241200; text-shadow: none; } tr.row-running:not(.row-over) td.shelf-col::before { color: #ffd76a; background: #241200; } .row-running:not(.row-over) .remain small, .row-running:not(.row-over) .remain small i { color: #241200; }
+    .row-running:not(.row-over) select.edit-select { color: #fff; background-color: #2b1a06; box-shadow: inset 0 0 0 2px #241200; } .row-running:not(.row-over) .is-material-on .checkbox-rect { background: #2b1a06; box-shadow: inset 0 0 0 1px #241200; }
+    .mode-btn:not(.active) { opacity: .6; }
+    .time-cell.counting:not(.editing) .edit-input { text-shadow: none; color: transparent; }
     .so-pills button { border: none; background: transparent; color: #9a9aac; font-weight: 900; letter-spacing: 1px; border-radius: 999px; cursor: pointer; }
     .so-pills button.active[data-p="ex"] { background: linear-gradient(180deg, #e2ff7a, #a6d800); color: #10190a; }
     .so-pills button.active[data-p="gx"] { background: linear-gradient(180deg, #8af3ff, #17b8d8); color: #00222a; }
