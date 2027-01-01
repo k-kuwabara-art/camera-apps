@@ -756,7 +756,7 @@
      late は、失敗にしたあとで届いていたとわかったときに呼ぶ */
   function gas(fn, args, ok, ng, late) {
     let end = false;
-    const fin = f => r => { if (end) { if (f === ok && late) late(); return; } end = true; clearTimeout(t); f(r); };
+    const fin = f => r => { if (end) { if (f === ok && late) late(r); return; } end = true; clearTimeout(t); f(r); };
     const t = setTimeout(fin(ng), fn === 'getStockerData' ? 25000 : 70000);
     google.script.run.withSuccessHandler(fin(ok)).withFailureHandler(fin(ng))[fn](...args);
   }
@@ -764,20 +764,28 @@
   /* 保存待ち。同じ場所は 1 つずつ順に送り、いちばん新しい内容だけを残す。
      失敗したら 2 回まで自動で送り直し、だめなら「未保存」として残す */
   const waits = {}, saved = {};
+  /* known＝画面に出ている中身（材質・№・分）。これと比べて、変えた欄だけをサーバーに書いてもらう */
+  const known = {}, or = (a, b) => a.map((x, i) => x || b[i]);
+  const withEdit = (args, cols, no) => args.slice(0, 6).concat({ cols, no });
   const keyOf = (mode, machine, shelf, kind) => [mode, machine, shelf, kind].join('|');
-  function send(kind, machine, shelf, fn, args, value) {
+  function send(kind, machine, shelf, fn, args, value, cols, no) {
     const mode = shownMode, key = keyOf(mode, machine, shelf, kind);
     const w = waits[key] || (waits[key] = { key, mode, machine, shelf, busy: false });
-    Object.assign(w, { fn, args: args.concat(mode), value, tries: 0, failed: false, again: true });
+    args = args.concat(mode);
+    if (cols) { if (w.cols) { cols = or(cols, w.cols); no = w.no.concat(w.value[1]); } Object.assign(w, { cols, no }); args = withEdit(args, cols, no); }
+    Object.assign(w, { fn, args, value, tries: 0, failed: false, again: true });
     pump(w); showWaits();
   }
   function pump(w) {
     if (w.busy || waits[w.key] !== w) return;
     w.busy = true; w.again = false;
     const value = w.value, args = w.args;
-    gas(w.fn, args, () => {
+    gas(w.fn, args, r => {
       w.busy = false;
-      saved[w.key] = { value, args, at: Date.now() };
+      if (r && r.conflict) { if (w.again) pump(w); else { delete waits[w.key]; clash(w, r.now); } showWaits(); return; }
+      const at = Date.now(), old = saved[w.key], c = args[6] && args[6].cols;
+      saved[w.key] = { value, args, at };
+      if (c) Object.assign(saved[w.key], { ats: c.map((x, i) => x ? at : old ? old.ats[i] : 0), vals: c.map((x, i) => x || !old ? value[i] : old.vals[i]) });
       if (w.again) pump(w); else { delete waits[w.key]; if (w.mode === shownMode && w.key.endsWith('entry')) fx(el(w.machine.toLowerCase() + '-r-' + w.shelf), 'fx-saved', 750); }
       showWaits();
     }, () => {
@@ -786,19 +794,28 @@
       else if (w.tries < 3) setTimeout(() => pump(w), w.tries * 3000);
       else { w.failed = true; say('保存できませんでした。下の赤い帯から送り直してください', 'err'); }
       showWaits();
-    }, () => { /* 遅れて届いた古い保存が、新しい内容を消したかもしれないので、新しいほうをもう一度送る */
-      const s = saved[w.key], x = waits[w.key];
-      if (x) { if (x.args !== args) { x.again = true; pump(x); } return; }
+    }, r => { if (r && r.conflict) return; /* 遅れて届いた古い保存が、新しい内容を消したかもしれないので、新しいほうをもう一度送る */
+      const s = saved[w.key], x = waits[w.key], e = args[6];
+      const mix = a => e ? withEdit(a, or(a[6].cols, e.cols), a[6].no.concat(e.no, args[3])) : a;
+      if (x) { if (x.args !== args) { x.args = mix(x.args); if (e) Object.assign(x, x.args[6]); x.again = true; pump(x); } return; }
       if (!s || s.args === args) return;
-      waits[w.key] = { key: w.key, mode: w.mode, machine: w.machine, shelf: w.shelf, fn: w.fn, args: s.args, value: s.value, tries: 0, busy: false, failed: false };
+      waits[w.key] = { key: w.key, mode: w.mode, machine: w.machine, shelf: w.shelf, fn: w.fn, args: mix(s.args), value: s.value, tries: 0, busy: false, failed: false };
+      if (e) Object.assign(waits[w.key], waits[w.key].args[6]);
       pump(waits[w.key]); showWaits();
     });
+  }
+  /* ほかの人が先に別の№を入れていたとき。消さずに残し、入れた人に知らせる */
+  function clash(w, now) {
+    /* ほかの棚に打ちかけがあれば、先に保存してから読み直す */
+    if (w.mode === shownMode) { const a = document.activeElement; if (a && a.matches('.edit-input') && cellOf(a)[0] !== w.machine.toLowerCase() + w.shelf) flushEdit(); setLoading(true); }
+    update();
+    setTimeout(() => alert(w.mode + ' ' + w.machine + ' 棚' + w.shelf + ' は、ほかの人が先に № ' + now[1] + ' を入れていました。\n\n今入れた内容（' + w.value.filter(Boolean).join('・') + '）は保存していません。\n別の棚に入れるか、棚を確かめて入れ直してください。'), 50);
   }
   /* 未保存をあきらめて、サーバーの内容に戻す */
   function discard() {
     const bad = Object.values(waits).filter(w => w.failed);
     if (!bad.length || !confirm('まだ保存できていない ' + bad.length + ' 件を取り消しますか？\n入れた内容は消えます。')) return;
-    bad.forEach(w => delete waits[w.key]); showWaits(); update();
+    flushEdit(); bad.forEach(w => { if (w.failed) delete waits[w.key]; }); showWaits(); setLoading(true); update();
   }
   function resend() { Object.values(waits).forEach(w => { if (w.failed) { w.failed = false; w.tries = 0; pump(w); } }); showWaits(); }
   const KIND = { entry: '材質・№・分', check: '材料', done: '棚完了' };
@@ -831,9 +848,22 @@
     if (a && /^(INPUT|SELECT)$/.test(a.tagName)) a.blur();
     noJump = false;
   }
-  document.addEventListener('input', e => { if (e.target.matches('.edit-input')) e.target.dataset.dirty = 1; });
-  document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('.edit-input')) delete e.target.dataset.dirty; });
-  document.addEventListener('change', e => { if (e.target.matches('.edit-input')) delete e.target.dataset.dirty; });
+  /* typing＝打ち始めたときに見えていた№。打っている間に画面が新しくなっても、これと比べる */
+  let typing = null;
+  const cellOf = x => { const q = x.id.split('-'); return [q[0] + q[2], 'mpt'.indexOf(q[1])]; };
+  document.addEventListener('input', e => {
+    const x = e.target; if (!x.matches('.edit-input')) return;
+    const id = cellOf(x)[0];
+    if (!x.dataset.dirty || !typing || typing.id !== id) typing = { id, no: (known[id] || ['', '', ''])[1] };
+    x.dataset.dirty = 1;
+  });
+  document.addEventListener('focusout', e => {
+    const x = e.target; if (!x.matches || !x.matches('.edit-input')) return;
+    /* 打ちかけて元に戻したとき。待たせていた新しい中身を出す */
+    if (x.dataset.dirty && !loading) { const c = cellOf(x); if (known[c[0]]) { x.value = known[c[0]][c[1]]; if (c[1] === 0) applyColor(x); } }
+    delete x.dataset.dirty; typing = null;
+  });
+  document.addEventListener('change', e => { if (e.target.matches('.edit-input')) { delete e.target.dataset.dirty; typing = null; } });
 
   function handleSelectChange(machine, shelf) {
     const m = el(machine.toLowerCase() + '-m-' + shelf);
@@ -879,12 +909,14 @@
     fx(el(machine.toLowerCase() + '-c-' + shelf), 'fx-pop', 650);
   }
 
-  function save(machine, shelf, type) {
+  /* force＝スキャン登録。画面と同じ中身でも、選んだ材質・分を必ず書く */
+  function save(machine, shelf, type, force) {
     if (!ready()) return;
     const pre = machine.toLowerCase(), pEl = el(pre + '-p-' + shelf), tEl = el(pre + '-t-' + shelf), mEl = el(pre + '-m-' + shelf);
     if (pEl.value.indexOf('01;') !== -1) pEl.value = pEl.value.replace(/01;/g, '');
     const v = [mEl.value, pEl.value, tEl.value];
-    send('entry', machine, shelf, 'updateEntry', [machine, shelf].concat(v), v);
+    const id = pre + shelf, old = known[id] || ['', '', ''], cols = v.map((x, i) => x !== old[i] || !!(force && force[i])), no = typing && typing.id === id ? typing.no : old[1];
+    if (cols.some(Boolean) || waits[keyOf(shownMode, machine, shelf, 'entry')]) { send('entry', machine, shelf, 'updateEntry', [machine, shelf].concat(v), v, cols, [no]); known[id] = v; }
     window.calculateFinishTime();
     if (type === 'p' && !noJump) { tEl.focus(); tEl.select(); }
   }
@@ -919,11 +951,14 @@
       data[name].forEach((val, idx) => {
         const n = 10 - idx;
         const mine = (kind, v) => { const k = keyOf(mode, name, n, kind), s = saved[k]; return waits[k] ? waits[k].value : s && s.at > t0 ? s.value : v; };
-        const e = mine('entry', [val[1], val[2], val[3]]);
+        const ek = keyOf(mode, name, n, 'entry'), ew = waits[ek], es = saved[ek], kn = known[pre + n] = ['', '', ''];
+        const e = [0, 1, 2].map(i => ew && ew.cols[i] ? ew.value[i] : es && es.ats[i] > t0 ? es.vals[i] : val[i + 1]);
         ['m', 'p', 't'].forEach((c, i) => {
           const x = el(pre + '-' + c + '-' + n), v = String(e[i] || '');
+          kn[i] = v;
           if (!x || (x === document.activeElement && x.dataset.dirty)) return;
           if (x.value !== v) x.value = v;
+          kn[i] = x.value;
           if (c === 'm') applyColor(x);
         });
         el(pre + '-c-' + n).classList.toggle('is-material-on', yes(mine('check', val[4])));
@@ -1337,7 +1372,7 @@
     if (typeof window.applyColor === 'function') window.applyColor(mEl);
     if (minEl && minEl.value !== '') tEl.value = minEl.value; 
     pEl.value = code;
-    if (typeof window.save === 'function') window.save(M, slot, 'p'); 
+    if (typeof window.save === 'function') window.save(M, slot, 'p', [true, true, !!(minEl && minEl.value !== '')]); 
     
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var matLabel = mEl.value + (tEl.value ? ' ' + tEl.value + '分' : '');
