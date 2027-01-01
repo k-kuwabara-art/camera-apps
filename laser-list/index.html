@@ -7,12 +7,12 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>レーザーリスト 出荷チェック</title>
 <style>
-:root{--main:#0a7390;--dk:#064a5f;--lt:#def3f8;--ink:#13233a;--sub:#4a5a70;--line:#93a1b5;--edge:#7486a0}
+:root{--main:#0a7390;--dk:#064a5f;--lt:#def3f8;--ink:#13233a;--sub:#4a5a70;--line:#93a1b5;--edge:#7486a0;--tx:#fff;--bar:#7df0a4;--bg:rgba(255,255,255,.35)}
 /* 工場ごとの色 */
-.f三重{--main:#1d5fb8;--dk:#123f7d;--lt:#e3eefb}
-.f奈良{--main:#7a3fb0;--dk:#4d2278;--lt:#f1e6fb}
-.f岡山{--main:#b85300;--dk:#7c3700;--lt:#fdeedd}
-.f九州{--main:#b3245f;--dk:#78123d;--lt:#fce4ee}
+.f三重{--main:#fff6dc;--dk:#f3dfa6;--lt:#fff9e8;--tx:#3d2e05;--bar:#12743a;--bg:rgba(61,46,5,.2)}
+.f奈良{--main:#ffb454;--dk:#f58a1f;--lt:#fff0dc;--tx:#351a00;--bar:#0b6230;--bg:rgba(255,255,255,.55)}
+.f岡山{--main:#1f8a4c;--dk:#0f5c30;--lt:#e0f4e7}
+.f九州{--main:#2670d0;--dk:#123f86;--lt:#e3eefb}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -41,15 +41,15 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.qr:focus-visible
 .tools input{height:42px;border:2px solid var(--edge);border-radius:9px;padding:0 6px;background:#fff;min-width:0;font-weight:700;font-size:16px}
 /* 工場ごとの塊 */
 .g{background:#fff;border:1px solid #5d7190;border-width:1px 7px 8px 1px;border-radius:12px;margin-bottom:14px;box-shadow:0 5px 8px rgba(20,35,60,.25)}
-.gh{position:sticky;top:var(--top,60px);z-index:5;display:flex;align-items:baseline;gap:0 10px;flex-wrap:wrap;background:linear-gradient(var(--main),var(--dk));color:#fff;padding:5px 10px 7px;border-radius:10px 4px 0 0;font-weight:700;cursor:pointer;list-style:none;touch-action:manipulation;font-variant-numeric:tabular-nums}
+.gh{position:sticky;top:var(--top,60px);z-index:5;display:flex;align-items:baseline;gap:0 10px;flex-wrap:wrap;background:linear-gradient(var(--main),var(--dk));color:var(--tx);border-bottom:1px solid #5d7190;padding:5px 10px 7px;border-radius:10px 4px 0 0;font-weight:700;cursor:pointer;list-style:none;touch-action:manipulation;font-variant-numeric:tabular-nums}
 .gh::-webkit-details-marker{display:none}
 .gh h2{margin:0;font-size:20px;white-space:nowrap}
 .gh h2::before{content:"▼";font-size:13px;margin-right:6px;vertical-align:2px}
 .g:not([open]) h2::before{content:"▶"}
 .g:not([open]) .gh{border-radius:10px 4px 4px 10px}
 .gh span{margin-left:auto;white-space:nowrap}.gh span b{font-size:21px}
-.pg{flex-basis:100%;height:8px;margin-top:3px;border-radius:4px;background:rgba(255,255,255,.35);overflow:hidden}
-.pg i{display:block;height:100%;background:#5fdc8c}
+.pg{flex-basis:100%;height:8px;margin-top:3px;border-radius:4px;background:var(--bg);overflow:hidden}
+.pg i{display:block;height:100%;background:var(--bar)}
 .rows{display:grid;grid-template-columns:1fr}
 .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:4px 10px;min-height:46px}
 .r.fin{background:#def2e3}
@@ -62,12 +62,14 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.qr:focus-visible
 .dot.on{border:1.5px solid #12743a;background:#12743a;color:#fff}
 .q{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .q small{font-size:13px;font-weight:600;color:var(--sub)}
+.rows p{grid-column:1/-1;margin:0;padding:8px 12px;font-weight:700;color:#0d5a2b}
+#todo[aria-pressed=true]{background:linear-gradient(#c4161f,#8c0d15)}
 .none{background:#fff;border-radius:12px;padding:34px 14px;text-align:center;font-weight:700;font-size:17px;border:1px solid var(--edge);border-width:1px 5px 6px 1px}
 .err{background:#ffe1e3;border:2px solid #b81c2a;color:#7d0e19;border-radius:9px;padding:10px 12px;margin:10px 0;font-weight:700}
 /* くわしく */
 dialog{border:1px solid #33445c;border-width:1px 6px 8px 1px;border-radius:14px;padding:0;width:min(440px,94vw);color:var(--ink)}
 dialog::backdrop{background:rgba(12,22,38,.55)}
-dialog header{background:linear-gradient(var(--main),var(--dk));color:#fff;padding:10px 14px;font:700 20px Consolas,"BIZ UDGothic",monospace;overflow-wrap:anywhere}
+dialog header{background:linear-gradient(var(--main),var(--dk));color:var(--tx);padding:10px 14px;font:700 20px Consolas,"BIZ UDGothic",monospace;overflow-wrap:anywhere}
 .lot{padding:9px 14px;border-bottom:2px solid var(--line)}
 .lot p{margin:0 0 5px;font-weight:700}
 .lot dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
@@ -77,7 +79,7 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
 @media(min-width:700px){.rows{grid-template-columns:1fr 1fr}.r{border-right:1px solid var(--line)}.bar h1{font-size:21px}}
 @media(min-width:1080px){.rows{grid-template-columns:1fr 1fr 1fr}}
 @media(max-width:699px){.tools{gap:5px;margin:7px 0 6px}.g{margin-bottom:9px;border-width:1px 5px 6px 1px}.gh{padding:3px 9px 6px}.gh h2{font-size:17px}.gh span{font-size:14px}.gh span b{font-size:18px}.r{min-height:42px;padding:2px 9px}.code{font-size:16.5px}}
-@media(max-width:374px){.bar{gap:4px}.bar h1{font-size:15px}.bar h1 small{font-size:11.5px}.qr{padding:0 7px;font-size:14px}.gh h2{font-size:16px}}
+@media(max-width:374px){.tools .b{padding:3px 8px}.bar{gap:4px}.bar h1{font-size:15px}.bar h1 small{font-size:11.5px}.qr{padding:0 7px;font-size:14px}.gh h2{font-size:16px}}
 </style>
 </head>
 <body>
@@ -89,7 +91,7 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
   <div id="err" class="err" role="alert" hidden></div>
   <div class="tools">
     <div><button class="b" id="prev" aria-label="前の日">◀</button><input type="date" id="sd" aria-label="M工程日"><button class="b" id="next" aria-label="次の日">▶</button></div>
-    <div role="group" aria-label="行き先"><button class="b" data-s="lz">レーザー</button><button class="b" data-s="kw">コーワ行き</button></div>
+    <div role="group" aria-label="行き先"><button class="b" data-s="lz">レーザー</button><button class="b" data-s="kw">コーワ行き</button></div><div><button class="b" id="todo">未完了のみ</button></div>
   </div>
   <div id="out"></div>
 </main>
@@ -102,8 +104,8 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://script.google.com/macros/s/AKfycbwjky2cs4tAN5RUxSMsVy-idWmFidV_7t8YhpjA3BQSgi53dJoZ-yGr1QafAeKytFTISA/exec';   // 読み取り役のURL
 const BOX='laserList1';
-/* ship 行き先 sd 日付 pick 日付を自分で選んだか shut たたんだ工場 */
-const S={ship:'lz',sd:'',pick:false,shut:new Set(),rows:null,at:'',busy:false,err:false,raw:'',on:''};
+/* ship 行き先 sd 日付 pick 日付を自分で選んだか shut たたんだ工場 todo 未完了のみ */
+const S={ship:'lz',sd:'',pick:false,shut:new Set(),todo:false,rows:null,at:'',busy:false,err:false,raw:'',on:''};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const toD=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
@@ -123,12 +125,14 @@ const facs=()=>[...new Set([...ORDER,...S.rows.map(r=>r[10])])];
 const short=f=>f.replace('工場','')||'工場名なし';
 const cls=f=>ORDER.includes(f)?'f'+short(f):'';
 const now=()=>S.rows.filter(r=>isKw(r)===(S.ship==='kw'));
+/* 出す日。未完了のみのときは、未完了がある日だけ */
+const days=()=>[...new Set(now().filter(r=>r.d&&!(S.todo&&r[11])).map(r=>r.d))].sort();
 
 function draw(){
   const t=today();if(S.on!==t){if(S.on&&S.sd<t)S.pick=false;S.on=t}
-  if(S.rows&&!S.pick)S.sd=now().map(r=>r.d).filter(d=>d>=t).sort()[0]||t;
+  if(S.rows&&!S.pick)S.sd=days().find(d=>d>=t)||t;
   $('#sd').value=S.sd;
-  $$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.ship));
+  $$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.ship));$('#todo').setAttribute('aria-pressed',S.todo);
   document.documentElement.style.setProperty('--top',$('.top').offsetHeight+'px');
   status();
   if(!S.rows){$('#out').innerHTML=S.err&&!S.busy?'':'<div class="none">読み込み中です…</div>';return}
@@ -138,8 +142,8 @@ function draw(){
 const key=l=>esc(JSON.stringify([l[0][0],l.map(r=>r.i)]));
 /* 工場ごとの塊。見出しに、まだの個数とどこまで済んだか。まだのものを上に出す */
 function dayList(f,a){
-  const q=sum(a),n=sum(fin(a)),l=[...group(a,r=>r[0]+'\n'+(r[11]?1:0)).values()].sort((x,y)=>(x[0][11]?1:0)-(y[0][11]?1:0)||byCode(x[0],y[0]));
-  return'<details class="g '+cls(f)+'" data-f="'+esc(f)+'"'+(S.shut.has(f)?'':' open')+'><summary class="gh"><h2>'+esc(f||'工場名なし')+'　M工程日 '+md(S.sd)+'</h2><span>'+(a.some(r=>!r[11])?'まだ <b>'+num(q-n)+'</b>':'<b>✓</b> 全部済み')+' / '+num(q)+'個</span><div class="pg"><i style="width:'+Math.floor(n/Math.max(1,q)*100)+'%"></i></div></summary><div class="rows">'+l.map(row).join('')+'</div></details>';
+  const q=sum(a),n=sum(fin(a)),l=[...group(S.todo?a.filter(r=>!r[11]):a,r=>r[0]+'\n'+(r[11]?1:0)).values()].sort((x,y)=>(x[0][11]?1:0)-(y[0][11]?1:0)||byCode(x[0],y[0]));
+  return'<details class="g '+cls(f)+'" data-f="'+esc(f)+'"'+(S.shut.has(f)?'':' open')+'><summary class="gh"><h2>'+esc(f||'工場名なし')+'　M工程日 '+md(S.sd)+'</h2><span>'+(a.some(r=>!r[11])?'まだ <b>'+num(q-n)+'</b>':'<b>✓</b> 全部済み')+' / '+num(q)+'個</span><div class="pg"><i style="width:'+Math.floor(n/Math.max(1,q)*100)+'%"></i></div></summary><div class="rows">'+(l.map(row).join('')||'<p>未完了はありません</p>')+'</div></details>';
 }
 function row(l){
   const u=i=>[...new Set(l.map(r=>r[i]).filter(x=>x&&x!=='-'))],t=x=>'<span class="t">'+esc(x)+'</span>',ok=!!l[0][11];
@@ -178,12 +182,13 @@ function status(){
 }
 /* 押したとき */
 function move(next){
-  const a=[...new Set(now().map(r=>r.d).filter(Boolean))].sort(),n=next?a.find(x=>x>S.sd):a.filter(x=>x<S.sd).pop();
+  const a=days(),n=next?a.find(x=>x>S.sd):a.filter(x=>x<S.sd).pop();
   if(n){S.sd=n;S.pick=true;draw();scrollTo(0,0)}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.s){S.ship=d.s;draw()}
   else if(d.k)detail(d.k);
+  else if(b.id==='todo'){S.todo=!S.todo;draw()}
   else if(b.id==='reload')load(1);
   else if(b.id==='close')$('#dlg').close();
   else if(b.id==='prev'||b.id==='next')move(b.id==='next')});
