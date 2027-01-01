@@ -2,278 +2,559 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+
 <script>window.GAS_URL = 'https://script.google.com/macros/s/AKfycbysYVsQOg6o9Ax5R_uaEzZdcxDSw4nZr9jm4oJBfNCe_qVNng3qVuQOM_SP_uyWeOOf/exec';</script>
 <script src="../gas-bridge.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <style>
      
-    :root { --ex: #c8ff3a; --gx: #38e8ff; --run: #ffb020; --fin: #35b8ff; --done: #2ee59d; --over: #ff5470; }
 
-    html, body { margin: 0; height: 100%; }
+    /* ===== 近未来の立体ラック ===== */
+    :root { --ex: #c8ff3a; --gx: #38e8ff; --run: #ffb020; --fin: #35b8ff; --done: #2ee59d; --over: #ff5470; --gap: 8px; --rh: clamp(39px, calc((100vh - 164px) / 10.5 - 8px), 72px); }
+    @supports (height: 100dvh) { :root { --rh: clamp(39px, calc((100dvh - 164px) / 10.5 - 8px), 72px); } }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    button, input, select { font-family: inherit; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: -1px; }
     body {
-      display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; color: #fff;
+      --accent: #ffb020; --glow: rgba(255,176,32,.35); --floor: rgba(255,186,80,.30); --top: #5b6788; --mid: #37415c; --low: #2a334b; --side: #161c2d;
+      display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; color: #fff; position: relative; isolation: isolate;
       font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; font-variant-numeric: tabular-nums;
-      --accent: #ffb020; --glow: rgba(255,176,32,.38); --card: #251c10; --shelf: #150f07; --line: rgba(255,205,130,.13); --edge: rgba(255,190,80,.55);
-      background:
-        radial-gradient(1100px 480px at 8% -8%, rgba(255,176,32,.32), transparent 62%),
-        radial-gradient(900px 500px at 100% 112%, rgba(255,110,40,.22), transparent 60%),
-        linear-gradient(rgba(255,214,150,.04) 1px, transparent 1px) 0 0 / 28px 28px,
-        linear-gradient(90deg, rgba(255,214,150,.04) 1px, transparent 1px) 0 0 / 28px 28px,
-        #14100a;
+      background: radial-gradient(900px 420px at 50% -10%, rgba(255,176,32,.34), transparent 65%), linear-gradient(#1b2030, #0c0f19 70%);
     }
-    body[data-mode="夜"] {
-      --accent: #8c9bff; --glow: rgba(110,120,255,.42); --card: #161d41; --shelf: #0a0f27; --line: rgba(140,160,255,.15); --edge: rgba(130,145,255,.6);
-      background:
-        radial-gradient(1.5px 1.5px at 30px 40px, rgba(255,255,255,.9), transparent),
-        radial-gradient(1px 1px at 110px 90px, rgba(255,255,255,.7), transparent),
-        radial-gradient(1.5px 1.5px at 170px 20px, rgba(190,210,255,.85), transparent),
-        radial-gradient(1px 1px at 60px 150px, rgba(255,255,255,.6), transparent),
-        radial-gradient(1px 1px at 190px 170px, rgba(255,255,255,.75), transparent),
-        radial-gradient(1100px 480px at 92% -8%, rgba(110,130,255,.36), transparent 62%),
-        radial-gradient(900px 500px at 0% 112%, rgba(90,60,210,.26), transparent 60%),
-        #080d22;
-      background-size: 220px 200px, 220px 200px, 220px 200px, 220px 200px, 220px 200px, auto, auto, auto;
-    }
+    body[data-mode="夜"] { --accent: #93a0ff; --glow: rgba(120,130,255,.45); --floor: rgba(130,145,255,.34); --top: #5361a8; --mid: #323d78; --low: #283164; --side: #131a42;
+      background: radial-gradient(900px 420px at 50% -10%, rgba(110,125,255,.45), transparent 65%), linear-gradient(#131842, #070a1c 70%); }
+    /* 奥へのびる床 */
+    body::before { content: ''; position: absolute; z-index: -1; left: -40%; right: -40%; bottom: -10%; height: 62%; pointer-events: none;
+      background: linear-gradient(var(--floor) 2px, transparent 2px) 0 0 / 100% 56px, linear-gradient(90deg, var(--floor) 2px, transparent 2px) 50% 0 / 72px 100%;
+      transform: perspective(520px) rotateX(58deg); transform-origin: 50% 100%; -webkit-mask-image: linear-gradient(transparent, #000 60%); mask-image: linear-gradient(transparent, #000 60%); }
 
-     
-    .mode-selector { position: relative; display: flex; flex: none; height: 58px; margin: 10px 12px 6px; padding: 5px; box-sizing: border-box; border-radius: 999px;
-      background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 8px 24px rgba(0,0,0,.5); }
-    .mode-selector::before { content: ''; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 999px;
-      background: linear-gradient(180deg, #ffe58f, #ffa51a); box-shadow: 0 0 26px rgba(255,170,30,.7), inset 0 1px 0 rgba(255,255,255,.7);
-      transition: transform .38s cubic-bezier(.5,.1,.2,1), background .38s, box-shadow .38s; }
-    body[data-mode="夜"] .mode-selector::before { transform: translateX(100%); background: linear-gradient(180deg, #9aa6ff, #4b40d6); box-shadow: 0 0 26px rgba(110,120,255,.8), inset 0 1px 0 rgba(255,255,255,.45); }
-    .mode-btn { position: relative; z-index: 1; flex: 1; border: none; background: transparent; color: #8e8ea0; font-size: 1.25em; font-weight: 900; letter-spacing: 5px; cursor: pointer; border-radius: 999px; transition: color .3s; }
-    .mode-btn::before { margin-right: 8px; font-size: 1.1em; }
-    #btn-朝::before { content: '☀'; }
-    #btn-夜::before { content: '☾'; }
-    #btn-朝.active { color: #2c1a00; }
-    #btn-夜.active { color: #fff; }
-    #btn-朝.active::before { display: inline-block; animation: sunSpin 12s linear infinite; }
-    #btn-夜.active::before { display: inline-block; animation: moonFloat 3.5s ease-in-out infinite; text-shadow: 0 0 10px rgba(220,225,255,.9); }
-    .mode-btn:active, #pane-switch button:active { transform: scale(.97); }
-    @keyframes sunSpin { to { transform: rotate(360deg); } }
-    @keyframes moonFloat { 0%, 100% { transform: translateY(1px) rotate(-8deg); } 50% { transform: translateY(-2px) rotate(8deg); } }
-
-     
-    #status-legend { position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 10px; height: 32px; font-size: 12px; color: #c9c9d6; }
-    #status-legend .lg { font-weight: 800; font-size: 12px; padding: 2px 11px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
-    #status-legend .lg-run { background: linear-gradient(180deg, #ffd36b, #ff9f0a); color: #2b1700; }
-    #status-legend .lg-fin { background: linear-gradient(180deg, #74d6ff, #1ea5f0); color: #00263b; }
-    #status-legend .lg-done { background: rgba(20,120,80,.5); color: #b6ffdc; box-shadow: inset 0 0 0 1px var(--done), 0 2px 8px rgba(0,0,0,.45); }
-    #clock { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #fff; background: rgba(0,0,0,.45); padding: 2px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
-    #clock::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4cd964; margin-right: 7px; box-shadow: 0 0 7px #4cd964; animation: liveBlink 1.4s ease-in-out infinite; }
-    @keyframes liveBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-
-     
+    /* 上の段 */
+    .topbar { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 12px 6px; }
+    .mode-selector, #pane-switch { display: flex; flex: none; gap: 5px; padding: 4px; border-radius: 14px; background: #05070e; box-shadow: inset 0 3px 6px #000, 0 1px 0 rgba(255,255,255,.18); }
+    .mode-selector { width: 320px; }
+    .mode-btn, #pane-switch button { position: relative; flex: 1; height: 38px; border: 0; border-radius: 10px; font-size: 19px; font-weight: 900; letter-spacing: 3px; cursor: pointer; color: #b4bfd6; background: linear-gradient(#2c344b, #1e2436); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 3px 0 #0a0d17; }
+    .mode-btn:active, #pane-switch button:active { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.5); }
+    #btn-朝::before { content: '☀'; margin-right: 8px; } #btn-夜::before { content: '☾'; margin-right: 8px; }
+    #btn-朝.active { color: #2c1a00; background: linear-gradient(#ffe48a, #ffa51a); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 3px 0 #a35c00, 0 0 20px rgba(255,170,30,.6); }
+    #btn-夜.active { color: #fff; background: linear-gradient(#8f9bff, #4b43d4); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 #28208a, 0 0 20px rgba(120,130,255,.7); }
     #pane-switch { display: none; }
+    #status-legend { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; font-weight: 700; color: #e3e8f4; white-space: nowrap; }
+    #status-legend .lg { font-weight: 800; padding: 3px 11px; border-radius: 7px; }
+    #status-legend .lg-run { background: #ffb020; color: #2b1700; } #status-legend .lg-fin { background: #4cc3ff; color: #00263b; } #status-legend .lg-done { background: #0d4f36; color: #c4ffe3; box-shadow: inset 0 0 0 1.5px var(--done); }
+    #status-legend .lg-shelf { background: #a3182c; color: #fff; }
+    #clock { font-size: 15px; font-weight: 800; letter-spacing: 1px; color: #fff; background: #05070e; padding: 4px 12px; border-radius: 8px; box-shadow: inset 0 2px 4px #000, 0 1px 0 rgba(255,255,255,.2); }
+    #clock::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #4cd964; margin-right: 7px; box-shadow: 0 0 7px #4cd964; }
+    #clock.off { color: #ffb3bf; } #clock.off::before { background: var(--over); box-shadow: 0 0 7px var(--over); }
 
-     
-    .main-container { flex: 1; min-height: 0; display: flex; margin: 0 12px 12px; border-radius: 22px; overflow-y: auto; border: 2px solid var(--edge);
-      background: rgba(0,0,0,.28); box-shadow: 0 0 0 1px rgba(255,255,255,.05), 0 0 36px var(--glow), inset 0 0 40px rgba(0,0,0,.35); }
-    .main-container::-webkit-scrollbar { width: 8px; }
-    .main-container::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
-    .main-container::-webkit-scrollbar-track { background: rgba(0,0,0,.35); }
-    .pane { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; padding: 0 10px 8px; }
-    .pane + .pane { border-left: 1px solid rgba(255,255,255,.08); }
-    .pane > * { flex-shrink: 0; }
+    /* 2台のラック */
+    .main-container { position: relative; flex: 1; min-height: 0; display: flex; gap: 12px; padding: 0 12px 6px; overflow-y: auto; overflow-x: hidden; }
+    /* ラックの枠：左右の柱と、暗い奥行き。棚は引き出しのように手前に出る */
+    .pane { flex: 1; min-width: 0; position: relative; height: max-content; padding: 0 11px 3px; border-radius: 14px;
+      background: linear-gradient(90deg, #aab6d4, #56617f 4px, #252d42 8px, transparent 8px) 0 0 / 11px 100% no-repeat, linear-gradient(270deg, #7a86a6, #3a445f 4px, #1a2033 8px, transparent 8px) 100% 0 / 11px 100% no-repeat, linear-gradient(#04060c, #0d1220 40%, #131a2c);
+      box-shadow: inset 11px 0 12px -6px #000, inset -11px 0 12px -6px #000, 0 8px 18px rgba(0,0,0,.55); }
+    .pane::before, .pane::after { content: ''; position: absolute; top: 64px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--m); box-shadow: 0 0 9px 1px var(--m); } .pane::before { left: 3px; } .pane::after { right: 3px; }
+    .pane#pane-ex { --m: var(--ex); } .pane#pane-gx { --m: var(--gx); }
+    .main-container.loading .pane { opacity: .22; pointer-events: none; }
+    .main-container.loading::after { content: attr(data-msg); position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 5; padding: 14px 26px; border-radius: 14px; font-size: 20px; font-weight: 900; text-align: center; color: #10131d; background: linear-gradient(#fff, #cfd8ea); box-shadow: 0 6px 0 #6f7c96, 0 14px 30px rgba(0,0,0,.6); }
 
-     
-    .header { position: relative; overflow: hidden; margin: 10px 0 4px; padding: 10px 76px; min-height: 78px; box-sizing: border-box; text-align: center; border-radius: 18px;
-      border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 10px 26px rgba(0,0,0,.5); }
-    .ex-title { --m: var(--ex); background: linear-gradient(135deg, rgba(130,175,0,.6), rgba(18,26,0,.92) 72%); }
-    .gx-title { --m: var(--gx); background: linear-gradient(135deg, rgba(0,140,175,.6), rgba(0,20,28,.92) 72%); }
-    .header > div:first-child { font-size: 1.9em; font-weight: 900; letter-spacing: 5px; line-height: 1.15; color: var(--m); text-shadow: 0 0 16px var(--m); }
-    .header > div:first-child::after { content: attr(data-mode); font-size: .42em; font-weight: 800; letter-spacing: 1px; margin-left: 12px; padding: 3px 12px; border-radius: 999px; vertical-align: middle; text-shadow: none; }
-    .header > div[data-mode="朝"]::after { background: linear-gradient(180deg, #ffd36b, #ff9f0a); color: #2b1700; }
-    .header > div[data-mode="夜"]::after { background: linear-gradient(180deg, #9aa6ff, #4b40d6); color: #fff; }
-    .finish-time { margin-top: 3px; font-size: 1.3em; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 12px var(--m); }
-    .header::after { content: ''; position: absolute; left: -30%; bottom: 0; height: 3px; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: hdrScan 3.6s ease-in-out infinite; pointer-events: none; }
-    @keyframes hdrScan { 0% { left: -30%; } 100% { left: 100%; } }
-    .clear-btn { position: absolute; right: 12px; top: 7px; font-size: 10px; padding: 5px 9px; background: rgba(0,0,0,.45); color: #aaa; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; cursor: pointer; }
-
-     
-    .hdr-ring { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      background: conic-gradient(var(--m) calc(var(--p, 0) * 1%), rgba(255,255,255,.15) 0); box-shadow: 0 0 14px rgba(0,0,0,.6), 0 0 12px var(--m); }
-    .hdr-ring::before { content: ''; position: absolute; top: 5px; left: 5px; right: 5px; bottom: 5px; border-radius: 50%; background: #0b0b10; }
+    /* 機械の見出し */
+    .header { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 50px minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; height: 60px; padding: 0 10px; margin: 0 -11px 2px; border-radius: 14px;
+      background: linear-gradient(#333d57, #1a2034); border-top: 3px solid var(--m); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 0 #080b15, 0 10px 16px rgba(0,0,0,.5); }
+    .header > div:first-child { grid-column: 2; grid-row: 1; align-self: end; font-size: 25px; font-weight: 900; letter-spacing: 3px; line-height: 1; color: var(--m); white-space: nowrap; }
+    .header > div:first-child::after { content: attr(data-mode); font-size: 14px; letter-spacing: 0; margin-left: 8px; padding: 2px 9px; border-radius: 6px; vertical-align: 4px; }
+    .header > div[data-mode="朝"]::after { background: #ffb020; color: #2b1700; } .header > div[data-mode="夜"]::after { background: #6f74ff; color: #fff; }
+    .finish-time { grid-column: 2; grid-row: 2; align-self: start; margin-top: 4px; font-size: 17px; line-height: 1.1; font-weight: 800; color: #fff; white-space: nowrap; }
+    .hdr-ring { grid-column: 1; grid-row: 1 / 3; position: relative; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: conic-gradient(var(--m) calc(var(--p, 0) * 1%), #05070e 0); box-shadow: 0 3px 0 #05070e, inset 0 1px 1px rgba(255,255,255,.5); }
+    .hdr-ring::before { content: ''; position: absolute; top: 6px; right: 6px; bottom: 6px; left: 6px; border-radius: 50%; background: linear-gradient(#10141f, #2a3248); }
     .hdr-ring b { position: relative; font-size: 13px; font-weight: 900; letter-spacing: -.5px; }
+    .clear-btn, .hdr-scan { grid-row: 1 / 3; height: 42px; border: 0; border-radius: 10px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+    .clear-btn { grid-column: 3; padding: 0 10px; font-size: 13px; color: #d6deee; background: linear-gradient(#3b4560, #262e45); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 0 #0a0d17; }
+    .hdr-scan { grid-column: 4; padding: 0 14px; font-size: 15px; color: #0d1420; background: linear-gradient(#fff, var(--m) 55%); box-shadow: inset 0 1px 0 #fff, 0 4px 0 rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.3); }
+    .clear-btn:active, .hdr-scan:active { transform: translateY(4px); box-shadow: inset 0 2px 4px rgba(0,0,0,.4); }
 
-     
-    table { width: 100%; border-collapse: separate; border-spacing: 0 6px; table-layout: fixed; }
-    .col-shelf { width: 11%; } .col-mat { width: 33%; } .col-prog { width: 31%; } .col-time { width: 14%; } .col-chk { width: 11%; }
-    tbody tr { animation: rowIn .45s ease both; }
-    @keyframes rowIn { from { opacity: 0; } to { opacity: 1; } }
-    tbody tr:nth-child(1) { animation-delay: 0s; } tbody tr:nth-child(2) { animation-delay: .03s; } tbody tr:nth-child(3) { animation-delay: .06s; }
-    tbody tr:nth-child(4) { animation-delay: .09s; } tbody tr:nth-child(5) { animation-delay: .12s; } tbody tr:nth-child(6) { animation-delay: .15s; }
-    tbody tr:nth-child(7) { animation-delay: .18s; } tbody tr:nth-child(8) { animation-delay: .21s; } tbody tr:nth-child(9) { animation-delay: .24s; } tbody tr:nth-child(10) { animation-delay: .27s; }
-    td { height: 62px; padding: 0; text-align: center; overflow: hidden; border: none; transition: background-color .4s;
-      background-color: var(--card); background-image: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,0) 60%); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
-    td + td { border-left: 1px solid var(--line); }
-    tbody td:first-child { border-radius: 14px 0 0 14px; }
-    tbody td:last-child { border-radius: 0 14px 14px 0; }
+    /* 棚：厚みのある板。終わった棚は沈む */
+    table { width: 100%; border-collapse: separate; border-spacing: 0 var(--gap); table-layout: fixed; }
+    .col-shelf { width: 12%; } .col-mat { width: 25%; } .col-prog { width: 33%; } .col-time { width: 16%; } .col-chk { width: 14%; }
+    td { position: relative; height: var(--rh); padding: 0; text-align: center; border: 0; background: linear-gradient(var(--top), var(--mid) 45%, var(--low)); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.34), inset 0 -2px 0 rgba(0,0,0,.28), 0 6px 0 var(--side), 0 7px 0 rgba(255,255,255,.13), 0 11px 9px rgba(0,0,0,.6); }
+    tbody td:first-child { border-radius: 10px 0 0 10px; } tbody td:last-child { border-radius: 0 10px 10px 0; }
+    .shelf-col { color: #fff; font-size: 25px; font-weight: 900; cursor: pointer; user-select: none; -webkit-user-select: none; background: linear-gradient(#5d6a8c, #39445f); text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+    .shelf-col:active { filter: brightness(1.35); }
+    .row-off td { background: #141a2b; box-shadow: inset 0 3px 6px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.12); transform: translateY(4px); }
+    .shelf-col.shelf-finished { background: linear-gradient(#8d1226, #a81a31); color: #fff; font-size: 21px; white-space: nowrap; }
+    .shelf-finished::after { content: '✓'; font-size: .8em; margin-left: 2px; }
+    .row-off .edit-input, .row-off .time-input { color: #aab6cf; } .row-off select.edit-select { opacity: .82; }
+    .row-off .checkbox-rect { opacity: .62; }
 
-     
-    .shelf-col { background-color: var(--shelf); color: #fff; font-size: 1.7em; font-weight: 900; cursor: pointer; user-select: none; -webkit-user-select: none; }
-    .shelf-finished { background-color: #6e1420 !important; background-image: linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.25)) !important; color: #ffb3b8 !important; }
-    .shelf-finished::after { content: '✓'; display: block; font-size: .5em; line-height: 1; color: #ffb3b8; }
-
-     
-    .edit-select, .edit-input { width: 100%; height: 100%; background: transparent; border: none; color: #fff; text-align: center; box-sizing: border-box; outline: none; padding: 0 4px; font-size: .95em; font-weight: bold; }
-    select.edit-select { -webkit-appearance: none; appearance: none; }
-    input[type=number] { -moz-appearance: textfield; }
+    .edit-select, .edit-input { width: 100%; height: 100%; background: transparent; border: 0; color: #fff; text-align: center; outline-offset: -3px; padding: 0 3px; font-weight: 800; border-radius: 0; }
+    /* 材質は色の付いた板 */
+    select.edit-select { -webkit-appearance: none; appearance: none; display: block; width: calc(100% - 10px); height: calc(100% - 10px); margin: 0 auto; padding: 0 2px; border-radius: 7px; font-size: 18px; text-align-last: center; cursor: pointer; background: rgba(0,0,0,.28); box-shadow: inset 0 2px 4px rgba(0,0,0,.45); }
+    select.color-pz { color: #002a33; background: linear-gradient(#b5f7ff, #35c6e2); box-shadow: inset 0 1px 0 #fff, 0 3px 0 #0b6d80; }
+    select.color-pm { color: #332a00; background: linear-gradient(#fff3a0, #f3c912); box-shadow: inset 0 1px 0 #fff, 0 3px 0 #8d7200; }
+    select.color-p  { color: #10182a; background: linear-gradient(#fff, #c3ccdc); box-shadow: inset 0 1px 0 #fff, 0 3px 0 #6d7890; }
+    select.edit-select option, select.edit-select optgroup { background: #1a1f2e; color: #fff; }
+    input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .color-pz { color: #5ff0ff !important; background: rgba(0,210,240,.15) !important; font-weight: 900; }
-    .color-pm { color: #ffe84d !important; background: rgba(255,220,0,.14) !important; font-weight: 900; }
-    .color-p  { color: #ffffff !important; background: rgba(255,255,255,.05) !important; }
-    .time-input { color: #ffc25a; font-size: 1.3em; font-weight: 900; }
+    .prog-cell .edit-input { position: absolute; top: 0; right: 0; bottom: 0; left: 0; line-height: 1; font-size: 22px; letter-spacing: .5px; }
+    .time-input { color: #ffd37a; font-size: 23px; font-weight: 900; }
 
-     
+    /* 材料のボタン */
     .check-wrapper { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .checkbox-rect { width: 30px; height: 30px; border: 2px solid #6a6a7a; border-radius: 9px; background: rgba(0,0,0,.25); }
-    .is-material-on .checkbox-rect { background: linear-gradient(180deg, #e6ff5c, #b3e600) !important; border-color: #e6ff5c !important; box-shadow: 0 0 14px rgba(204,255,0,.7); }
-    .is-material-on .checkbox-rect::after { content: '✓'; display: block; text-align: center; line-height: 26px; font-size: 22px; font-weight: 900; color: #1a2200; }
+    .checkbox-rect { width: calc(100% - 10px); max-width: 64px; height: calc(100% - 12px); display: flex; align-items: center; justify-content: center; border-radius: 9px; background: #0b0f1b; box-shadow: inset 0 3px 5px #000, 0 1px 0 rgba(255,255,255,.25); }
+    .checkbox-rect::after { content: '材料'; font-size: 13px; font-weight: 800; color: #aeb9d0; }
+    .is-material-on .checkbox-rect { background: linear-gradient(#eaff7d, #a5d800); box-shadow: inset 0 1px 0 #fff, 0 3px 0 #557000; }
+    .is-material-on .checkbox-rect::after { content: '✓'; font-size: 25px; font-weight: 900; color: #1a2200; }
+    .check-wrapper:active .checkbox-rect { transform: translateY(3px); }
 
-     
-    .prog-cell { position: relative; }
-    .prog-cell .edit-input { text-align: left; padding-left: 16px; font-size: 1.25em; font-weight: 800; letter-spacing: .5px; }
-    .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input { padding-right: 92px; }
-    .prog-badges { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; pointer-events: none; }
-    .prog-badges span { display: none; font-size: 11px; font-weight: 800; line-height: 1.2; padding: 2px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.55); }
+    /* 今の状態 */
+    .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input, .prog-cell.has-note .edit-input { padding-bottom: 17px; }
+    .prog-badges { position: absolute; left: 2px; right: 2px; bottom: 3px; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
+    .prog-badges span { display: none; font-size: 11px; font-weight: 800; line-height: 15px; padding: 0 8px; border-radius: 5px; white-space: nowrap; }
     .prog-cell.st-running .pb-st, .prog-cell.st-finished .pb-st, .prog-cell.st-done .pb-done { display: block; }
-    .prog-cell.st-running .pb-st { background: linear-gradient(180deg, #ffd36b, #ff9f0a); color: #2b1700; }
-    .prog-cell.st-finished .pb-st { background: linear-gradient(180deg, #74d6ff, #1ea5f0); color: #00263b; }
-    .pb-done { background: rgba(20,120,80,.55); color: #b6ffdc; box-shadow: inset 0 0 0 1px var(--done), 0 2px 6px rgba(0,0,0,.55) !important; }
-    .pb-st::before, .pb-done::before { margin-right: 3px; }
-    .prog-cell.st-running .pb-st::before { content: '▶'; animation: liveBlink 1s ease-in-out infinite; }
-    .prog-cell.st-finished .pb-st::before { content: '■'; font-size: .85em; }
-    .pb-done::before { content: '✔'; }
-
-     
-    .row-running td  { background-image: linear-gradient(rgba(255,176,32,.30), rgba(255,176,32,.30)), linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,0) 60%); border-color: #7a5418; }
-    .row-finished td { background-image: linear-gradient(rgba(53,184,255,.24), rgba(53,184,255,.24)), linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,0) 60%); }
-    .row-done td     { background-image: linear-gradient(rgba(46,229,157,.17), rgba(46,229,157,.17)), linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0) 60%); }
-    .row-running .shelf-col  { box-shadow: inset 8px 0 0 var(--run); }
-    .row-finished .shelf-col { box-shadow: inset 8px 0 0 var(--fin); }
-    .row-done .shelf-col     { box-shadow: inset 8px 0 0 var(--done); }
-    .row-running .prog-cell .edit-input  { color: #ffe3a6; }
-    .row-finished .prog-cell .edit-input { color: #b0e4ff; }
-    .row-done .prog-cell .edit-input     { color: #a8f5cf; }
-
-     
-    .row-running td { animation: rowGlow 1.6s ease-in-out infinite; }
-    .row-running .shelf-col { animation-name: rowGlowFirst; }
-    .row-running td:last-child { animation-name: rowGlowLast; }
-    @keyframes rowGlow {
-      0%, 100% { box-shadow: inset 0 3px 0 #ffb300, inset 0 -3px 0 #ffb300, inset 0 8px 8px -6px rgba(255,170,0,.45), inset 0 -8px 8px -6px rgba(255,170,0,.45); }
-      50%      { box-shadow: inset 0 3px 0 #ffd54f, inset 0 -3px 0 #ffd54f, inset 0 10px 10px -5px rgba(255,200,60,.95), inset 0 -10px 10px -5px rgba(255,200,60,.95); }
-    }
-    @keyframes rowGlowFirst {
-      0%, 100% { box-shadow: inset 8px 0 0 #ffa000, inset 0 3px 0 #ffb300, inset 0 -3px 0 #ffb300, inset 0 8px 8px -6px rgba(255,170,0,.45), inset 0 -8px 8px -6px rgba(255,170,0,.45), inset 14px 0 10px -8px rgba(255,170,0,.45); }
-      50%      { box-shadow: inset 8px 0 0 #ffa000, inset 0 3px 0 #ffd54f, inset 0 -3px 0 #ffd54f, inset 0 10px 10px -5px rgba(255,200,60,.95), inset 0 -10px 10px -5px rgba(255,200,60,.95), inset 16px 0 12px -8px rgba(255,200,60,.95); }
-    }
-    @keyframes rowGlowLast {
-      0%, 100% { box-shadow: inset -3px 0 0 #ffb300, inset 0 3px 0 #ffb300, inset 0 -3px 0 #ffb300, inset 0 8px 8px -6px rgba(255,170,0,.45), inset 0 -8px 8px -6px rgba(255,170,0,.45), inset -10px 0 9px -6px rgba(255,170,0,.45); }
-      50%      { box-shadow: inset -3px 0 0 #ffd54f, inset 0 3px 0 #ffd54f, inset 0 -3px 0 #ffd54f, inset 0 10px 10px -5px rgba(255,200,60,.95), inset 0 -10px 10px -5px rgba(255,200,60,.95), inset -12px 0 11px -6px rgba(255,200,60,.95); }
-    }
-    .row-running .prog-cell::after { content: ''; position: absolute; top: 0; bottom: 0; left: -45%; width: 38%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.10), transparent); transform: skewX(-18deg); animation: cellSweep 2.8s ease-in-out infinite; pointer-events: none; }
-    @keyframes cellSweep { 0% { left: -45%; } 60%, 100% { left: 125%; } }
-
-     
-    .time-cell { position: relative; }
-    .time-cell .remain { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; flex-direction: row; gap: 5px; align-items: center; justify-content: center; line-height: 1.05; pointer-events: none; }
+    .prog-cell.st-running .pb-st { background: #ffb020; color: #2b1700; } .prog-cell.st-finished .pb-st { background: #4cc3ff; color: #00263b; }
+    .pb-done { background: #0d4f36; color: #c4ffe3; box-shadow: inset 0 0 0 1px var(--done); }
+    .row-finished:not(.row-off) .shelf-col { box-shadow: inset 7px 0 0 var(--fin), inset 0 1.5px 0 rgba(255,255,255,.34), 0 5px 0 var(--side); }
+    .row-done:not(.row-off) .shelf-col { box-shadow: inset 7px 0 0 var(--done), inset 0 1.5px 0 rgba(255,255,255,.34), 0 5px 0 var(--side); }
+    /* 加工中は手前に浮いて、オレンジに光る */
+    .row-running td { background: linear-gradient(#a8701a, #6e430a 50%, #573406); box-shadow: inset 0 2px 0 #ffd778, inset 0 -2px 0 #ffb020, 0 6px 0 #2e1a00, 0 0 18px rgba(255,176,32,.55); transform: translateY(-1px); }
+    .row-running .edit-input, .row-running .time-input { color: #fff; }
+    .row-running select.edit-select, .row-running .checkbox-rect { opacity: 1; }
+    .row-running .pb-st::before { content: '▶ '; animation: liveBlink 1.2s steps(2) infinite; }
+    @keyframes liveBlink { 50% { opacity: .2; } }
+    .time-cell .remain { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; gap: 4px; align-items: center; justify-content: center; line-height: 1; pointer-events: none; }
     .time-cell.counting .remain { display: flex; }
     .time-cell.counting:not(.editing) .edit-input { color: transparent; caret-color: transparent; }
     .time-cell.counting:not(.editing) .edit-input::selection { background: transparent; color: transparent; }
     .time-cell.counting.editing .remain { display: none; }
-    .remain .ring { position: relative; width: 48px; height: 48px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center;
-      background: conic-gradient(#ffb020 calc(var(--p, 0) * 1%), rgba(255,255,255,.16) 0); box-shadow: 0 0 12px rgba(255,176,32,.5); }
-    .remain .ring::before { content: ''; position: absolute; top: 5px; left: 5px; right: 5px; bottom: 5px; border-radius: 50%; background: #1b1206; }
-    .remain .ring b { position: relative; font-size: 1.2em; line-height: 1; color: #ffc25a; }
-    .remain .ring.over { background: conic-gradient(var(--over) 100%, var(--over) 0); animation: overGlow 1.2s ease-in-out infinite; }
-    .remain .ring.over::before { background: #240a10; }
-    .remain .ring.over b { color: #ff7a8e; }
-    .remain small { font-size: 10px; color: #c8a56a; align-self: center; }
-    @keyframes overGlow { 0%, 100% { box-shadow: 0 0 5px rgba(255,84,112,.4); } 50% { box-shadow: 0 0 18px rgba(255,84,112,.95); } }
+    .remain .ring { position: relative; width: min(46px, calc(var(--rh) - 4px)); height: min(46px, calc(var(--rh) - 4px)); border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; background: conic-gradient(#ffc14d calc(var(--p, 0) * 1%), #2b1a04 0); }
+    .remain .ring::before { content: ''; position: absolute; top: 5px; right: 5px; bottom: 5px; left: 5px; border-radius: 50%; background: #1b1206; }
+    .remain .ring b { position: relative; font-size: 16px; color: #ffe0a0; }
+    .remain .ring.over { background: var(--over); } .remain .ring.over::before { background: #3a0712; } .remain .ring.over b { color: #fff; font-size: 14px; }
+    .remain small { font-size: 11px; font-weight: 800; color: #ffe6bd; }
     .tbar { display: none !important; }
 
-     
-    @media (max-width: 1500px) {
-      .prog-cell .edit-input { font-size: 1.05em; padding-left: 10px; letter-spacing: 0; }
-      .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input { padding-right: 80px; }
-      .prog-badges { right: 6px; }
-      .prog-badges span { font-size: 10px; padding: 2px 7px; }
-      .pb-done::before, .prog-cell.st-finished .pb-st::before { display: none; }
-    }
-    @media (max-height: 880px) and (min-width: 701px) {
-      td { height: 54px; }
-      .shelf-col { font-size: 1.5em; }
-      .header { min-height: 68px; padding-top: 6px; padding-bottom: 6px; }
-    }
-    @media (max-width: 900px) {
-      .prog-badges span { font-size: 9px; padding: 1px 6px; }
-      .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input { padding-right: 76px; }
-    }
+    /* 保存のようす */
+    .pb-save { background: #fff; color: #1b2440; } .row-saving .pb-save { display: block; }
+    .row-unsaved .pb-save { display: block; background: #ff4560; color: #fff; }
+    .row-unsaved td { box-shadow: inset 0 3px 0 #ff4560, inset 0 -3px 0 #ff4560, 0 5px 0 var(--side); }
+    #save-bar { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 90; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; font-weight: 900; font-size: 16px; color: #fff; background: linear-gradient(#d8243f, #95102a); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 6px 0 #4d0614, 0 14px 30px rgba(0,0,0,.6); }
+    #save-bar[hidden] { display: none; }
+    #save-bar small { display: block; font-size: 13px; font-weight: 700; }
+    #save-msg { flex: 1; } #save-bar button[type].sub { height: 46px; padding: 0 10px; font-size: 13px; color: #fff; background: rgba(0,0,0,.3); } #save-bar button { flex: none; height: 46px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 16px; font-weight: 900; color: #8d0f26; background: linear-gradient(#fff, #ffd9df); box-shadow: 0 4px 0 #4d0614; cursor: pointer; }
+
+    #save-bar:not([hidden]) ~ .main-container { padding-bottom: 92px; }
+
+    @media (max-height: 780px) and (min-width: 701px) { .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input, .prog-cell.has-note .edit-input { font-size: 18px; padding-bottom: 15px; } .prog-badges { bottom: 2px; } .prog-badges span { line-height: 14px; } }
+    @media (max-width: 1250px) { .prog-cell .edit-input { font-size: 18px; letter-spacing: 0; } .time-input { font-size: 20px; } .remain small { display: none; } select.edit-select { font-size: 16px; } }
+    @media (max-width: 1000px) { .mode-selector { width: 230px; } #status-legend .lg-shelf { display: none; } .hdr-scan { padding: 0 9px; } .hdr-scan span { display: none; } }
     @media (max-width: 700px) {
-      .mode-selector { height: 50px; margin: 8px 8px 4px; }
-      .mode-btn { font-size: 1.1em; letter-spacing: 3px; }
-      #status-legend { gap: 5px; height: 28px; }
-      #status-legend .lg { font-size: 11px; padding: 1px 7px; }
-      #status-legend span:nth-last-child(2) { display: none; }
-      #clock { position: static; transform: none; font-size: 11px; padding: 1px 8px; margin-left: 2px; }
-      #pane-switch { display: flex; position: relative; flex: none; height: 44px; margin: 0 8px 6px; padding: 4px; box-sizing: border-box; border-radius: 999px; background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
-      #pane-switch::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: linear-gradient(180deg, #e2ff7a, #a6d800); box-shadow: 0 0 20px rgba(200,255,58,.6); transition: transform .35s cubic-bezier(.5,.1,.2,1), background .35s, box-shadow .35s; }
-      body[data-pane="gx"] #pane-switch::before { transform: translateX(100%); background: linear-gradient(180deg, #8af3ff, #17b8d8); box-shadow: 0 0 20px rgba(56,232,255,.65); }
-      #pane-switch button { position: relative; z-index: 1; flex: 1; border: none; background: transparent; color: #8e8ea0; font-size: 1.15em; font-weight: 900; letter-spacing: 3px; border-radius: 999px; }
-      #pane-switch button.active { color: #10190a; }
-      body[data-pane="gx"] #pane-switch button.active { color: #00222a; }
-      #pane-switch button.has-run::after { content: ''; position: absolute; top: 8px; right: 18%; width: 9px; height: 9px; border-radius: 50%; background: #ff7a00; box-shadow: 0 0 8px #ff7a00; animation: liveBlink 1.2s ease-in-out infinite; }
+      :root { --gap: 7px; --rh: clamp(39px, calc((100vh - 168px) / 10.5 - 7px), 70px); }
+      .topbar { flex-wrap: wrap; gap: 6px 8px; padding: 6px 8px 4px; }
+      .mode-selector, #pane-switch { display: flex; width: auto; flex: 1 1 0; min-width: 0; padding: 3px; }
+      .mode-btn, #pane-switch button { height: 40px; font-size: 17px; letter-spacing: 1px; } #btn-朝::before, #btn-夜::before { margin-right: 3px; }
+      #pane-switch button.active { color: #10190a; background: linear-gradient(#efffb0, #aee000); box-shadow: inset 0 2px 0 #fff, 0 3px 0 #5b7600, 0 0 16px rgba(200,255,58,.5); }
+      body[data-pane="gx"] #pane-switch button.active { color: #00222a; background: linear-gradient(#c5f9ff, #25c4e2); box-shadow: inset 0 2px 0 #fff, 0 3px 0 #0b6d80, 0 0 16px rgba(56,232,255,.5); }
+      #pane-switch button.has-run::after { content: ''; position: absolute; top: 5px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #ff7a00; box-shadow: 0 0 0 2px #fff; }
+      #status-legend { order: 3; flex: 1 1 100%; justify-content: center; gap: 5px; font-size: 11px; height: 22px; } #status-legend .lg { padding: 1px 6px; } #status-legend .lg-shelf { display: inline; }
+      #clock { font-size: 12px; padding: 2px 7px; letter-spacing: 0; }
+      .main-container { padding: 0 8px 4px; }
       body[data-pane="ex"] #pane-gx, body[data-pane="gx"] #pane-ex { display: none; }
-      .main-container { margin: 0 8px 8px; border-radius: 18px; border-width: 2px; }
-      .pane { padding: 0 6px 6px; }
-      .header { padding: 8px 60px; min-height: 66px; margin-top: 8px; border-radius: 16px; }
-      .header > div:first-child { font-size: 1.6em; }
-      .finish-time { font-size: 1.1em; }
-      .hdr-ring { width: 44px; height: 44px; left: 9px; }
-      .hdr-ring::before { top: 4px; left: 4px; right: 4px; bottom: 4px; }
-      .hdr-ring b { font-size: 11px; }
-      .clear-btn { right: 8px; top: 8px; }
-      table { border-spacing: 0 5px; }
-      td { height: 56px; }
-      .shelf-col { font-size: 1.35em; }
-      .time-input { font-size: 1.15em; }
-      .checkbox-rect { width: 28px; height: 28px; }
-      .prog-cell .edit-input { font-size: 1.05em; padding-left: 8px; }
-      .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input { padding-right: 4px; padding-bottom: 19px; }
-      .prog-badges { top: auto; bottom: 3px; left: 5px; right: 5px; transform: none; flex-direction: row; justify-content: flex-start; gap: 3px; }
-      .prog-badges { gap: 2px; }
-      .prog-badges span { font-size: 8.5px; padding: 1px 4px; letter-spacing: -.2px; }
-      .pb-st::before, .pb-done::before { display: none; }
-      .remain .ring { width: 38px; height: 38px; }
-      .remain .ring::before { top: 4px; left: 4px; right: 4px; bottom: 4px; }
-      .remain .ring b { font-size: 12px; }
-      .remain small { display: none; }
+      .pane { padding: 0 7px 3px; background-size: 7px 100%, 7px 100%, auto; } .pane::before { left: 2px; } .pane::after { right: 2px; }
+      .header { margin: 0 -7px 2px; height: 56px; column-gap: 8px; padding: 0 8px; grid-template-columns: 44px minmax(0, 1fr) auto auto; }
+      .hdr-ring { width: 44px; height: 44px; } .header > div:first-child { font-size: 22px; } .finish-time { font-size: 15px; } .hdr-scan { padding: 0 10px; font-size: 14px; } .hdr-scan span { display: inline; }
+      .col-shelf { width: 14%; } .col-mat { width: 26%; } .col-prog { width: 30%; } .col-time { width: 15%; } .col-chk { width: 15%; }
+      .shelf-col { font-size: 22px; } .shelf-col.shelf-finished { font-size: 18px; } .prog-cell .edit-input { font-size: 17px; padding: 0; } .time-input { font-size: 19px; }
+      select.edit-select { width: calc(100% - 6px); font-size: 16px; letter-spacing: -.5px; } .prog-badges span { font-size: 10px; padding: 0 5px; }
     }
-    @media (min-width: 1501px) {
-      .prog-cell .edit-input { font-size: 1.45em; }
-      .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input { padding-right: 100px; }
+    @supports (height: 100dvh) { @media (max-width: 700px) { :root { --rh: clamp(39px, calc((100dvh - 168px) / 10.5 - 7px), 70px); } } }
+
+    /* ===== 近未来：光るガラスの操作盤 ===== */
+    body { --hud: 120,205,255; --floor: rgba(70,190,255,.42); background: radial-gradient(70% 34% at 50% 47%, rgba(0,150,255,.30), transparent 70%), radial-gradient(60% 30% at 50% 0, rgba(255,176,32,.28), transparent 70%), linear-gradient(#050b18, #02040b); }
+    body[data-mode="夜"] { --hud: 160,165,255; --floor: rgba(140,130,255,.48); background: radial-gradient(70% 34% at 50% 47%, rgba(105,80,255,.36), transparent 70%), radial-gradient(60% 30% at 50% 0, rgba(110,125,255,.42), transparent 70%), linear-gradient(#070820, #02020c); }
+    #pane-ex { --m: #c8ff3a; --mr: 200,255,58; } #pane-gx { --m: #38e8ff; --mr: 56,232,255; }
+    .shelf-col, .prog-cell .edit-input, .time-input, .remain, .finish-time, .hdr-ring b, #clock, .header > div:first-child, select.edit-select { font-family: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
+
+    /* 上の切り替え */
+    .mode-selector, #pane-switch { background: rgba(4,12,28,.8); box-shadow: inset 0 0 0 1px rgba(var(--hud),.45), 0 0 14px rgba(var(--hud),.18); border-radius: 8px; }
+    .mode-btn, #pane-switch button { border-radius: 5px; color: #b9cbe6; background: transparent; box-shadow: none; }
+    #btn-朝.active { color: #ffe3a1; background: linear-gradient(rgba(255,176,32,.5), rgba(255,140,0,.16)); box-shadow: inset 0 0 0 1.5px #ffc04d, inset 0 0 16px rgba(255,176,32,.55), 0 0 18px rgba(255,176,32,.5); text-shadow: 0 0 10px #ffb020; }
+    #btn-夜.active { color: #fff; background: linear-gradient(rgba(130,135,255,.6), rgba(90,70,255,.2)); box-shadow: inset 0 0 0 1.5px #aab0ff, inset 0 0 16px rgba(130,140,255,.6), 0 0 18px rgba(120,120,255,.65); text-shadow: 0 0 10px #aab0ff; }
+    #status-legend .lg-run { background: rgba(255,176,32,.18); color: #ffce73; box-shadow: inset 0 0 0 1px #ffb020; } #status-legend .lg-fin { background: rgba(53,184,255,.18); color: #9fdcff; box-shadow: inset 0 0 0 1px #35b8ff; }
+    #status-legend .lg-done { background: rgba(46,229,157,.14); color: #a9ffdb; box-shadow: inset 0 0 0 1px var(--done); } #status-legend .lg-shelf { background: rgba(255,70,100,.2); color: #ffb0bd; box-shadow: inset 0 0 0 1px #ff5470; }
+    #status-legend .lg { border-radius: 4px; }
+    #clock { background: transparent; box-shadow: inset 0 0 0 1px rgba(var(--hud),.5); color: #dff3ff; border-radius: 4px; }
+
+    /* 操作盤：左右が内側へ向く */
+    .main-container { perspective: 1500px; }
+    .pane { border-radius: 10px; background: linear-gradient(rgba(10,26,54,.72), rgba(5,12,30,.5)); box-shadow: inset 0 0 0 1px rgba(var(--mr),.35), inset 0 0 40px rgba(var(--mr),.07), 0 0 26px rgba(var(--mr),.14); }
+    .pane::before, .pane::after { width: 3px; box-shadow: 0 0 12px 2px rgba(var(--mr),.75); }
+    .header { border: 0; border-radius: 4px; background: linear-gradient(100deg, rgba(var(--mr),.34), rgba(8,20,44,.97) 42%, rgba(8,20,44,.97)) , #081428; box-shadow: inset 0 2px 0 var(--m), inset 0 -1px 0 rgba(var(--mr),.6), 0 6px 18px rgba(0,0,0,.6);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px)); }
+    .header > div:first-child { text-shadow: 0 0 14px rgba(var(--mr),.9); } .finish-time { letter-spacing: .5px; }
+    .header > div[data-mode]::after { border-radius: 3px; text-shadow: none; }
+    .hdr-ring { background: repeating-conic-gradient(#081428 0 3deg, transparent 3deg 36deg), conic-gradient(var(--m) calc(var(--p, 0) * 1%), rgba(var(--mr),.2) 0); box-shadow: 0 0 14px rgba(var(--mr),.55); } .hdr-ring::before { background: #071023; }
+    .clear-btn { color: #d5e4fa; background: rgba(var(--hud),.1); box-shadow: inset 0 0 0 1px rgba(var(--hud),.5); border-radius: 5px; }
+    .hdr-scan { color: #04121a; background: var(--m); box-shadow: inset 0 0 0 1px #fff, 0 0 16px rgba(var(--mr),.7); border-radius: 5px; }
+    .hdr-scan svg { color: inherit; }
+    .clear-btn:active, .hdr-scan:active, .mode-btn:active, #pane-switch button:active { transform: scale(.96); }
+
+    /* 棚：透けるガラスの板。上の縁が光り、下に厚みが見える */
+    td { background: linear-gradient(rgba(var(--hud),.34), rgba(var(--hud),.12) 48%, rgba(var(--hud),.2)); box-shadow: inset 0 1.5px 0 rgba(215,243,255,.95), inset 0 -1px 0 rgba(var(--hud),.7), 0 5px 0 rgba(var(--hud),.26), 0 6px 0 rgba(var(--hud),.75), 0 10px 14px rgba(0,0,0,.55); }
+    tbody td:first-child { border-radius: 4px 0 0 4px; } tbody td:last-child { border-radius: 0 4px 4px 0; }
+    .shelf-col { color: var(--m); background: linear-gradient(rgba(var(--mr),.34), rgba(var(--mr),.1)); text-shadow: 0 0 12px rgba(var(--mr),.9); }
+    .row-off td { background: rgba(8,16,34,.72); box-shadow: inset 0 0 0 .5px rgba(var(--hud),.28); }
+    .shelf-col.shelf-finished { color: #ffc2cc; background: linear-gradient(90deg, rgba(255,60,95,.55), rgba(255,60,95,.2)); box-shadow: inset 4px 0 0 #ff4a6a; text-shadow: none; }
+    .prog-cell .edit-input { text-shadow: 0 0 9px rgba(var(--hud),.65); letter-spacing: 1px; } .row-off .prog-cell .edit-input { text-shadow: none; }
+    .time-input { text-shadow: 0 0 10px rgba(255,190,80,.6); } .row-off .time-input { text-shadow: none; }
+    /* 材質：色の光るチップ */
+    select.edit-select { border-radius: 4px; background: rgba(2,8,20,.55); box-shadow: inset 0 0 0 1px rgba(var(--hud),.35); }
+    select.color-pz { color: #c9fbff; background: linear-gradient(90deg, #19d9ff 7px, rgba(0,200,240,.45) 7px, rgba(0,200,240,.2)); box-shadow: inset 0 0 0 1.5px #3fe3ff, 0 0 12px rgba(40,220,255,.45); }
+    select.color-pm { color: #fff6b0; background: linear-gradient(90deg, #ffe11a 7px, rgba(255,215,0,.42) 7px, rgba(255,215,0,.17)); box-shadow: inset 0 0 0 1.5px #ffe04a, 0 0 12px rgba(255,220,40,.4); }
+    select.color-p { color: #fff; background: linear-gradient(90deg, #fff 7px, rgba(235,245,255,.34) 7px, rgba(235,245,255,.13)); box-shadow: inset 0 0 0 1.5px #e8f2ff, 0 0 10px rgba(230,245,255,.3); }
+    .row-off select.edit-select { box-shadow: inset 0 0 0 1px currentColor; }
+    .checkbox-rect { border-radius: 5px; background: rgba(2,8,20,.6); box-shadow: inset 0 0 0 1.5px rgba(var(--hud),.55); } .checkbox-rect::after { color: #c3d6f2; }
+    .is-material-on .checkbox-rect { background: radial-gradient(circle at 50% 40%, #f3ffb8, #bdf500 70%); box-shadow: inset 0 0 0 1px #fff, 0 0 16px rgba(190,255,40,.75); }
+    .row-off .is-material-on .checkbox-rect { background: rgba(190,245,0,.16); box-shadow: inset 0 0 0 1.5px #b9ec1e; opacity: .8; } .row-off .is-material-on .checkbox-rect::after { color: #d5ff5a; }
+    .row-finished:not(.row-off) .shelf-col { box-shadow: inset 6px 0 0 var(--fin), inset 0 1.5px 0 rgba(215,243,255,.95), 0 6px 0 rgba(var(--hud),.75); } .row-done:not(.row-off) .shelf-col { box-shadow: inset 6px 0 0 var(--done), inset 0 1.5px 0 rgba(215,243,255,.95), 0 6px 0 rgba(var(--hud),.75); }
+    /* 加工中：エネルギーが流れる */
+    .row-running td { background: linear-gradient(rgba(255,176,32,.62), rgba(255,140,0,.26) 50%, rgba(255,150,10,.42)); box-shadow: inset 0 2px 0 #fff0c2, inset 0 -2px 0 #ffb020, 0 5px 0 rgba(255,150,10,.4), 0 6px 0 #ffb020, 0 0 24px rgba(255,160,20,.6); }
+    .row-running .shelf-col { color: #fff; text-shadow: 0 0 12px #ffb020; } .row-running .prog-cell .edit-input { text-shadow: 0 0 10px #ff9a00; }
+    .row-running .prog-cell { overflow: hidden; } .row-running .prog-cell::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,240,200,.42), transparent); animation: flow 2.4s linear infinite; }
+    @keyframes flow { from { transform: translateX(-110%); } to { transform: translateX(240%); } }
+    .row-unsaved td { box-shadow: inset 0 3px 0 #ff4560, inset 0 -3px 0 #ff4560, 0 0 18px rgba(255,60,90,.6); }
+    .prog-badges span { border-radius: 3px; }
+    @media (min-width: 1001px) { #pane-ex { transform: scale(.968) rotateY(3.2deg); transform-origin: 100% 50%; } #pane-gx { transform: scale(.968) rotateY(-3.2deg); transform-origin: 0 50%; } }
+    @media (max-width: 700px) {
+      #pane-switch button.active, body[data-pane="gx"] #pane-switch button.active { color: #fff; }
+      #pane-switch button.active { background: linear-gradient(rgba(200,255,58,.5), rgba(200,255,58,.14)); box-shadow: inset 0 0 0 1.5px #c8ff3a, 0 0 16px rgba(200,255,58,.5); }
+      body[data-pane="gx"] #pane-switch button.active { background: linear-gradient(rgba(56,232,255,.5), rgba(56,232,255,.14)); box-shadow: inset 0 0 0 1.5px #38e8ff, 0 0 16px rgba(56,232,255,.5); }
+      .header { clip-path: none; }
     }
 
-     
-    .prog-cell.st-running .edit-input, .prog-cell.st-finished .edit-input, .prog-cell.st-done .edit-input { padding-right: 6px; padding-bottom: 21px; }
-    .prog-badges { top: auto; bottom: 4px; left: 14px; right: 6px; transform: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px; }
-    @media (max-width: 700px) { .prog-badges { left: 8px; } }
+    /* ===== 動き（位置・回転・透明度だけを動かして軽くする） ===== */
+    /* 床が手前へ流れ、光の粒がのぼる */
+    body::before { animation: floorRun 3.2s linear infinite; }
+    @keyframes floorRun { from { transform: perspective(520px) rotateX(58deg) translateY(0); } to { transform: perspective(520px) rotateX(58deg) translateY(56px); } }
+    body::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: -260px; pointer-events: none; opacity: .8; animation: dust 14s linear infinite;
+      background: radial-gradient(1.6px 1.6px at 30px 50px, rgba(var(--hud),1), transparent), radial-gradient(1.2px 1.2px at 130px 160px, #fff, transparent), radial-gradient(2px 2px at 210px 90px, rgba(var(--hud),.9), transparent), radial-gradient(1.2px 1.2px at 90px 220px, rgba(var(--hud),.9), transparent); background-size: 260px 260px; }
+    @keyframes dust { to { transform: translateY(-260px); } }
 
-     
-    .hdr-scan { position: absolute; right: 12px; bottom: 7px; z-index: 2; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 13px 0 10px; border-radius: 999px;
-      border: 1.5px solid var(--m, #fff); background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .5px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
-    .hdr-scan svg { color: var(--m, #fff); }
-    .hdr-scan:active { transform: scale(.95); }
+    /* 起動と切り替え：光が走り、盤が回りこみ、棚が下から順に起き上がる */
+    tbody tr:nth-of-type(1) { --d: 0s; } tbody tr:nth-of-type(2) { --d: 0.05s; } tbody tr:nth-of-type(3) { --d: 0.1s; } tbody tr:nth-of-type(4) { --d: 0.15s; } tbody tr:nth-of-type(5) { --d: 0.2s; } tbody tr:nth-of-type(6) { --d: 0.25s; } tbody tr:nth-of-type(7) { --d: 0.3s; } tbody tr:nth-of-type(8) { --d: 0.35s; } tbody tr:nth-of-type(9) { --d: 0.4s; } tbody tr:nth-of-type(10) { --d: 0.45s; }
+    #sweep { position: fixed; z-index: 80; top: -10%; bottom: -10%; left: 0; width: 60vw; pointer-events: none; opacity: 0; background: linear-gradient(90deg, transparent, rgba(var(--hud),.12) 45%, rgba(var(--hud),.75) 88%, #fff 96%, transparent); }
+    #sweep.go { animation: sweep .75s cubic-bezier(.5,0,.3,1); }
+    @keyframes sweep { 0% { opacity: 1; transform: translateX(-62vw) skewX(-14deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(112vw) skewX(-14deg); } }
+    .boot tbody td { animation: rowUp .5s cubic-bezier(.2,1.25,.4,1) var(--d) backwards; }
+    @keyframes rowUp { 0% { opacity: 0; transform: perspective(420px) rotateX(-82deg) translateY(26px); } 60% { opacity: 1; } }
+    .boot .header { animation: headOpen .5s cubic-bezier(.2,.9,.3,1) backwards; }
+    @keyframes headOpen { from { opacity: 0; transform: scaleX(.05); } }
+    .boot .hdr-ring { animation: ringSpin .9s cubic-bezier(.2,.8,.2,1); } @keyframes ringSpin { from { transform: rotate(-540deg) scale(.3); } }
+    @media (min-width: 1001px) { .boot #pane-ex { animation: inL .85s cubic-bezier(.2,.9,.3,1); } .boot #pane-gx { animation: inR .85s cubic-bezier(.2,.9,.3,1); } }
+    @keyframes inL { from { opacity: 0; transform: scale(.85) translateX(-120px) rotateY(48deg); } } @keyframes inR { from { opacity: 0; transform: scale(.85) translateX(120px) rotateY(-48deg); } }
+    @media (max-width: 700px) { #pane-ex { animation: pnL .42s cubic-bezier(.2,.9,.3,1); } #pane-gx { animation: pnR .42s cubic-bezier(.2,.9,.3,1); } }
+    @keyframes pnL { from { opacity: 0; transform: perspective(900px) translateX(-60px) rotateY(38deg); } } @keyframes pnR { from { opacity: 0; transform: perspective(900px) translateX(60px) rotateY(-38deg); } }
+    .main-container.loading::before { content: ''; position: absolute; z-index: 5; left: 50%; top: 42%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 4px solid rgba(var(--hud),.18); border-top-color: #fff; border-right-color: rgba(var(--hud),.95); animation: spin .8s linear infinite; }
+    .main-container.loading::after { color: #eaf7ff; background: rgba(4,14,34,.92); box-shadow: inset 0 0 0 1px rgba(var(--hud),.8), 0 0 26px rgba(var(--hud),.5); border-radius: 5px; font-size: 17px; padding: 8px 14px; white-space: nowrap; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 見出し：走査の光と、柱をのぼる光 */
+    .header { overflow: hidden; } .header > * { z-index: 1; }
+    .header::after { content: ''; position: absolute; z-index: 0; top: 0; bottom: 0; left: 0; width: 30%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(var(--mr),.42)); border-right: 2px solid rgba(var(--mr),.9); animation: scan 4.5s ease-in-out infinite; }
+    @keyframes scan { 0% { transform: translateX(-110%); opacity: 0; } 15% { opacity: 1; } 55% { opacity: 1; } 70%, 100% { transform: translateX(345%); opacity: 0; } }
+    .pane::before, .pane::after { background: linear-gradient(transparent, #fff 50%, transparent) 0 120% / 100% 90px no-repeat, rgba(var(--mr),.75); animation: railUp 2.6s linear infinite; }
+    @keyframes railUp { from { background-position: 0 125%, 0 0; } to { background-position: 0 -25%, 0 0; } }
+
+    /* 押したとき */
+    .mode-btn, #pane-switch button, .hdr-scan, .clear-btn { transition: transform .12s; }
+    .fx-done td { animation: sink .62s cubic-bezier(.4,0,.3,1); }
+    @keyframes sink { 0% { transform: none; filter: brightness(3.2); } 28% { transform: translateY(-6px) scale(1.02); filter: brightness(2); } 72% { transform: translateY(8px) scale(.965); filter: brightness(.8); } }
+    .fx-up td { animation: rise .55s cubic-bezier(.2,1.5,.4,1); } @keyframes rise { 0% { transform: translateY(9px) scale(.95); filter: brightness(.5); } 45% { filter: brightness(2.4); } }
+    .fx-saved td { animation: savedGlow .7s ease-out; } @keyframes savedGlow { 0%, 30% { filter: brightness(1.9) saturate(1.3); } }
+    .checkbox-rect { position: relative; } .fx-pop .checkbox-rect { animation: pop .5s cubic-bezier(.2,1.6,.4,1); } @keyframes pop { 0% { transform: scale(.45) rotate(-25deg); } }
+    .fx-pop .checkbox-rect::before { content: ''; position: absolute; top: -2px; right: -2px; bottom: -2px; left: -2px; border-radius: 8px; border: 3px solid #e6ff7a; animation: burst .6s ease-out forwards; pointer-events: none; } @keyframes burst { to { transform: scale(1.9); opacity: 0; } }
+
+    /* 加工中：息をするように光り、輪のまわりを光が回る */
+    .row-running .shelf-col::after { content: ''; display: block; height: 3px; width: 60%; margin: 1px auto 0; border-radius: 2px; background: linear-gradient(90deg, #fff, #ffb020); transform-origin: 0 50%; animation: charge 1.5s ease-in-out infinite; }
+    @keyframes charge { 0% { transform: scaleX(.05); opacity: 1; } 75% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    .time-cell.counting::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; background: radial-gradient(closest-side, rgba(255,200,90,.55), transparent); animation: breath 1.8s ease-in-out infinite; } .time-cell.over::after { background: radial-gradient(closest-side, rgba(255,70,100,.75), transparent); animation-duration: .9s; }
+    @keyframes breath { 0%, 100% { opacity: .15; } 50% { opacity: 1; } } .time-cell .remain { z-index: 1; }
+    /* 全部終わった機械 */
+    .all-done .header::after { animation-duration: 1.8s; } .all-done .hdr-ring { animation: doneBeat 1.4s ease-in-out infinite; } @keyframes doneBeat { 50% { transform: scale(1.09); } }
+    /* スキャンと知らせ */
+    #scan-overlay.open { animation: fadeIn .2s; } #scan-overlay.open .so-box { animation: boxIn .38s cubic-bezier(.2,1.2,.4,1); } @keyframes fadeIn { from { opacity: 0; } } @keyframes boxIn { from { opacity: 0; transform: perspective(900px) rotateX(-35deg) scale(.86); } }
+    #save-bar { animation: barUp .4s cubic-bezier(.2,1.4,.4,1); } @keyframes barUp { from { transform: translateY(130%); } }
+
+    /* ===== 審査のあと：加工中を大きく、赤は超過だけ、押しまちがいを防ぐ ===== */
+    :root { --rr: calc(var(--rh) * 1.45); }
+    .main-container, #scan-overlay .so-box { scrollbar-width: thin; scrollbar-color: rgba(120,170,230,.5) transparent; }
+    /* 加工中の棚だけ背を高くして、手前に浮かせる */
+    tr.row-running { position: relative; z-index: 2; transform: scale(1.012); }
+    .row-running td { height: var(--rr); box-shadow: inset 0 2px 0 #fff0c2, inset 0 -2px 0 #ffb020, 0 6px 0 rgba(255,150,10,.45), 0 7px 0 #ffb020, 0 9px 6px rgba(0,0,0,.5), 0 0 18px rgba(255,160,20,.6); }
+    .row-running .shelf-col { font-size: 31px; }
+    .row-running .prog-cell.st-running .edit-input { font-size: 25px; padding-bottom: 27px; }
+    .row-running .prog-badges { bottom: 5px; } .row-running .prog-badges span { font-size: 14px; line-height: 20px; padding: 0 10px; }
+    .row-running .remain { gap: 6px; } .row-running .remain .ring { width: min(64px, calc(var(--rr) - 6px)); height: min(64px, calc(var(--rr) - 6px)); } .row-running .remain .ring b { font-size: 26px; } .row-running .remain .ring.over b { font-size: 22px; } .row-running .remain small { font-size: 16px; }
+    /* 予定を過ぎたら、棚ごと赤 */
+    .row-over td { background: linear-gradient(rgba(255,50,85,.72), rgba(200,10,50,.34) 50%, rgba(255,40,80,.5)); box-shadow: inset 0 2px 0 #ffd0d8, inset 0 -2px 0 #ff4a6a, 0 6px 0 rgba(255,50,85,.45), 0 7px 0 #ff4a6a, 0 9px 6px rgba(0,0,0,.5), 0 0 20px rgba(255,50,85,.7); }
+    .row-over .shelf-col, .row-over .prog-cell .edit-input { text-shadow: 0 0 10px #ff2f55; } .row-over .shelf-col::after { background: linear-gradient(90deg, #fff, #ff4a6a); }
+    .row-over .prog-cell.st-running .pb-st { background: #fff; color: #b3001f; } .row-over .pb-st::after { content: '・超過'; } .row-over .remain small { display: none !important; }
+    /* 棚完了は落ち着いた灰色 */
+    .shelf-col.shelf-finished { color: #dbe6f5; background: linear-gradient(90deg, rgba(150,170,200,.42), rgba(150,170,200,.14)); box-shadow: inset 4px 0 0 #a9bbd6; }
+    #status-legend .lg-shelf { background: rgba(150,170,200,.2); color: #dbe6f5; box-shadow: inset 0 0 0 1px #a9bbd6; }
+    .row-off .edit-input, .row-off .time-input { color: #c3cfe4; }
+    /* 分はふだん白。だいだいは加工中だけ */
+    .time-input { color: #eaf5ff; text-shadow: 0 0 9px rgba(var(--hud),.65); }
+    /* 材料：ありは白く光る。なしは字で知らせる */
+    .is-material-on .checkbox-rect { background: radial-gradient(circle at 50% 35%, #fff, #cfe4ff 75%); box-shadow: inset 0 0 0 1px #fff, 0 0 16px rgba(var(--hud),.85); } .is-material-on .checkbox-rect::after { color: #06204a; }
+    .row-off .is-material-on .checkbox-rect { background: rgba(200,220,255,.12); box-shadow: inset 0 0 0 1.5px rgba(200,220,255,.7); } .row-off .is-material-on .checkbox-rect::after { color: #dbe9ff; }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 2px #ffd9a0; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料なし'; white-space: pre; text-align: center; font-size: 13px; line-height: 15px; color: #ffe7c4; }
+    .row-empty:not(.row-off) .checkbox-rect { opacity: .55; } .fx-pop .checkbox-rect::before { border-color: #fff; }
+    /* 札と左の帯を大きく */
+    .prog-badges span { font-size: 12.5px; } .row-finished:not(.row-off) .shelf-col { box-shadow: inset 11px 0 0 var(--fin), inset 0 1.5px 0 rgba(215,243,255,.95), 0 6px 0 rgba(var(--hud),.75); } .row-done:not(.row-off) .shelf-col { box-shadow: inset 11px 0 0 var(--done), inset 0 1.5px 0 rgba(215,243,255,.95), 0 6px 0 rgba(var(--hud),.75); }
+    /* 消去はスキャンから離す */
+    .clear-btn { margin-right: 56px; } .hdr-scan { min-width: 104px; justify-content: center; }
+    /* 棚完了のあとの「元に戻す」 */
+    #undo { position: fixed; z-index: 85; top: 5px; right: 10px; width: min(560px, calc(100vw - 20px)); height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 5px 0 14px; border-radius: 6px; font-size: 17px; font-weight: 900; color: #fff; background: #0b1c38; box-shadow: inset 0 0 0 1.5px rgba(var(--hud),.9), 0 0 24px rgba(var(--hud),.5); overflow: hidden; animation: undoIn .3s cubic-bezier(.2,1.3,.4,1); }
+    #undo[hidden] { display: none; } #undo span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #undo button { height: 40px; padding: 0 20px; border: 0; border-radius: 5px; font-size: 17px; font-weight: 900; color: #06204a; background: #fff; cursor: pointer; }
+    #undo::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(var(--hud),1); transform-origin: 0 50%; animation: undoBar 6s linear forwards; }
+    @keyframes undoIn { from { transform: translateY(-130%); } } @keyframes undoBar { to { transform: scaleX(0); } }
+    @media (max-width: 1250px) { .clear-btn { margin-right: 34px; } .row-running .prog-cell.st-running .edit-input { font-size: 22px; } }
+    @media (max-width: 700px) {
+      .clear-btn { margin-right: 10px; } .hdr-scan { min-width: 0; padding: 0 8px; }
+      .row-running .shelf-col { font-size: 26px; } .row-running .prog-cell.st-running .edit-input { font-size: 19px; padding-bottom: 22px; } .row-running .prog-badges { bottom: 4px; } .row-running .prog-badges span { font-size: 12px; line-height: 17px; padding: 0 6px; }
+      .row-running .remain .ring { width: min(50px, calc(var(--rr) - 6px), 13vw); height: min(50px, calc(var(--rr) - 6px), 13vw); } .row-running .remain .ring b { font-size: 22px; } .row-running .remain .ring.over b { font-size: 18px; }
+      .prog-badges span { font-size: 11px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし'; font-size: 12px; line-height: 13px; }
+      .checkbox-rect { height: calc(100% - 8px); width: calc(100% - 6px); }
+      .row-finished:not(.row-off) .shelf-col { box-shadow: inset 7px 0 0 var(--fin), 0 6px 0 rgba(var(--hud),.75); } .row-done:not(.row-off) .shelf-col { box-shadow: inset 7px 0 0 var(--done), 0 6px 0 rgba(var(--hud),.75); }
+    }
+    /* スキャン登録：空いている棚を目立たせ、選ぶ所を大きく */
+    #so-target { display: flex; border-radius: 8px; } #so-target button { flex: 1; height: 46px; font-size: 19px; border-radius: 6px; }
+    .so-grid button:not(.occ):not(.sel) { border-color: #6fe9ff; background: rgba(60,210,255,.2); box-shadow: 0 0 12px rgba(60,210,255,.4); } .so-grid button:not(.occ):not(.sel) small { color: #c9f6ff; font-size: 12px; font-weight: 800; }
+    .so-grid button.occ:not(.sel) { border-color: rgba(255,255,255,.14); } .so-grid button.occ:not(.sel) b { color: #98a5bf; } .so-grid button.occ:not(.sel) small { color: #98a5bf; font-size: 10px; }
+    #so-input { font-size: 17px; padding: 0 10px; letter-spacing: 0; } #so-add { padding: 0 16px; }
+
+    /* ===== 2回目の審査のあと ===== */
+    /* 加工中の棚がない機械は、そのぶん全部の段を高くする */
+    :root { --rn: clamp(40px, calc((100vh - 164px) / 10 - 8px), 76px); } @supports (height: 100dvh) { :root { --rn: clamp(40px, calc((100dvh - 164px) / 10 - 8px), 76px); } }
+    @media (max-width: 700px) { :root { --rn: clamp(40px, calc((100vh - 168px) / 10 - 7px), 74px); } } @supports (height: 100dvh) { @media (max-width: 700px) { :root { --rn: clamp(40px, calc((100dvh - 168px) / 10 - 7px), 74px); } } }
+    .pane:not(.has-run) tbody { --rh: var(--rn); }
+    /* №は全段同じ大きさ。状態は棚番号の下に、色をぬった札で出す */
+    tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 22px; padding-bottom: 0; } tr:not(.row-running) .pb-st, tr:not(.row-running) .pb-done { display: none !important; }
+    .row-done .shelf-col, .row-finished .shelf-col { padding: 2px 0 15px; line-height: 1; font-size: 20px; } .row-done .shelf-col::before, .row-finished .shelf-col::before { content: 'バラシ済'; position: absolute; left: 0; right: 0; bottom: 0; height: 15px; font: 900 13px/15px "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; text-shadow: none; color: #00301c; background: var(--done); }
+    .row-finished .shelf-col::before { content: '加工完了'; color: #00243a; background: #4cc3ff; }
+    .row-off .shelf-col::before { opacity: .8; }
+    #status-legend { font-size: 15px; } #status-legend .lg-done { color: #00301c; background: var(--done); box-shadow: none; } #status-legend .lg-fin { color: #00243a; background: #4cc3ff; box-shadow: none; } #status-legend .lg-run { color: #2b1700; background: #ffb020; box-shadow: none; }
+    /* 材料なしを目立たせ、ありは控えめに */
+    .is-material-on .checkbox-rect { background: rgba(200,225,255,.2); box-shadow: inset 0 0 0 1.5px rgba(225,240,255,.85), 0 0 10px rgba(var(--hud),.35); } .is-material-on .checkbox-rect::after { color: #fff; }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: linear-gradient(#ffc04d, #ff9a1f); box-shadow: inset 0 0 0 1px #ffe3b0, 0 0 16px rgba(255,160,30,.75); } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { color: #2b1400; font-weight: 900; font-size: 14px; }
+    tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: #fff; box-shadow: 0 0 14px rgba(255,255,255,.7); } .row-running .checkbox-rect { max-height: 44px; }
+    .row-empty .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '空き'; } .row-off:not(.row-empty) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '－'; }
+    .checkbox-rect { max-width: 72px; }
+    /* 見出しの光は、字に重ならないよう下の細い線で走らせる */
+    .header::after { top: auto; height: 3px; border-right: 0; background: linear-gradient(90deg, transparent, var(--m) 70%, #fff); }
+    @media (max-width: 1250px) { tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 19px; } }
+    @media (max-width: 1000px) { #status-legend { font-size: 12px; gap: 5px; } #status-legend .lg { padding: 2px 7px; } }
+    @media (max-width: 700px) {
+      .col-shelf { width: 16.5%; } .col-mat { width: 24.5%; } .col-prog { width: 29%; } .col-time { width: 14%; } .col-chk { width: 16%; } .row-done .shelf-col, .row-finished .shelf-col, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 18px; } select.edit-select { font-size: 15px; }
+      tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 18px; letter-spacing: 0; } .row-running .prog-cell.st-running .edit-input { letter-spacing: 0; }
+      .row-done .shelf-col::before, .row-finished .shelf-col::before { font-size: 12px; } #status-legend { font-size: 12px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 13px; line-height: 14px; }
+    }
+    @media (max-width: 350px) { #status-legend { font-size: 11px; gap: 3px; } #status-legend .lg { padding: 1px 4px; } tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 16px; } }
+    /* スキャン登録：登録ボタンをいつも下に */
+    .so-manual { position: sticky; bottom: -14px; z-index: 4; padding: 8px 0 12px; background: #0e1122; } .so-grid button.occ:not(.sel) small, .so-grid button small { font-size: 10.5px; letter-spacing: -.4px; text-overflow: clip; } .so-grid { gap: 5px; } .so-grid button { padding: 4px 0; } #so-msg { margin: 6px 2px; } .so-sec { margin-bottom: 8px; }
+
+    /* ===== 仕上げ ===== */
+    .remain small { text-align: left; line-height: 1.15; } .remain small i { font-style: normal; display: block; font-size: 15px; color: #fff; }
+    @media (min-width: 701px) {
+      /* PC は№の右に札を置き、棚番号は全段同じ大きさ */
+      .row-done .shelf-col::before, .row-finished .shelf-col::before { display: none; } .row-done .shelf-col, .row-finished .shelf-col { padding: 0; font-size: 25px; } .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 21px; }
+      tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-done .pb-done, tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-finished:not(.st-done) .pb-st { display: block !important; font-size: 15px; line-height: 24px; padding: 0 8px; }
+      tr:not(.row-running) .pb-done { color: #00301c; background: var(--done); box-shadow: none; }
+      tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-badges { left: auto; right: 8px; top: 0; bottom: 0; align-items: center; }
+      tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-right: 84px; }
+    }
+    @media (min-width: 701px) and (max-width: 1250px) { .row-running .remain small { display: none; } tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell .prog-badges { right: 3px; } tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-done .pb-done, tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-finished:not(.st-done) .pb-st { font-size: 12px; line-height: 20px; padding: 0 4px; } tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-right: 58px; letter-spacing: 0; font-size: 17px; } }
+    @media (max-width: 1250px) { .row-running .remain .ring:not(.over) b { transform: translateY(-5px); } .row-running .remain .ring:not(.over)::after { content: '残り'; position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 11px; line-height: 1; font-weight: 900; color: #fff; } }
+
+    /* ===== 90点版 ===== */
+    /* 棚の高さの配り方：終わった棚と空の棚は薄く、その分を残りの棚へ。--u は画面の中の段数の重さ（動きの側で入れる） */
+    .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(38px, calc((100vh - 240px) / var(--u, 10.45)), 84px); --rr: calc(var(--rh) * 1.45); --rf: calc(var(--rh) * .76); }
+    @supports (height: 100dvh) { .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(38px, calc((100dvh - 240px) / var(--u, 10.45)), 84px); } }
+    .row-off td, .row-empty:not(.row-running) td { height: var(--rf); }
+    /* 奥行き：終わった棚は奥へ引っこみ、加工中は手前へ飛び出す */
+    .pane { box-shadow: inset 0 0 0 1px rgba(var(--mr),.45), inset 0 70px 50px -20px rgba(0,0,0,.75), inset 26px 0 34px -14px #000, inset -26px 0 34px -14px #000, 0 0 30px rgba(var(--mr),.2), 0 26px 40px rgba(0,0,0,.6); }
+    tr.row-off { transform: scale(.966); } .row-off td { background: linear-gradient(rgba(3,8,20,.9), rgba(14,26,50,.75)); box-shadow: inset 0 5px 7px rgba(0,0,0,.85), inset 0 -1px 0 rgba(var(--hud),.3); transform: none; }
+    tr:not(.row-off):not(.row-running) td { box-shadow: inset 0 1.5px 0 rgba(225,246,255,1), inset 0 -1px 0 rgba(var(--hud),.8), 0 4px 0 rgba(var(--hud),.36), 0 7px 0 rgba(var(--hud),.18), 0 8px 0 rgba(var(--hud),.85), 0 12px 10px rgba(0,0,0,.6); }
+    tr.row-running { transform: scale(1.022); } .row-running td { box-shadow: inset 0 2px 0 #fff6da, inset 0 -2px 0 #ffb020, 0 4px 0 rgba(190,105,0,.95), 0 7px 0 rgba(110,58,0,.95), 0 8px 0 #ffcf6b, 0 11px 4px rgba(0,0,0,.4), 0 0 26px rgba(255,160,20,.65); }
+    .row-over td { box-shadow: inset 0 2px 0 #ffe3e8, inset 0 -2px 0 #ff4a6a, 0 4px 0 rgba(180,10,45,.95), 0 7px 0 rgba(95,0,24,.95), 0 8px 0 #ff8da2, 0 11px 4px rgba(0,0,0,.4), 0 0 28px rgba(255,50,85,.75); }
+    table { --gap: 9px; } .row-running + tr td { clip-path: none; }
+    tr.row-unsaved:not(.x) td { box-shadow: inset 0 3px 0 #ff4560, inset 0 -3px 0 #ff4560, 0 0 18px rgba(255,60,90,.6); }
+    /* 消去はいちばん左。スキャンといちばん離す */
+    .header { grid-template-columns: auto 50px minmax(0, 1fr) auto; } .clear-btn { grid-column: 1; margin-right: 0; font-size: 12px; padding: 0 8px; opacity: .85; } .hdr-ring { grid-column: 2; } .header > div:first-child, .finish-time { grid-column: 3; } .hdr-scan { grid-column: 4; height: 46px; font-size: 18px; min-width: 132px; }
+    .finish-time { font-size: 20px; margin-top: 2px; } .header > div:first-child { font-size: 24px; }
+    /* 材料：なしだけを白くぬる。ありは静かな印 */
+    .is-material-on .checkbox-rect, .row-off .is-material-on .checkbox-rect { background: transparent; box-shadow: inset 0 0 0 1px rgba(190,215,250,.35); } .is-material-on .checkbox-rect::after { color: #bcd3f2; font-size: 22px; }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect, tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35), 0 0 18px rgba(255,255,255,.65); } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { color: #0b1630; font-size: 15px; letter-spacing: -.5px; }
+    .row-empty:not(.row-running) .shelf-col { opacity: .6; } .row-off .prog-badges span { opacity: .8; }
+    /* 字を大きく */
+    .shelf-col, .row-done .shelf-col, .row-finished .shelf-col { font-size: 28px; } tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 25px; } .time-input { font-size: 26px; } .row-off .time-input { font-size: 22px; }
+    .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 21px; color: #b9c8e0; } select.edit-select { font-size: 20px; } .row-off select.edit-select { font-size: 17px; }
+    .row-running .shelf-col { font-size: 36px; } .row-running .prog-cell.st-running .edit-input { font-size: 26px; padding-bottom: 25px; } .row-running .prog-badges { bottom: 4px; } .row-running .prog-badges span { font-size: 16px; line-height: 23px; } .row-running .remain .ring { width: min(72px, calc(var(--rr) - 6px)); height: min(72px, calc(var(--rr) - 6px)); } .row-running .remain .ring b { font-size: 28px; }
+    .row-running .remain small { font-size: 15px; } .remain small i { font-size: 17px; }
+    @media (max-width: 1250px) { .shelf-col, .row-done .shelf-col, .row-finished .shelf-col { font-size: 24px; } tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 19px; } .time-input { font-size: 21px; } .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 17px; } select.edit-select { font-size: 16px; } .hdr-scan { min-width: 0; font-size: 16px; } .finish-time { font-size: 17px; } .row-running .prog-cell.st-running .edit-input { font-size: 22px; } }
+    @media (max-width: 1000px) { .hdr-scan span { display: inline; } }
+    @media (max-width: 700px) {
+      .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(38px, calc((100vh - 213px) / var(--u, 10.45)), 84px); } table { --gap: 8px; }
+      /* 札に字が書いてあるので、スマホでは色の見本を出さず、棚に場所を使う。時計は読み込めないときだけ */
+      #status-legend { display: none; } #status-legend.lost { display: flex; position: fixed; z-index: 84; left: 50%; bottom: 6px; top: auto; width: auto; height: auto; transform: translateX(-50%); } #status-legend.lost .lg { display: none; } #status-legend.lost #clock { font-size: 15px; padding: 7px 14px; background: #3a0712; } #status-legend.lost #clock::after { content: ' つながっていません'; }
+      .header { height: 58px; grid-template-columns: auto 44px minmax(0, 1fr) auto; column-gap: 7px; padding: 0 7px; } .clear-btn { height: 44px; padding: 0 5px; font-size: 12px; margin-right: 0; } .hdr-scan { min-width: 0; height: 46px; font-size: 16px; padding: 0 9px; gap: 5px; } .finish-time { font-size: 16px; letter-spacing: 0; } .header > div:first-child { font-size: 22px; }
+      .shelf-col { font-size: 25px; } .row-off .shelf-col.shelf-finished { font-size: 20px; } .row-done:not(.row-off) .shelf-col, .row-finished:not(.row-off) .shelf-col { font-size: 21px; padding: 3px 0 17px; } .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 16px; padding: 1px 0 14px; }
+      .row-done .shelf-col::before, .row-finished .shelf-col::before { font-size: 13px; height: 17px; line-height: 17px; } .row-off .shelf-col::before { font-size: 12px; height: 14px; line-height: 14px; }
+      tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 20px; } .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 17px; } .time-input { font-size: 22px; } .row-off .time-input { font-size: 18px; } select.edit-select { font-size: 16px; } .row-off select.edit-select { font-size: 14px; }
+      .row-running .shelf-col { font-size: 31px; } .row-running .prog-cell.st-running .edit-input { font-size: 21px; padding-bottom: 27px; } .row-running .prog-badges span { font-size: 14px; line-height: 21px; padding: 0 7px; } .row-over .prog-badges span { font-size: 12px; padding: 0 4px; } .row-running .remain .ring { width: min(52px, 13.6vw); height: min(52px, 13.6vw); } .row-running .remain .ring b { font-size: 24px; } .row-running .remain .ring.over b { font-size: 20px; }
+      tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 14px; line-height: 15px; letter-spacing: 0; } .row-running .checkbox-rect { max-height: 52px; } tr.row-running { transform: scale(1.014); }
+    }
+    @supports (height: 100dvh) { @media (max-width: 700px) { .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(38px, calc((100dvh - 213px) / var(--u, 10.45)), 84px); } } }
+    @media (max-width: 370px) { tr:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 17px; } .row-running .prog-cell.st-running .edit-input { font-size: 18px; } .hdr-scan svg { display: none; } .finish-time { font-size: 14px; } select.edit-select { font-size: 14px; } .row-off .shelf-col::before, .row-done .shelf-col::before { font-size: 11px; } }
+    /* スキャン登録：材質と分を横に並べて、1画面に収める */
+    #scan-overlay .so-box { display: grid; grid-template-columns: 3fr 2fr; column-gap: 8px; align-content: start; } .so-box > * { grid-column: 1 / -1; } .so-box > .so-sec:nth-child(4) { grid-column: 1; } .so-box > .so-sec:nth-child(5) { grid-column: 2; }
+    .so-head { margin-bottom: 4px; } .so-lbl small { font-size: 11px; } #so-mat { font-size: 16px; padding: 0 8px; } .so-grid button small { font-size: 11.5px; letter-spacing: -.5px; } .so-grid button b { font-size: 21px; } #so-target button { height: 48px; }
+    @media (max-width: 700px) { #scan-overlay { padding: 6px; } #so-view { height: 118px; } .so-box > .so-sec:nth-child(5) .so-lbl small { display: none; } }
+    .row-done:not(.row-off):not(.row-running) .shelf-col { box-shadow: inset 10px 0 0 var(--done), inset 0 1.5px 0 rgba(225,246,255,1), 0 4px 0 rgba(var(--hud),.36), 0 7px 0 rgba(var(--hud),.18), 0 8px 0 rgba(var(--hud),.85); }
+    @media (max-width: 700px) { #so-mat { font-size: 14px; } }
+    .main-container.boot { overflow: hidden; }
+
+    /* ===== 4回目の審査のあと ===== */
+    /* 終わった棚：板は暗く奥へ、字は明るく大きく */
+    .pane tbody, .pane:not(.has-run) tbody { --rf: calc(var(--rh) * .86); } .row-empty:not(.row-running) td { height: calc(var(--rh) * .76); }
+    .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 24px; color: #e3ecf9; } .row-off .time-input { font-size: 24px; color: #e3ecf9; } .row-off select.edit-select { font-size: 19px; opacity: 1; } .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 24px; color: #eef4fd; } .row-off .prog-badges span { opacity: 1; }
+    /* 材料なしは赤むらさきの警告。ありは太い✓ */
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect, tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { background: linear-gradient(#f03bd0, #b80f9a); box-shadow: inset 0 0 0 2px #ffc4f4, 0 0 18px rgba(255,60,220,.7); }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '！材料なし'; color: #fff; font-size: 13.5px; letter-spacing: -.4px; text-shadow: 0 1px 2px rgba(80,0,60,.8); } .checkbox-rect { max-width: 82px; }
+    .is-material-on .checkbox-rect, .row-off .is-material-on .checkbox-rect { box-shadow: inset 0 0 0 1.5px rgba(200,222,250,.6); } .is-material-on .checkbox-rect::after, .row-off .is-material-on .checkbox-rect::after { color: #f2f8ff; font-size: 25px; -webkit-text-stroke: 1px #f2f8ff; }
+    /* 棚番号は押すボタン。□ を押すと ✓ になる */
+    tr:not(.row-running) .shelf-col:not(.shelf-finished) { background: linear-gradient(rgba(var(--mr),.5), rgba(var(--mr),.16)); } tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { content: ''; display: inline-block; width: 15px; height: 15px; margin-left: 8px; border: 2px solid currentColor; border-radius: 4px; opacity: .75; vertical-align: 2px; } .row-empty .shelf-col:not(.shelf-finished)::after { visibility: hidden; }
+    .shelf-finished::after { margin-left: 6px; -webkit-text-stroke: 1px currentColor; }
+    /* 分が入っていない棚 */
+    .time-cell.notime::before { content: '未入力'; position: absolute; left: 4px; right: 4px; top: 50%; margin-top: -12px; height: 24px; border-radius: 4px; font: 900 14px/24px "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; color: #ffcf7a; border: 1.5px dashed #ffb84d; line-height: 21px; pointer-events: none; } .time-cell.notime:focus-within::before { display: none; }
+    .finish-time[data-miss]::after { content: '＋未入力' attr(data-miss) '件'; margin-left: 8px; font-size: 14px; color: #ffcf7a; }
+    /* 朝夜の光は細く短く。字をかくさない */
+    #sweep { width: 34vw; background: linear-gradient(90deg, transparent, rgba(var(--hud),.05) 40%, rgba(var(--hud),.3) 94%, rgba(255,255,255,.9) 98%, transparent); } #sweep.go { animation-duration: .5s; }
+    .clear-btn { height: 46px; font-size: 15px; padding: 0 10px; opacity: 1; margin-right: 6px; }
+    @media (max-width: 1250px) { .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 18px; } .row-off .time-input { font-size: 20px; } .row-off select.edit-select { font-size: 15px; } .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 21px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '！\A材料なし'; font-size: 12px; line-height: 13px; } .finish-time[data-miss]::after { content: '＋α'; margin-left: 3px; } .time-cell.notime::before { font-size: 12px; left: 2px; right: 2px; } }
+    @media (max-width: 700px) {
+      /* バラシ済は№の下に、加工中の札と同じ大きさで */
+      .row-done .shelf-col::before, .row-finished .shelf-col::before { display: none; } .row-done:not(.row-off) .shelf-col, .row-finished:not(.row-off) .shelf-col { font-size: 25px; padding: 0; }
+      tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-done .pb-done, tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-finished:not(.st-done) .pb-st { display: block !important; font-size: 13px; line-height: 17px; padding: 0 9px; } tr:not(.row-running) .prog-badges { bottom: 2px; }
+      tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-bottom: 18px; }
+      .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 19px; } .row-off .time-input { font-size: 20px; } .row-off select.edit-select { font-size: 15px; } .row-off .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 20px; padding: 0; }
+      tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 12px; height: 12px; margin-left: 5px; } .shelf-finished::after { margin-left: 3px; }
+      tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし！'; font-size: 14px; line-height: 15px; } .clear-btn { height: 46px; font-size: 13px; padding: 0 6px; margin-right: 2px; }
+    }
+    @media (max-width: 370px) { .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 16px; } .row-off select.edit-select { font-size: 13px; } .time-cell.notime::before { font-size: 11px; } .shelf-col.shelf-finished { font-size: 17px; } }
+    /* スキャン登録 */
+    .so-grid button.occ small { font-size: 13px !important; letter-spacing: 0; font-weight: 800; } .so-grid button:not(.occ) small { font-size: 14px !important; } .so-over { margin-top: 6px; padding: 7px 10px; border-radius: 6px; font-size: 14px; font-weight: 800; color: #fff; background: #a50f31; }
+    #so-mat { font-size: 17px; } @media (max-width: 700px) { #so-view { height: 104px; } #so-mat { font-size: 17px; } }
+    @media (max-width: 700px) { .row-done:not(.row-off):not(.row-running) .shelf-col { box-shadow: inset 5px 0 0 var(--done), inset 0 1.5px 0 rgba(225,246,255,1), 0 4px 0 rgba(var(--hud),.36), 0 7px 0 rgba(var(--hud),.18), 0 8px 0 rgba(var(--hud),.85); } .row-done:not(.row-off):not(.row-running) .shelf-col, .shelf-col { padding-left: 4px; } }
+
+    /* ===== 5回目の審査のあと ===== */
+    /* 光は加工中・超過・材料なしだけを強く。ふつうの段の前縁は半分の明るさ */
+    tr:not(.row-off):not(.row-running):not(.row-unsaved) td { background: linear-gradient(rgba(var(--hud),.27), rgba(var(--hud),.1) 48%, rgba(var(--hud),.17)); box-shadow: inset 0 1.5px 0 rgba(215,240,255,.6), 0 4px 0 rgba(var(--hud),.2), 0 7px 0 rgba(var(--hud),.1), 0 8px 0 rgba(var(--hud),.42), 0 12px 10px rgba(0,0,0,.6); }
+    .pane::before, .pane::after { box-shadow: 0 0 7px 1px rgba(var(--mr),.45); } .hdr-scan { box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 0 8px rgba(var(--mr),.4); }
+    /* 棚番号は立体のボタン */
+    tr:not(.row-off):not(.row-running):not(.row-empty):not(.row-unsaved) td.shelf-col { background: linear-gradient(rgba(var(--mr),.52), rgba(var(--mr),.2)), #0a1a30; border-radius: 6px; box-shadow: inset 0 2px 0 rgba(var(--mr),.95), inset 2px 0 0 rgba(var(--mr),.5), inset -2px 0 0 rgba(0,0,0,.4), 0 5px 0 rgba(var(--mr),.35), 0 8px 0 rgba(var(--mr),.6); }
+    tr:not(.row-off):not(.row-running):not(.row-unsaved).row-done td.shelf-col { box-shadow: inset 9px 0 0 var(--done), inset 0 2px 0 rgba(var(--mr),.95), 0 5px 0 rgba(var(--mr),.35), 0 8px 0 rgba(var(--mr),.6); }
+    tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 20px; height: 20px; border-width: 2.5px; border-radius: 5px; vertical-align: 0; background: rgba(0,0,0,.35); opacity: .95; }
+    td.shelf-col:active, td:active > .check-wrapper { filter: brightness(2.4) !important; } tr td.shelf-col:active { transform: translateY(4px); }
+    /* 材料なしはマス全体。ありの✓は細く静かに */
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect, tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { width: 100%; max-width: none; max-height: none; height: 100%; border-radius: 4px; }
+    tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし！'; font-size: 18px; line-height: 19px; letter-spacing: 0; } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 21px !important; line-height: 23px !important; }
+    .is-material-on .checkbox-rect, .row-off .is-material-on .checkbox-rect { box-shadow: inset 0 0 0 1px rgba(190,212,245,.3); } .is-material-on .checkbox-rect::after { color: #b4c8e6; font-size: 22px; -webkit-text-stroke: 0; } .row-off .is-material-on .checkbox-rect::after { color: #7f93b3; font-size: 20px; -webkit-text-stroke: 0; }
+    /* 小さい字を大きく */
+    select.edit-select { font-size: 25px; } .row-off select.edit-select { font-size: 21px; } .row-running select.edit-select { font-size: 28px; }
+    .row-running .remain small { font-size: 18px; } .remain small i { font-size: 20px; } .row-over .remain small { display: block !important; color: #fff; } .finish-time { font-size: 23px; } .header > div:first-child { font-size: 25px; } .header { height: 64px; }
+    .row-off .prog-badges span { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor; } .row-off .pb-done { color: #5ff0b4 !important; } .row-off .pb-st { color: #84d3ff !important; }
+    @media (min-width: 1251px) { .col-shelf { width: 13%; } .col-mat { width: 21.5%; } .col-prog { width: 35.5%; } .col-time { width: 17.5%; } .col-chk { width: 12.5%; } tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-done .pb-done, tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-finished:not(.st-done) .pb-st { font-size: 17px; line-height: 27px; } tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-right: 92px; letter-spacing: 0; } .row-running .prog-badges span { font-size: 17px; } }
+    @media (min-width: 1251px) and (max-width: 1500px) { select.edit-select { font-size: 23px; } .row-off select.edit-select { font-size: 20px; } .row-running select.edit-select { font-size: 25px; } }
+    @media (max-width: 1250px) { select.edit-select { font-size: 18px; } .row-off select.edit-select { font-size: 16px; } .row-running select.edit-select { font-size: 20px; } .finish-time { font-size: 18px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { content: '材料\Aなし！'; font-size: 16px; line-height: 17px; } .row-over .remain small { display: none !important; } tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 15px; height: 15px; margin-left: 5px; } .row-running .remain .ring.over b { transform: translateY(-5px); } .row-running .remain .ring.over::after { content: '分超過'; position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 10.5px; line-height: 1; font-weight: 900; color: #fff; } }
+    #undo::before { display: none; }
+    @media (max-width: 700px) {
+      .header { height: 58px; } .finish-time { font-size: 16px; } .header > div:first-child { font-size: 22px; }
+      select.edit-select { font-size: 17px; letter-spacing: -.6px; padding: 0; } .row-off select.edit-select { font-size: 16px; } .row-running select.edit-select { font-size: 17px; }
+      tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 16px; line-height: 18px; } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 17px !important; line-height: 20px !important; }
+      tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 15px; height: 15px; border-width: 2px; margin-left: 4px; } tr:not(.row-off):not(.row-running):not(.row-unsaved).row-done td.shelf-col { box-shadow: inset 5px 0 0 var(--done), inset 0 2px 0 rgba(var(--mr),.95), 0 5px 0 rgba(var(--mr),.35), 0 8px 0 rgba(var(--mr),.6); }
+      /* 元に戻すは見出しの名前の所に出す。朝夜・EX/GX・スキャンをかくさない */
+      #undo { top: 60px; left: 56px; right: auto; width: calc(100vw - 184px); min-width: 176px; height: 50px; padding: 0 4px 0 9px; gap: 6px; } #undo-msg { display: none; } #undo::before { content: attr(data-s); display: block; flex: 1; font-size: 14px; line-height: 16px; white-space: pre; } #undo button { height: 42px; padding: 0 11px; font-size: 16px; }
+    }
+    @media (max-width: 370px) { select.edit-select, .row-off select.edit-select, .row-running select.edit-select { font-size: 14px; } .finish-time { font-size: 14px; } tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 12px; height: 12px; } tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 14px; } }
+    /* スキャン登録を1画面に */
+    .so-box > .so-sec:nth-child(2) { display: flex; align-items: center; gap: 10px; } .so-box > .so-sec:nth-child(2) .so-lbl { margin: 0; flex: none; } #so-target { flex: 1; } .so-head { margin-bottom: 6px; } .so-lbl { margin-bottom: 4px; font-size: 14px; } .so-sec { margin-bottom: 7px; } #so-msg:empty { display: none; } .so-photo-row { margin-top: 0; } .so-opts { margin-top: 8px; gap: 6px 14px; } .so-grid { gap: 7px; }
+    @media (max-width: 700px) { #so-view { height: 92px; } .so-grid button { min-height: 50px; } .so-manual { padding: 7px 0; bottom: -14px; } .so-photo { height: 42px; } #scan-overlay .so-box { padding: 10px 12px; } }
+    @media (min-width: 1251px) and (max-height: 760px) { tr:not(.row-empty):not(.row-off):not(.row-running) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 16.5px; line-height: 17px; } }
+    #scan-overlay .so-lbl { margin-bottom: 4px; font-size: 14px; } #scan-overlay .so-sec { margin-bottom: 7px; } #scan-overlay .so-head { margin-bottom: 6px; } #scan-overlay .so-box > .so-sec:nth-child(2) .so-lbl { margin: 0; } #scan-overlay .so-grid { gap: 7px; } #scan-overlay #so-target { margin-left: 0; } #scan-overlay #so-msg { margin: 5px 2px; min-height: 0; line-height: 1.35; } #scan-overlay .so-photo-row { margin-top: 0; } #scan-overlay .so-opts { margin-top: 7px; gap: 4px 12px; }
+    #scan-overlay #so-input { font-size: 18px; } #scan-overlay .so-grid button small { font-size: 13px; } #scan-overlay .so-grid button b { font-size: 21px; } #scan-overlay #so-target button { height: 46px; font-size: 19px; }
+    @media (max-width: 700px) { #scan-overlay #so-view { height: 96px; margin-top: 0; } #scan-overlay .so-grid button { min-height: 48px; } #scan-overlay .so-photo { height: 42px; } #scan-overlay .so-box { padding: 9px 12px; } #scan-overlay .so-manual { padding: 6px 0; bottom: -9px; } #scan-overlay #so-close { height: 34px; } #scan-overlay #so-mat, #scan-overlay #so-min { height: 46px; } }
+
+    /* ===== 6回目の審査のあと ===== */
+    /* 列の見出し */
+    th { height: 15px; padding: 0; font-size: 13px; line-height: 15px; font-weight: 800; letter-spacing: 2px; color: #a9c2e6; } .header { height: 58px; } thead tr { transform: translateY(5px); }
+    .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(35px, calc((100vh - 258px) / var(--u, 10.45)), 84px); } @supports (height: 100dvh) { .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(35px, calc((100dvh - 258px) / var(--u, 10.45)), 84px); } }
+    /* ✓ は棚完了だけに使う。材料は「あり」の字。押せる段は浮いたボタン、終わった段は字だけ */
+    .is-material-on .checkbox-rect::after, .row-off .is-material-on .checkbox-rect::after { content: 'あり'; font-size: 18px; font-weight: 800; letter-spacing: 1px; } .is-material-on .checkbox-rect::after { color: #e4f0ff; } .row-off .is-material-on .checkbox-rect::after { color: #8fa3c4; font-size: 16px; }
+    tr:not(.row-off) .is-material-on .checkbox-rect { height: calc(100% - 10px); max-height: none; background: linear-gradient(rgba(190,220,255,.36), rgba(150,190,240,.14)); box-shadow: inset 0 1.5px 0 rgba(230,243,255,.85), inset 0 0 0 1px rgba(190,215,250,.4), 0 3px 0 rgba(4,12,28,.85); }
+    .row-off .checkbox-rect, .row-off .is-material-on .checkbox-rect { background: transparent; box-shadow: none; }
+    /* 立体：板の前の面をぬり、下に濃い影。終わった棚はさらに奥へ。床を明るく */
+    tr:not(.row-off):not(.row-running):not(.row-unsaved) td { box-shadow: inset 0 2px 0 rgba(225,244,255,.85), 0 7px 0 rgb(30,66,104), 0 8px 0 rgba(var(--hud),.7), 0 13px 9px #000; }
+    body[data-mode="夜"] tr:not(.row-off):not(.row-running):not(.row-unsaved) td { box-shadow: inset 0 2px 0 rgba(232,232,255,.85), 0 7px 0 rgb(52,52,112), 0 8px 0 rgba(var(--hud),.7), 0 13px 9px #000; }
+    #pane-ex tr:not(.row-off):not(.row-running):not(.row-empty):not(.row-unsaved) td.shelf-col { box-shadow: inset 0 2px 0 rgba(var(--mr),.95), 0 7px 0 rgb(74,98,18), 0 8px 0 rgba(var(--mr),.75), 0 13px 9px #000; } #pane-gx tr:not(.row-off):not(.row-running):not(.row-empty):not(.row-unsaved) td.shelf-col { box-shadow: inset 0 2px 0 rgba(var(--mr),.95), 0 7px 0 rgb(14,92,108), 0 8px 0 rgba(var(--mr),.75), 0 13px 9px #000; }
+    .pane tr.row-done:not(.row-off):not(.row-running):not(.row-empty):not(.row-unsaved) td.shelf-col { border-left: 7px solid var(--done); }
+    tr.row-off { transform: scale(.945); } .row-off td { box-shadow: inset 0 9px 10px rgba(0,0,0,.95), inset 0 -1px 0 rgba(var(--hud),.35); }
+    .pane { background: linear-gradient(rgba(8,20,44,.72), rgba(5,12,30,.3) 70%, rgba(var(--hud),.1)); } body { --floor: rgba(90,205,255,.8); } body[data-mode="夜"] { --floor: rgba(160,150,255,.85); }
+    /* 加工中：札は棚番号の下。№は1行で大きく */
+    .row-running .prog-cell.st-running .pb-st { display: none !important; }
+    tr.row-running td.shelf-col { padding: 0 0 21px; line-height: 1; } tr.row-running td.shelf-col::before { content: '加工中'; display: block; position: absolute; left: 3px; right: 3px; bottom: 4px; top: auto; height: 21px; border-radius: 3px; font: 900 15px/21px "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; text-shadow: none; color: #2b1700; background: #ffb020; opacity: 1; } tr.row-over td.shelf-col::before { content: '超過'; color: #b3001f; background: #fff; } tr.row-running td.shelf-col::after { position: absolute; left: 3px; bottom: 1px; width: calc(100% - 6px); margin: 0; }
+    .row-running .shelf-col { font-size: 29px; }
+    .row-running:not(.row-saving):not(.row-unsaved) .prog-cell.st-running:not(.st-done):not(.has-note) .edit-input { font-size: 35px; padding-bottom: 0; }
+    @media (max-width: 1250px) { .row-running:not(.row-saving):not(.row-unsaved) .prog-cell.st-running:not(.st-done):not(.has-note) .edit-input { font-size: 26px; } tr.row-running td.shelf-col::before { font-size: 13px; left: 1px; right: 1px; } th { font-size: 12px; letter-spacing: 0; } .is-material-on .checkbox-rect::after { font-size: 16px; letter-spacing: 0; } .row-off .is-material-on .checkbox-rect::after { font-size: 15px; } }
+    @media (max-width: 700px) {
+      .header { height: 56px; } .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(36px, calc((100vh - 244px) / var(--u, 10.45)), 84px); --rr: calc(var(--rh) * 1.6); }
+      .row-running .shelf-col { font-size: 26px; } .row-running:not(.row-saving):not(.row-unsaved) .prog-cell.st-running:not(.st-done):not(.has-note) .edit-input { font-size: 23px; letter-spacing: -.3px; }
+      .row-running .remain .ring { width: min(45px, 12vw); height: min(45px, 12vw); } .row-running .remain .ring b { font-size: 21px; } .row-running .remain .ring.over b { font-size: 18px; } .row-running .remain .ring:not(.over)::after { bottom: 6px; } .row-running .remain .ring::before { top: 4px; right: 4px; bottom: 4px; left: 4px; }
+      tr.row-running:not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect { width: calc(100% - 6px); height: calc(100% - 8px); } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 16px !important; }
+      .pane tr.row-done:not(.row-off):not(.row-running):not(.row-empty):not(.row-unsaved) td.shelf-col { border-left-width: 4px; }
+      /* 元に戻すが出ている間は、となりの消去を押せなくする */
+      body:has(#undo:not([hidden])) .clear-btn { opacity: .25; pointer-events: none; }
+    }
+    @supports (height: 100dvh) { @media (max-width: 700px) { .pane tbody, .pane:not(.has-run) tbody { --rh: clamp(36px, calc((100dvh - 244px) / var(--u, 10.45)), 84px); } } }
+    @media (max-width: 370px) { .row-running:not(.row-saving):not(.row-unsaved) .prog-cell.st-running:not(.st-done):not(.has-note) .edit-input { font-size: 19px; } tr.row-running td.shelf-col::before { font-size: 12px; } }
+    @media (max-width: 700px) { .row-running .prog-cell.st-running .edit-input { padding-left: 0; padding-right: 3px; } .row-running:not(.row-saving):not(.row-unsaved) .prog-cell.st-running:not(.st-done):not(.has-note) .edit-input { font-size: 22px; } } @media (max-width: 370px) { .row-running:not(.row-saving):not(.row-unsaved) .prog-cell.st-running:not(.st-done):not(.has-note) .edit-input { font-size: 19px; } }
+
+    /* ===== 7回目の審査のあと ===== */
+    th { font-size: 15px; color: #d3e3fa; } .hdr-ring b { font-size: 15px; }
+    tr:not(.row-off) .is-material-on .checkbox-rect { width: calc(100% - 4px); max-width: none; height: calc(100% - 5px); } .is-material-on .checkbox-rect::after { font-size: 21px; } .row-off .is-material-on .checkbox-rect::after { font-size: 18px; color: #b9c9e3; }
+    @media (min-width: 1251px) { tr:not(.row-running):not(.row-off) .prog-cell:not(.has-note) .edit-input { font-size: 28px; letter-spacing: .3px; } tr:not(.row-off) .time-input { font-size: 29px; } .row-over .remain { gap: 3px !important; } .row-over .remain small { font-size: 16px; white-space: nowrap; } .row-over .remain small i { display: inline; font-size: 16px; } tr.row-running td.shelf-col::before { font-size: 17px; } }
+    @media (max-width: 1250px) { th { font-size: 13px; } .is-material-on .checkbox-rect::after { font-size: 18px; } .row-off .is-material-on .checkbox-rect::after { font-size: 16px; } .hdr-ring b { font-size: 14px; } }
+    @media (max-width: 700px) { #pane-switch button.has-run::after { content: '加工中'; position: static; display: inline-block; width: auto; height: auto; margin-left: 4px; padding: 0 3px; border-radius: 3px; font-size: 11px; line-height: 17px; letter-spacing: 0; vertical-align: 2px; color: #2b1700; background: #ffb020; box-shadow: none; } #pane-switch button { padding: 0; white-space: nowrap; } .clear-btn { margin-right: 6px; } .hdr-ring b { font-size: 13px; } }
+    .remain small { white-space: nowrap; } @media (min-width: 1251px) and (max-width: 1799px) { .row-running .remain { gap: 4px; } .row-running .remain .ring { width: min(52px, calc(var(--rr) - 6px)); height: min(52px, calc(var(--rr) - 6px)); } .row-running .remain .ring b { font-size: 24px; } .row-running .remain small { font-size: 16px; } .row-over .remain small, .row-over .remain small i { font-size: 15px; } }
+    /* 大きいPC：段の高さに合わせて字も大きく */
+    @media (min-width: 1800px) and (min-height: 860px) {
+      tr:not(.row-running):not(.row-off) .prog-cell:not(.has-note) .edit-input { font-size: 42px; } tr:not(.row-off) .time-input { font-size: 42px; } .row-off:not(.row-running) .prog-cell:not(.has-note) .edit-input { font-size: 34px; } .row-off .time-input { font-size: 34px; }
+      .row-running:not(.row-saving):not(.row-unsaved) .prog-cell.st-running:not(.st-done):not(.has-note) .edit-input { font-size: 54px; }
+      select.edit-select { font-size: 34px; } .row-off select.edit-select { font-size: 28px; } .row-running select.edit-select { font-size: 38px; }
+      .shelf-col, .row-done .shelf-col, .row-finished .shelf-col { font-size: 42px; } .shelf-col.shelf-finished, .row-done .shelf-col.shelf-finished, .row-finished .shelf-col.shelf-finished { font-size: 34px; } .row-running .shelf-col { font-size: 50px; } tr:not(.row-running) .shelf-col:not(.shelf-finished)::after { width: 28px; height: 28px; }
+      tr.row-running td.shelf-col { padding-bottom: 32px; } tr.row-running td.shelf-col::before { height: 31px; font-size: 23px; line-height: 31px; }
+      .row-running .remain { gap: 7px; } .row-running .remain .ring { width: 84px; height: 84px; } .row-running .remain .ring b { font-size: 38px; } .row-running .remain .ring.over b { font-size: 34px; } .row-running .remain small { font-size: 21px; } .remain small i { font-size: 24px; } .row-over .remain small, .row-over .remain small i { font-size: 20px; }
+      tr:not(.row-empty):not(.row-off) .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 27px; line-height: 30px; } .row-running .check-wrapper:not(.is-material-on) .checkbox-rect::after { font-size: 32px !important; line-height: 36px !important; } .is-material-on .checkbox-rect::after { font-size: 30px; } .row-off .is-material-on .checkbox-rect::after { font-size: 25px; }
+      tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-done .pb-done, tr:not(.row-running):not(.row-saving):not(.row-unsaved) .prog-cell.st-finished:not(.st-done) .pb-st { font-size: 21px; line-height: 34px; } tr:not(.row-running) .prog-cell.st-done:not(.has-note) .edit-input, tr:not(.row-running) .prog-cell.st-finished:not(.has-note) .edit-input { padding-right: 104px; }
+      .time-cell.notime::before { font-size: 21px; height: 34px; line-height: 31px; margin-top: -17px; } .finish-time { font-size: 27px; margin-top: 0; } .hdr-scan { font-size: 21px; } #status-legend { font-size: 18px; }
+    }
     .so-pills button { border: none; background: transparent; color: #9a9aac; font-weight: 900; letter-spacing: 1px; border-radius: 999px; cursor: pointer; }
     .so-pills button.active[data-p="ex"] { background: linear-gradient(180deg, #e2ff7a, #a6d800); color: #10190a; }
     .so-pills button.active[data-p="gx"] { background: linear-gradient(180deg, #8af3ff, #17b8d8); color: #00222a; }
     .so-pills button.active[data-o] { background: linear-gradient(180deg, #ffe58f, #ffa51a); color: #2b1700; }
 
-    #scan-toast { position: fixed; top: 14px; left: 50%; transform: translate(-50%, -140%); z-index: 120; max-width: 92vw; padding: 12px 22px; border-radius: 16px; font-size: 16px; font-weight: 900; letter-spacing: .5px; transition: transform .3s cubic-bezier(.3,1.3,.5,1); box-shadow: 0 10px 30px rgba(0,0,0,.65); pointer-events: none; }
+    #scan-toast { position: fixed; top: 14px; left: 50%; transform: translate(-50%, calc(-100% - 30px)); z-index: 120; max-width: 92vw; padding: 12px 22px; border-radius: 16px; font-size: 16px; font-weight: 900; letter-spacing: .5px; transition: transform .3s cubic-bezier(.3,1.3,.5,1); box-shadow: 0 10px 30px rgba(0,0,0,.65); pointer-events: none; }
     #scan-toast.show { transform: translate(-50%, 0); }
     #scan-toast.ok { background: linear-gradient(180deg, #4df0a8, #14b574); color: #012a18; }
     #scan-toast.warn { background: linear-gradient(180deg, #ffd36b, #ff9f0a); color: #2b1700; }
@@ -308,7 +589,7 @@
       100% { box-shadow: none; }
     }
     @media (max-width: 700px) {
-      .hdr-scan { right: 8px; bottom: 6px; height: 26px; padding: 0 11px 0 8px; font-size: 11px; }
+      
       #so-view { height: 210px; }
     }
 
@@ -345,12 +626,15 @@
 </head>
 <body>
 
-<div class="mode-selector">
+<div class="topbar"><div class="mode-selector">
   <button id="btn-朝" class="mode-btn active" onclick="switchMode('朝')">朝</button>
   <button id="btn-夜" class="mode-btn" onclick="switchMode('夜')">夜</button>
-</div>
+</div></div>
+<div id="sweep"></div>
+<div id="undo" role="status" hidden><span id="undo-msg"></span><button type="button" onclick="undoDone()">元に戻す</button></div>
+<div id="save-bar" role="alert" hidden><div id="save-msg"></div><button type="button" class="sub" onclick="discard()">取り消す</button><button type="button" onclick="resend()">送り直す</button></div>
 
-<div class="main-container">
+<div class="main-container loading" data-msg="読み込み中…">
   <div class="pane" id="pane-ex">
     <div class="header ex-title">
       <div>EX</div>
@@ -361,7 +645,7 @@
       <colgroup>
         <col class="col-shelf"><col class="col-mat"><col class="col-prog"><col class="col-time"><col class="col-chk">
       </colgroup>
-      <tbody id="ex-body">
+      <thead><tr><th>棚</th><th>材質</th><th>№</th><th>分</th><th>材料</th></tr></thead><tbody id="ex-body">
         <script>
           const stPZ = 'style="background-color: #002225; color: #00e5ff; font-weight: bold;"';
           const stPM = 'style="background-color: #222500; color: #ffff00; font-weight: bold;"';
@@ -413,7 +697,7 @@
       <colgroup>
         <col class="col-shelf"><col class="col-mat"><col class="col-prog"><col class="col-time"><col class="col-chk">
       </colgroup>
-      <tbody id="gx-body">
+      <thead><tr><th>棚</th><th>材質</th><th>№</th><th>分</th><th>材料</th></tr></thead><tbody id="gx-body">
         <script>
           for(let i=10; i>=1; i--) {
             document.write(`<tr id="gx-r-${i}"><td id="gx-s-${i}" class="shelf-col" onclick="toggleProcessDone('GX',${i})">${i}</td><td><select id="gx-m-${i}" class="edit-select" onchange="handleSelectChange('GX',${i})">${opts}</select></td><td><input type="text" id="gx-p-${i}" class="edit-input" onchange="save('GX',${i},'p')"></td><td><input type="number" id="gx-t-${i}" class="edit-input time-input" onchange="save('GX',${i},'t')"></td><td><div id="gx-c-${i}" class="check-wrapper" onclick="toggleMaterial('GX',${i})"><div class="checkbox-rect"></div></div></td></tr>`);
@@ -425,133 +709,226 @@
 </div>
 
 <script>
-  let currentMode = '朝';
+  /* currentMode＝選んだ朝・夜　shownMode＝いま画面に出ている中身の朝・夜（読み込み中は null）
+     保存先は必ず shownMode で決める。朝と夜が混ざらないようにするため */
+  let currentMode = '朝', shownMode = null, loading = true;
+  const el = id => document.getElementById(id);
+  const say = (m, t) => { if (window.stockerToast) window.stockerToast(m, t); };
+  /* 動きの合図：印を付けて、終わったら外す */
+  const fx = (e, c, ms) => { if (!e) return; e.classList.remove('fx-done', 'fx-up', 'fx-saved', c); void e.offsetWidth; e.classList.add(c); setTimeout(() => e.classList.remove(c), ms); };
+  const ready = () => !!shownMode && !loading;
 
-  function applyColor(el) {
-    if(!el) return;
-    const val = el.value;
-    el.classList.remove('color-pz', 'color-pm', 'color-p');
-    if (!val) return;
-    if (val.startsWith('PZ')) el.classList.add('color-pz');
-    else if (val.startsWith('PM')) el.classList.add('color-pm');
-    else if (val.startsWith('P')) el.classList.add('color-p');
+  function applyColor(e) {
+    if (!e) return;
+    const v = e.value;
+    e.classList.remove('color-pz', 'color-pm', 'color-p');
+    if (v.startsWith('PZ')) e.classList.add('color-pz');
+    else if (v.startsWith('PM')) e.classList.add('color-pm');
+    else if (v.startsWith('P')) e.classList.add('color-p');
   }
 
+  /* サーバーを呼ぶ。返事が来ないときは、読み込みは 25 秒、書き込みは 70 秒で失敗にする。
+     late は、失敗にしたあとで届いていたとわかったときに呼ぶ */
+  function gas(fn, args, ok, ng, late) {
+    let end = false;
+    const fin = f => r => { if (end) { if (f === ok && late) late(); return; } end = true; clearTimeout(t); f(r); };
+    const t = setTimeout(fin(ng), fn === 'getStockerData' ? 25000 : 70000);
+    google.script.run.withSuccessHandler(fin(ok)).withFailureHandler(fin(ng))[fn](...args);
+  }
+
+  /* 保存待ち。同じ場所は 1 つずつ順に送り、いちばん新しい内容だけを残す。
+     失敗したら 2 回まで自動で送り直し、だめなら「未保存」として残す */
+  const waits = {}, saved = {};
+  const keyOf = (mode, machine, shelf, kind) => [mode, machine, shelf, kind].join('|');
+  function send(kind, machine, shelf, fn, args, value) {
+    const mode = shownMode, key = keyOf(mode, machine, shelf, kind);
+    const w = waits[key] || (waits[key] = { key, mode, machine, shelf, busy: false });
+    Object.assign(w, { fn, args: args.concat(mode), value, tries: 0, failed: false, again: true });
+    pump(w); showWaits();
+  }
+  function pump(w) {
+    if (w.busy || waits[w.key] !== w) return;
+    w.busy = true; w.again = false;
+    const value = w.value, args = w.args;
+    gas(w.fn, args, () => {
+      w.busy = false;
+      saved[w.key] = { value, args, at: Date.now() };
+      if (w.again) pump(w); else { delete waits[w.key]; if (w.mode === shownMode && w.key.endsWith('entry')) fx(el(w.machine.toLowerCase() + '-r-' + w.shelf), 'fx-saved', 750); }
+      showWaits();
+    }, () => {
+      w.busy = false; w.tries++;
+      if (w.again) pump(w);
+      else if (w.tries < 3) setTimeout(() => pump(w), w.tries * 3000);
+      else { w.failed = true; say('保存できませんでした。下の赤い帯から送り直してください', 'err'); }
+      showWaits();
+    }, () => { /* 遅れて届いた古い保存が、新しい内容を消したかもしれないので、新しいほうをもう一度送る */
+      const s = saved[w.key], x = waits[w.key];
+      if (x) { if (x.args !== args) { x.again = true; pump(x); } return; }
+      if (!s || s.args === args) return;
+      waits[w.key] = { key: w.key, mode: w.mode, machine: w.machine, shelf: w.shelf, fn: w.fn, args: s.args, value: s.value, tries: 0, busy: false, failed: false };
+      pump(waits[w.key]); showWaits();
+    });
+  }
+  /* 未保存をあきらめて、サーバーの内容に戻す */
+  function discard() {
+    const bad = Object.values(waits).filter(w => w.failed);
+    if (!bad.length || !confirm('まだ保存できていない ' + bad.length + ' 件を取り消しますか？\n入れた内容は消えます。')) return;
+    bad.forEach(w => delete waits[w.key]); showWaits(); update();
+  }
+  function resend() { Object.values(waits).forEach(w => { if (w.failed) { w.failed = false; w.tries = 0; pump(w); } }); showWaits(); }
+  const KIND = { entry: '材質・№・分', check: '材料', done: '棚完了' };
+  function showWaits() {
+    const all = Object.values(waits), bad = all.filter(w => w.failed);
+    ['EX', 'GX'].forEach(m => { for (let i = 1; i <= 10; i++) {
+      const mine = all.filter(w => w.mode === shownMode && w.machine === m && w.shelf === i), tr = el(m.toLowerCase() + '-r-' + i), ng = mine.some(w => w.failed);
+      tr.classList.toggle('row-saving', mine.length > 0 && !ng); tr.classList.toggle('row-unsaved', ng);
+      const td = el(m.toLowerCase() + '-p-' + i).parentElement, b = td.querySelector('.pb-save');
+      td.classList.toggle('has-note', mine.length > 0);
+      if (b) b.textContent = ng ? '未保存' : '保存中';
+    } });
+    const bar = el('save-bar');
+    bar.hidden = !bad.length;
+    if (bad.length) el('save-msg').innerHTML = 'まだ保存できていません（' + bad.length + '件）<small>' + bad.slice(0, 3).map(w => w.mode + ' ' + w.machine + ' 棚' + w.shelf + ' ' + KIND[w.key.split('|')[3]]).join('、') + (bad.length > 3 ? ' ほか' : '') + '</small>';
+  }
+  addEventListener('beforeunload', e => { if (Object.keys(waits).length) { e.preventDefault(); e.returnValue = ''; } });
+
+  function setLoading(on, msg) {
+    loading = on;
+    const c = document.querySelector('.main-container');
+    c.classList.toggle('loading', on); c.inert = on; c.dataset.msg = msg || '読み込み中…';
+  }
+
+  /* 打ちかけの内容を、今出ている朝・夜のほうへ先に保存する */
+  let noJump = false;
+  function flushEdit() {
+    noJump = true;
+    const a = document.activeElement;
+    if (a && /^(INPUT|SELECT)$/.test(a.tagName)) a.blur();
+    noJump = false;
+  }
+  document.addEventListener('input', e => { if (e.target.matches('.edit-input')) e.target.dataset.dirty = 1; });
+  document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('.edit-input')) delete e.target.dataset.dirty; });
+  document.addEventListener('change', e => { if (e.target.matches('.edit-input')) delete e.target.dataset.dirty; });
+
   function handleSelectChange(machine, shelf) {
-    applyColor(document.getElementById(`${machine.toLowerCase()}-m-${shelf}`));
-    save(machine, shelf, 'm');
+    const m = el(machine.toLowerCase() + '-m-' + shelf);
+    applyColor(m); save(machine, shelf, 'm'); m.blur();
   }
 
   function switchMode(mode) {
-    currentMode = mode;
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('btn-' + mode).classList.add('active');
+    if (clearing) return;
+    flushEdit(); hideUndo();
+    if (mode !== shownMode) { fx(el('sweep'), 'go', 800); currentMode = mode; shownMode = null; setLoading(true); showWaits(); } else currentMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.id === 'btn-' + mode));
     update();
   }
 
-  function calculateFinishTime() {
-    ['GX', 'EX'].forEach(m => {
-      let total = 0;
-      const pre = m.toLowerCase();
-      for (let i = 1; i <= 10; i++) {
-        const sEl = document.getElementById(`${pre}-s-${i}`);
-        if (sEl && !sEl.classList.contains('shelf-finished')) {
-          total += parseFloat(document.getElementById(`${pre}-t-${i}`).value) || 0;
-        }
-      }
-      const el = document.getElementById(`${pre}-finish`);
-      if (total > 0) {
-        const d = new Date(new Date().getTime() + total * 60000);
-        el.innerText = `終了予定 ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
-      } else { el.innerText = `終了予定 --:--`; }
-    });
-  }
+  function calculateFinishTime() {}
 
   function toggleProcessDone(machine, shelf) {
-    const sEl = document.getElementById(`${machine.toLowerCase()}-s-${shelf}`);
-    const newState = !sEl.classList.contains('shelf-finished');
-    if (newState) sEl.classList.add('shelf-finished'); else sEl.classList.remove('shelf-finished');
-    google.script.run.setProcessDone(machine, shelf, newState, currentMode);
-    calculateFinishTime();
+    if (!ready()) return;
+    const on = el(machine.toLowerCase() + '-s-' + shelf).classList.toggle('shelf-finished');
+    send('done', machine, shelf, 'setProcessDone', [machine, shelf, on], on);
+    fx(el(machine.toLowerCase() + '-r-' + shelf), on ? 'fx-done' : 'fx-up', 700);
+    if (on) showUndo(machine, shelf); else hideUndo();
+    if (window.stockerApply) window.stockerApply();
+  }
+  /* 棚完了を押したあと 6 秒間、元に戻せる */
+  let undoT = 0, undoOf = null;
+  function hideUndo() { clearTimeout(undoT); undoOf = null; el('undo').hidden = true; }
+  function showUndo(machine, shelf) {
+    hideUndo(); void el('undo').offsetWidth;
+    undoOf = [shownMode, machine, shelf]; el('undo-msg').textContent = machine + ' 棚' + shelf + ' を完了にしました'; el('undo').dataset.s = machine + ' 棚' + shelf + '\n完了'; el('undo').hidden = false;
+    undoT = setTimeout(hideUndo, 6000);
+  }
+  function undoDone() {
+    const u = undoOf; if (!u || !ready()) return;
+    hideUndo();
+    if (u[0] === shownMode && el(u[1].toLowerCase() + '-s-' + u[2]).classList.contains('shelf-finished')) toggleProcessDone(u[1], u[2]);
   }
 
   function toggleMaterial(machine, shelf) {
-    const wrapper = document.getElementById(`${machine.toLowerCase()}-c-${shelf}`);
-    const newState = !wrapper.classList.contains('is-material-on');
-    if (newState) wrapper.classList.add('is-material-on'); else wrapper.classList.remove('is-material-on');
-    google.script.run.toggleCheck(machine, shelf, newState, currentMode);
+    if (!ready()) return;
+    const on = el(machine.toLowerCase() + '-c-' + shelf).classList.toggle('is-material-on');
+    send('check', machine, shelf, 'toggleCheck', [machine, shelf, on], on);
+    fx(el(machine.toLowerCase() + '-c-' + shelf), 'fx-pop', 650);
   }
 
   function save(machine, shelf, type) {
-    const pre = machine.toLowerCase();
-    const pEl = document.getElementById(`${pre}-p-${shelf}`);
-    const tEl = document.getElementById(`${pre}-t-${shelf}`);
-    const mEl = document.getElementById(`${pre}-m-${shelf}`);
-
-    let prog = pEl.value;
-    if (prog.indexOf('01;') !== -1) {
-      prog = prog.replace(/01;/g, '');
-      pEl.value = prog;
-    }
-
-    const mat = mEl.value;
-    const time = tEl.value;
-    
-    google.script.run.updateEntry(machine, shelf, mat, prog, time, currentMode);
-    calculateFinishTime();
-
-    if (type === 'p') {
-      tEl.focus();
-      tEl.select(); 
-    }
+    if (!ready()) return;
+    const pre = machine.toLowerCase(), pEl = el(pre + '-p-' + shelf), tEl = el(pre + '-t-' + shelf), mEl = el(pre + '-m-' + shelf);
+    if (pEl.value.indexOf('01;') !== -1) pEl.value = pEl.value.replace(/01;/g, '');
+    const v = [mEl.value, pEl.value, tEl.value];
+    send('entry', machine, shelf, 'updateEntry', [machine, shelf].concat(v), v);
+    window.calculateFinishTime();
+    if (type === 'p' && !noJump) { tEl.focus(); tEl.select(); }
   }
 
+  let readFrom = 0, clearing = false;
   function confirmClear(machine) {
-    if (confirm(currentMode + " の " + machine + " をクリアしますか？")) {
-      google.script.run.withSuccessHandler(() => update()).clearAll(machine, currentMode);
-    }
+    if (!ready()) return;
+    flushEdit();
+    const mode = shownMode, pre = machine.toLowerCase();
+    if (Object.values(waits).some(w => w.mode === mode && w.machine === machine)) { say('保存が終わってから、もう一度押してください', 'warn'); return; }
+    let left = 0;
+    for (let i = 1; i <= 10; i++) if (el(pre + '-p-' + i).value.trim() && !el(pre + '-s-' + i).classList.contains('shelf-finished')) left++;
+    if (!confirm(mode + ' の ' + machine + ' を全部消しますか？' + (left ? '\n\nまだ終わっていない棚が ' + left + ' 段あります。' : '') + '\n消すと元に戻せません。')) return;
+    clearing = true; hideUndo(); setLoading(true, '消しています…');
+    const fin = ok => () => {
+      clearing = false;
+      Object.keys(saved).forEach(k => { if (k.startsWith(mode + '|' + machine + '|')) delete saved[k]; });
+      readFrom = Date.now();
+      if (!ok) say('消せたか確かめられませんでした。画面を見て確かめてください', 'err');
+      update();
+    };
+    gas('clearAll', [machine, mode], fin(true), fin(false));
   }
 
-  function update() {
-    if(document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
-    google.script.run.withSuccessHandler(function(data) {
-      if (!data) return;
-      ['GX', 'EX'].forEach(name => {
-        const pre = name.toLowerCase();
-        if(!data[name]) return;
-        data[name].forEach((val, idx) => {
-          const num = 10 - idx;
-          const mEl = document.getElementById(`${pre}-m-${num}`);
-          const pEl = document.getElementById(`${pre}-p-${num}`);
-          const tEl = document.getElementById(`${pre}-t-${num}`);
-          const cEl = document.getElementById(`${pre}-c-${num}`);
-          const sEl = document.getElementById(`${pre}-s-${num}`);
-          
-          if(mEl) { mEl.value = val[1] || ""; applyColor(mEl); }
-          if(pEl) pEl.value = val[2] || "";
-          if(tEl) tEl.value = val[3] || "";
-          
-          
-          if (cEl) {
-            const isChecked = val[4] === true || String(val[4]).toUpperCase() === "TRUE";
-            if (isChecked) cEl.classList.add('is-material-on');
-            else cEl.classList.remove('is-material-on');
-          }
-          
-          
-          if (sEl) {
-            const isDone = val[5] === true || String(val[5]).toUpperCase() === "TRUE";
-            if (isDone) sEl.classList.add('shelf-finished');
-            else sEl.classList.remove('shelf-finished');
-          }
+  /* 読み込み。入力中の欄だけ残し、ほかは新しくする。
+     読み始めたあとで保存した分は、保存した内容のほうを出す */
+  let seq = 0, applied = 0, lastOk = Date.now(), retryT = 0;
+  const yes = v => v === true || String(v).toUpperCase() === 'TRUE';
+  function render(data, mode, t0) {
+    ['GX', 'EX'].forEach(name => {
+      const pre = name.toLowerCase();
+      data[name].forEach((val, idx) => {
+        const n = 10 - idx;
+        const mine = (kind, v) => { const k = keyOf(mode, name, n, kind), s = saved[k]; return waits[k] ? waits[k].value : s && s.at > t0 ? s.value : v; };
+        const e = mine('entry', [val[1], val[2], val[3]]);
+        ['m', 'p', 't'].forEach((c, i) => {
+          const x = el(pre + '-' + c + '-' + n), v = String(e[i] || '');
+          if (!x || (x === document.activeElement && x.dataset.dirty)) return;
+          if (x.value !== v) x.value = v;
+          if (c === 'm') applyColor(x);
         });
+        el(pre + '-c-' + n).classList.toggle('is-material-on', yes(mine('check', val[4])));
+        el(pre + '-s-' + n).classList.toggle('shelf-finished', yes(mine('done', val[5])));
       });
-      calculateFinishTime();
-    }).getStockerData(currentMode);
+    });
+  }
+  function update() {
+    if (clearing) return;
+    const mode = currentMode, t0 = Date.now(), n = ++seq;
+    const bad = () => {
+      if (clearing || mode !== currentMode || !loading) return;
+      setLoading(true, '読み込めません。つなぎ直しています…');
+      clearTimeout(retryT);
+      retryT = setTimeout(() => { if (loading && !document.hidden) update(); }, 5000);
+    };
+    gas('getStockerData', [mode], data => {
+      if (clearing || mode !== currentMode || n < applied || t0 < readFrom) return;
+      if (!data || !Array.isArray(data.GX) || !Array.isArray(data.EX)) return bad();
+      applied = n; lastOk = Date.now();
+      if (loading) fx(document.querySelector('.main-container'), 'boot', 1500);
+      render(data, mode, t0);
+      shownMode = mode; setLoading(false); showWaits();
+      if (window.stockerApply) window.stockerApply(); else window.calculateFinishTime();
+    }, bad);
   }
 
-  setInterval(update, 15000);
-  window.onload = update;
+  setInterval(() => { if (!document.hidden && !loading) update(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+  window.onload = () => { setLoading(true); update(); };
 </script>
 
 
@@ -604,29 +981,18 @@
 
   
   const autoDone = {};
-  const pending = {};
   function autoFinish(pre, shelf, key) {
-    const sEl = document.getElementById(pre + '-s-' + shelf);
-    const mode = currentMode;
-    const id = mode + ':' + pre + ':' + shelf + ':' + key;
-    if (!sEl || autoDone[id] || pending[id]) return;
-    if (sEl.classList.contains('shelf-finished')) { autoDone[id] = true; return; }
-    pending[id] = true;
+    if (!ready()) return;
+    const M = pre.toUpperCase(), sEl = document.getElementById(pre + '-s-' + shelf);
+    const id = shownMode + ':' + pre + ':' + shelf + ':' + key;
+    if (!sEl || autoDone[id] || waits[keyOf(shownMode, M, shelf, 'done')]) return;
+    autoDone[id] = true;
+    if (sEl.classList.contains('shelf-finished')) return;
     sEl.classList.add('shelf-finished');
-    calculateFinishTime();
-    google.script.run
-      .withSuccessHandler(function() {
-        delete pending[id]; autoDone[id] = true;
-        if (currentMode === mode) { sEl.classList.add('shelf-finished'); calculateFinishTime(); }
-      })
-      .withFailureHandler(function() {
-        delete pending[id];
-        if (currentMode === mode) { sEl.classList.remove('shelf-finished'); calculateFinishTime(); }
-      })
-      .setProcessDone(pre.toUpperCase(), shelf, true, mode);
+    fx(sEl.parentElement, 'fx-done', 700);
+    send('done', M, shelf, 'setProcessDone', [M, shelf, true], true);
   }
 
-  
   function applyMode() {
     document.body.setAttribute('data-mode', currentMode);
     document.querySelectorAll('.header > div:first-child').forEach(function(el) { el.setAttribute('data-mode', currentMode); });
@@ -640,6 +1006,7 @@
 
   function apply() {
     applyMode();
+    if (!ready()) { updateRingAndClock(); return; }
     ['ex', 'gx'].forEach(function(pre) {
       for (let i = 1; i <= 10; i++) {
         const p = document.getElementById(pre + '-p-' + i);
@@ -650,7 +1017,7 @@
         if (!box) {
           box = document.createElement('div');
           box.className = 'prog-badges';
-          box.innerHTML = '<span class="pb-st"></span><span class="pb-done">バラシ作業完</span>';
+          box.innerHTML = '<span class="pb-st"></span><span class="pb-done">バラシ済</span><span class="pb-save">保存中</span>';
           td.appendChild(box);
         }
 
@@ -690,14 +1057,16 @@
           tdT.classList.add('counting');
           tdT.classList.toggle('over', left <= 0);
           remainEl.innerHTML = left > 0
-            ? '<div class="ring" style="--p:' + Math.min(100, left / plan * 100) + '"><b>' + left + '</b></div><small>/' + plan + '</small>'
-            : '<div class="ring over" style="--p:100"><b>' + (left === 0 ? '0' : '+' + (-left)) + '</b></div><small>' + (left === 0 ? '終了' : '超過') + '</small>';
+            ? '<div class="ring" style="--p:' + Math.min(100, left / plan * 100) + '"><b>' + left + '</b></div><small><i>残り</i>/' + plan + '分</small>'
+            : '<div class="ring over" style="--p:100"><b>' + (left === 0 ? '0' : '+' + (-left)) + '</b></div><small>' + (left === 0 ? '終了' : '<i>分</i>超過') + '</small>';
         } else {
           delete tr.dataset.remain;
           tdT.classList.remove('counting', 'over');
         }
 
         if (st && st.status === '加工完了') autoFinish(pre, i, key);
+        tr.classList.toggle('row-off', document.getElementById(pre + '-s-' + i).classList.contains('shelf-finished') && !(st && st.status === '加工中'));
+        tr.classList.toggle('row-empty', !key); tdT.classList.toggle('notime', !!key && !(plan > 0) && !tr.classList.contains('row-off')); tr.classList.toggle('row-over', tdT.classList.contains('over'));
       }
     });
     window.calculateFinishTime();
@@ -721,7 +1090,7 @@
   if (sel && !document.getElementById('status-legend')) {
     const lg = document.createElement('div');
     lg.id = 'status-legend';
-    lg.innerHTML = '<span class="lg lg-run">加工中</span><span class="lg lg-fin">加工完了</span><span class="lg lg-done">バラシ作業完</span><span>棚の赤 ＝ 棚完了</span>';
+    lg.innerHTML = '<span class="lg lg-run">加工中</span><span class="lg lg-fin">加工完了</span><span class="lg lg-done">バラシ済</span><span class="lg lg-shelf">棚完了 ✓</span>';
     sel.parentNode.insertBefore(lg, sel.nextSibling);
   }
 
@@ -755,10 +1124,15 @@
       if (ring) {
         ring.style.setProperty('--p', total ? (done / total * 100) : 0);
         ring.querySelector('b').textContent = done + '/' + total;
+        ring.closest('.pane').classList.toggle('all-done', total > 0 && done === total);
+        ring.closest('.pane').classList.toggle('has-run', !!ring.closest('.pane').querySelector('.row-running'));
+        let units = 0; ring.closest('.pane').querySelectorAll('tbody tr').forEach(r => { units += r.classList.contains('row-running') ? 1.45 : r.classList.contains('row-off') ? .86 : r.classList.contains('row-empty') ? .76 : 1; });
+        const miss = ring.closest('.pane').querySelectorAll('.notime').length, ft = ring.closest('.pane').querySelector('.finish-time'); if (miss) ft.dataset.miss = miss; else delete ft.dataset.miss;
+        ring.closest('.pane').style.setProperty('--u', units.toFixed(2));
       }
     });
     const ck = document.getElementById('clock');
-    if (ck) { const d = new Date(); ck.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
+    if (ck) { const d = new Date(); ck.classList.toggle('off', Date.now() - lastOk > 50000); ck.parentNode.classList.toggle('lost', Date.now() - lastOk > 50000); ck.title = '最後に読み込めた時刻 ' + new Date(lastOk).toLocaleTimeString('ja-JP'); ck.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
   }
 
   
@@ -781,7 +1155,8 @@
 
   apply();
   fetchStatus();
-  setInterval(apply, 1000);       
+  window.stockerApply = apply;
+  setInterval(apply, 1000);
   setInterval(fetchStatus, 30000); 
 })();
 </script>
@@ -818,7 +1193,7 @@
       '<div class="so-sec"><span class="so-lbl">④ 分<small>（空欄なら変更しない）</small></span><input id="so-min" type="number" inputmode="numeric" min="0" placeholder="例 120"></div>' +
       '<div id="so-view"><video id="so-video" playsinline muted autoplay></video><div class="so-frame"></div><div class="so-lock" id="so-lock">③ 材質を選ぶと読み取れます</div></div>' +
       '<div id="so-msg"></div>' +
-      '<div class="so-manual"><input id="so-input" type="text" autocomplete="off" placeholder="№を入力 / スキャナで読取"><button id="so-add" type="button">登録</button></div>' +
+      '<div class="so-manual"><input id="so-input" type="text" autocomplete="off" placeholder="№を入力"><button id="so-add" type="button">登録</button></div>' +
       '<div class="so-photo-row"><label class="so-photo"><span>写真で読み取り（iPhone向け）</span><input id="so-file" type="file" accept="image/*" capture="environment"></label></div>' +
       '<div class="so-opts"><span>バーコードの種類<span class="so-pills"><select id="so-fmt" style="height:30px;border-radius:999px;border:none;background:transparent;color:#fff;font-weight:900;padding:0 8px"><option value="auto">自動</option><option value="c128">Code128</option><option value="c39">Code39</option><option value="itf">ITF</option><option value="ean">EAN/JAN</option><option value="codabar">NW-7</option><option value="qr">QR/DM</option></select></span></span><span>自動のときの空き棚の順<span class="so-pills" id="so-order"><button data-o="asc">1→10</button><button data-o="desc">10→1</button></span></span></div>' +
     '</div>';
@@ -835,16 +1210,17 @@
   (function() {
     var src = document.getElementById('ex-m-10');
     matSel.innerHTML = src ? src.innerHTML : '';
-    if (matSel.options.length) matSel.options[0].textContent = '材質を選択してください';
+    if (matSel.options.length) matSel.options[0].textContent = '材質を選ぶ';
   })();
 
   function buildShelves() {
-    var pre = target(), h = '<button type="button" class="so-auto" data-s="0">自動（空き棚に登録）</button><div class="so-grid">';
+    var over = '', pre = target(), h = '<button type="button" class="so-auto" data-s="0">自動（空き棚に登録）</button><div class="so-grid">';
     for (var i = 10; i >= 1; i--) {
       var p = document.getElementById(pre + '-p-' + i), v = p ? norm(p.value) : '';
-      h += '<button type="button" data-s="' + i + '" class="' + (v ? 'occ' : '') + '"><b>' + i + '</b><small>' + (v ? v : '空き') + '</small></button>';
+      h += '<button type="button" data-s="' + i + '" class="' + (v ? 'occ' : '') + '"><b>' + i + '</b><small>' + (v ? '使用中' : '空き') + '</small></button>';
+      if (v && sel.shelf === i) over = '<div class="so-over">棚' + i + ' には ' + v.replace(/[<&]/g, '') + ' が入っています。登録すると上書きします</div>';
     }
-    shelvesEl.innerHTML = h + '</div>';
+    shelvesEl.innerHTML = h + '</div>' + over;
     shelvesEl.querySelectorAll('button').forEach(function(b) { b.classList.toggle('sel', +b.getAttribute('data-s') === sel.shelf); });
   }
   function refresh() {
@@ -898,6 +1274,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function() { toastEl.className = type; }, 3000);
   }
+  window.stockerToast = toast;
   function flashRow(pre, i) {
     var tr = document.getElementById(pre + '-r-' + i);
     if (!tr) return;
@@ -912,6 +1289,7 @@
   function register(raw, mode) {
     var code = norm(raw);
     if (!code) return false;
+    if (!ready()) { toast('読み込み中です。少し待ってから、もう一度読み取ってください', 'warn'); beep(false); return false; }
     if (!sel.mat) {
       if (mode === 'global') { openOv({ pending: code }); return false; }
       toast('先に材質を選んでください', 'warn'); beep(false); return false;
@@ -1032,7 +1410,7 @@
             var now = Date.now();
             if (now - lastDiag > 1000) { 
               lastDiag = now;
-              msg('点線の枠にバーコードを横向きで合わせ、10〜15cm離してください　［解析' + tries + '回・映像' + vw + '×' + vh + (lastErr ? '・エラー:' + lastErr : '') + (widened && fmtPref !== 'auto' ? '・全種類で試行中' : '') + '］');
+              msg('点線の枠にバーコードを横向きで合わせ、10〜15cm離してください');
             }
           }, 50);
         }).catch(function() { camError('カメラを起動できませんでした（カメラの許可を確認してください）。'); });
@@ -1100,7 +1478,7 @@
               var now = Date.now();
               if (timer && now - lastDiag > 1000) {
                 lastDiag = now;
-                msg('バーコードを枠いっぱいに合わせ、10〜15cm離してください　［高精度・解析' + tries + '回' + (lastErr ? '・エラー:' + lastErr : '') + (wide && fmtPref !== 'auto' ? '・全種類で試行中' : '') + '］');
+                msg('枠に合わせ、10〜15cm離してください');
               }
             });
         }, 80);
@@ -1270,7 +1648,7 @@
         if (!isProg) { 
           e.preventDefault(); e.stopPropagation();
           if (t && ('value' in t) && seq.tgt === t && seq.startVal !== null) {
-            t.value = seq.startVal;
+            t.value = seq.startVal; delete t.dataset.dirty;
             if (t.parentElement) t.parentElement.classList.remove('editing');
           }
           var code = seq.buf; seq.buf = '';
