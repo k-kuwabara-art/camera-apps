@@ -63,6 +63,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.qr:focus-visible
 .q{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .q small{font-size:13px;font-weight:600;color:var(--sub)}
 .tools #q{flex:1 1 150px;max-width:340px;padding:0 10px}
+#late{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;width:100%;margin:0 0 9px;padding:5px 12px;text-align:left;border:1px solid #7d0e19;border-width:1px 4px 5px 1px;border-radius:10px;background:linear-gradient(#d3212d,#98111c);color:#fff;font-weight:700}
+#late[hidden]{display:none}
+#late:active{border-width:4px 1px 2px 4px}
+#late b{font-size:21px}
+#late span:last-child{margin-left:auto;background:#fff;color:#98111c;border-radius:6px;padding:2px 10px;white-space:nowrap}
 .hit{margin:0 0 8px;font-weight:700}
 .rows p{grid-column:1/-1;margin:0;padding:8px 12px;font-weight:700;color:#0d5a2b}
 #todo[aria-pressed=true]{background:linear-gradient(#c4161f,#8c0d15)}
@@ -96,6 +101,7 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
     <div role="group" aria-label="行き先"><button class="b" data-s="lz">レーザー</button><button class="b" data-s="kw">コーワ行き</button></div><div><button class="b" id="todo">未完了のみ</button></div>
     <input type="search" id="q" placeholder="記号で検索" aria-label="EDI記号で検索" enterkeyhint="search" autocomplete="off" autocapitalize="characters" spellcheck="false">
   </div>
+  <button id="late" hidden></button>
   <div id="out"></div>
 </main>
 <dialog id="dlg"><header></header><div class="scroll"></div><button class="b" id="close">閉じる</button></dialog>
@@ -107,8 +113,8 @@ dialog .b{margin:10px 14px 12px;width:calc(100% - 28px)}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://script.google.com/macros/s/AKfycbwjky2cs4tAN5RUxSMsVy-idWmFidV_7t8YhpjA3BQSgi53dJoZ-yGr1QafAeKytFTISA/exec';   // 読み取り役のURL
 const BOX='laserList1';
-/* ship 行き先 sd 日付 pick 日付を自分で選んだか shut たたんだ工場 todo 未完了のみ q 検索の言葉 */
-const S={ship:'lz',sd:'',pick:false,shut:new Set(),todo:false,q:'',rows:null,at:'',busy:false,err:false,raw:'',on:''};
+/* ship 行き先 sd 日付 pick 日付を自分で選んだか shut たたんだ工場 todo 未完了のみ q 検索の言葉 late 過ぎた分を見ているか */
+const S={ship:'lz',sd:'',pick:false,shut:new Set(),todo:false,q:'',late:false,rows:null,at:'',busy:false,err:false,raw:'',on:''};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const toD=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
@@ -141,13 +147,20 @@ function found(t){
   const show=[];let n=0;for(const a of g){if(n>=MAX)break;show.push(a);n+=a.length}
   return'<p class="hit">全部の日から '+(all.length?num(all.length)+'件　'+num(sum(all))+'個'+(show.length<g.length?'（多いので近い日だけ出しています。記号をもう少し入れてください）':''):(S.todo?'未完了で':'')+'探しましたが、見つかりません')+'</p>'+show.map(a=>dayList(a[0][10],a,a[0].d)).join('');
 }
-function draw(){  const t=today();if(S.on!==t){if(S.on&&S.sd<t)S.pick=false;S.on=t}
+/* 日付が過ぎたのにまだの分（レーザーもコーワ行きも）。古い順に出す */
+const lates=t=>S.rows.filter(r=>r.d&&r.d<t&&!r[11]);
+function lateList(a){return[...group(a,r=>r.d+'\n'+r[10]).values()].sort((x,y)=>x[0].d<y[0].d?-1:x[0].d>y[0].d?1:facs().indexOf(x[0][10])-facs().indexOf(y[0][10])).map(x=>dayList(x[0][10],x,x[0].d)).join('')}
+function draw(){
+  const t=today(),old=S.rows?lates(t):[];if(!old.length)S.late=false;if(S.on!==t){if(S.on&&S.sd<t)S.pick=false;S.on=t}
   if(S.rows&&!S.pick)S.sd=days().find(d=>d>=t)||t;
   $('#sd').value=S.sd;
   $$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.ship));$('#todo').setAttribute('aria-pressed',S.todo);
   document.documentElement.style.setProperty('--top',$('.top').offsetHeight+'px');
   status();
   if(!S.rows){$('#out').innerHTML=S.err&&!S.busy?'':'<div class="none">読み込み中です…</div>';return}
+  $('#late').hidden=!old.length||!!S.q;
+  $('#late').innerHTML='<span>日付が過ぎたのにまだ　<b>'+num(old.length)+'</b>件　'+num(sum(old))+'個</span><span>'+(S.late?'◀ もどる':'見る ▶')+'</span>';
+  if(S.late){$('#out').innerHTML=lateList(old);return}
   if(S.q){$('#out').innerHTML=found(t);return}
   const by=group(now().filter(r=>r.d===S.sd),r=>r[10]);
   $('#out').innerHTML=facs().filter(f=>by.has(f)).map(f=>dayList(f,by.get(f))).join('')||'<div class="none">'+md(S.sd)+' の'+SHIP[S.ship]+'はありません</div>';
@@ -189,7 +202,7 @@ async function fetchList(now){
   try{const r=await fetch(API+'?f=L'+(now?'&n=1':''),{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.text()}finally{clearTimeout(id)}
 }
 function status(){
-  const has=!!S.rows,er=S.err&&!S.busy;$('#reload').disabled=S.busy;$('#prev').disabled=$('#next').disabled=!has||!!S.q;$('#sd').disabled=!!S.q;$$('[data-s]').forEach(b=>b.disabled=!!S.q);$('#err').hidden=!er;
+  const has=!!S.rows,er=S.err&&!S.busy;$('#reload').disabled=S.busy;$('#prev').disabled=$('#next').disabled=!has||!!S.q||S.late;$('#sd').disabled=!!S.q||S.late;$('#todo').disabled=S.late;$$('[data-s]').forEach(b=>b.disabled=!!S.q||S.late);$('#err').hidden=!er;
   if(er)$('#err').textContent='読み込めませんでした。電波を確かめて、右上の ↻ を押してください。'+(has?'（下は前に読んだ内容です）':'');
   $('#when').innerHTML=has?'<b>'+esc(S.at)+'</b> 時点'+(S.busy?'　更新中…':''):er?'読み込めていません':'読み込み中…';
 }
@@ -201,13 +214,14 @@ function move(next){
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.s){S.ship=d.s;draw()}
   else if(d.k)detail(d.k);
+  else if(b.id==='late'){S.late=!S.late;draw();scrollTo(0,0)}
   else if(b.id==='todo'){S.todo=!S.todo;draw()}
   else if(b.id==='reload')load(1);
   else if(b.id==='close')$('#dlg').close();
   else if(b.id==='prev'||b.id==='next')move(b.id==='next')});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
 $('#sd').addEventListener('change',e=>{if(e.target.value){S.sd=e.target.value;S.pick=true;draw()}});
-$('#q').addEventListener('input',e=>{const q=norm(e.target.value);if(q!==S.q){S.q=q;draw();scrollTo(0,0)}});
+$('#q').addEventListener('input',e=>{const q=norm(e.target.value);if(q!==S.q){S.q=q;S.late=false;draw();scrollTo(0,0)}});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()});
 $('#out').addEventListener('toggle',e=>{const d=e.target;if(d.dataset.f!=null&&d.isConnected)S.shut[d.open?'delete':'add'](d.dataset.f)},true);
 addEventListener('resize',()=>document.documentElement.style.setProperty('--top',$('.top').offsetHeight+'px'));
