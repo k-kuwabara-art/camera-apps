@@ -1215,7 +1215,7 @@ async function pump() {
   } else if (sentSinceRefresh) {
     sentSinceRefresh = false;
     lastWriteAt = Date.now();   // 読込中の履歴がこれより前に始まっていたら、終わってから読み直す
-    if ($('srv').open) loadServerHistory();
+    if ($('srv').open) histSoon();
   }
   renderStats();
 }
@@ -1830,6 +1830,11 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', ev => { if (ev.persisted && !retired) { retired = true; clearTimeout(pumpTimer); location.reload(); } });
 
 /* ================= サーバーの最近の記録 ================= */
+let histAt = 0, histTimer = 0;   // 記録のあとの履歴の読み直しは 1 分に 1 回まで
+function histSoon() {
+  clearTimeout(histTimer);
+  histTimer = setTimeout(() => { if ($('srv').open && !retired && lastWriteAt > histAt) loadServerHistory(); }, Math.max(0, 60000 - (Date.now() - histAt)));
+}
 let srvLoading = false, lastWriteAt = 0, srvFresh = false;   // srvFresh：この画面で読んだ一覧が出ている
 function srvBusy(on) { const b = $('srvReload'); if (!b) return; b.disabled = on; b.textContent = on ? '読込中…' : '↻ 更新'; }
 // この端末が今日読んだ、最後の一覧（なければ null）。待つ間に見せるだけ。
@@ -1854,7 +1859,7 @@ async function loadServerHistory() {
     const c = lastHist();
     $('srvList').innerHTML = '<li class="empty">' + (c ? '前回（' + hms(c.t) + '）の内容です（このあとの記録は載っていません）<br>新しい内容を読込中…' : '読込中…') + '</li>' + (c ? histRows(c.d) : '');
   }
-  const started = Date.now();
+  const started = Date.now(); histAt = started;
   const stamp = '<li class="empty">' + hms(started) + ' に読み込み開始した時点の内容</li>';
   try {
     const data = await gas('getRecentHistory', [], 25000);
@@ -1870,7 +1875,7 @@ async function loadServerHistory() {
   } finally {
     srvLoading = false; srvBusy(false);
     // 読み込みを始めたあとに記録を送っていたら、もう一度読む（新しい記録が抜けないように）
-    if (lastWriteAt > started && $('srv').open && !retired) loadServerHistory();
+    if (lastWriteAt > started && $('srv').open && !retired) histSoon();
   }
 }
 $('srv').addEventListener('toggle', () => { LS.set('qrk.srvOpen', $('srv').open); if ($('srv').open) loadServerHistory(); });
@@ -2210,6 +2215,7 @@ void main(){
   window.addEventListener('online', () => { if (!retired && !zumenAt) loadZumen(); });   // 電波が無くて聞けなかったときは、戻ったら聞き直す
   loadWorkers().then(() => { if (!worker && !pickerOpen()) openPicker(); });
   pump(); sendH3(); loadH3();
+  setTimeout(() => { if (!retired && !('BarcodeDetector' in window)) loadZx(); }, 400);   // 読み取りの部品を先に用意しておく
   setInterval(() => { const before = log.length; cleanLog(); if (log.length !== before) { saveLog(); renderList(); } else renderStats(); }, 60000);
   if (newDay || !worker) { openPicker(); idleMsg(); return; }
   resumeH3();
