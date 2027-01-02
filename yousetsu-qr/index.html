@@ -954,6 +954,7 @@ function saveLog() {
 }
 // 今日の記録数（作業者ごと）。一覧は古いものから消えるので、数は別に数える
 function bumpCount(x) {
+  if (retired || !isOwner()) return;   // 続きは新しく開いた画面が数える
   const today = dayKey(Date.now());
   let c = LS.get('ysq.cnt', null);
   if (!c || c.day !== today) c = { day: today, by: {} };
@@ -2202,7 +2203,7 @@ $('srvReload').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); $('s
   if (!LS.set('ysq.probe', 1)) { storeOk = false; $('storeWarn').style.display = 'block'; }
   if (bc) { try { bc.postMessage({ t: 'hello' }); } catch (e) {} }   // 古い画面に止まってもらう
   // 送信中に閉じたものは、届いたか分からないので確かめてから送る
-  log.forEach(x => { x.checking = false; if (x.st === 'send') scheduleCheck(x, null); else if (x.st === 'wait') x.next = 0; });
+  log.forEach(x => { x.checking = false; if (x.st === 'send') { scheduleCheck(x, null); x.next = x.chkFrom = Math.max(x.next, Math.min(Date.now(), x.sentAt || 0) + 120000); } else if (x.st === 'wait') x.next = 0;   /* 送っている途中で開き直した分は、遅れて届くことがあるので 2 分待って確かめる（2 回記録しないように） */ });
   cleanLog(); saveLog();
   LS.set('ysq.worker', worker);
   const today = dayKey(Date.now());
