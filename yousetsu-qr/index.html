@@ -1510,14 +1510,16 @@ function openDim(text, back) {
     renderDim();
   });
 }
-const dimOk = v => /^\d+(\.\d+)?$/.test(v);
+const dimOk = v => /^\d+(\.\d+)?$/.test(v) && Number(v) > 0;   // 0mm は記録しない（2027-01-02 ユーザー指定）
+const dimZero = v => /^0[0.]*$/.test(String(v));
 function renderDim() {
   const s = dimState;
   if (!s) return;
   drawDimZumen();
   $('dimLoad').style.display = s.mode === 'load' ? 'block' : 'none';
   $('dimInput').style.display = s.mode === 'input' ? 'block' : 'none';
-  $('dimWarn').textContent = s.warn || '';
+  $('dimWarn').textContent = s.mode === 'input' && dimZero(s.val) ? '0mm は記録できません / 0 mm tidak bisa'
+    : s.mode === 'confirm' && dimZero(s.prev) ? '前に 0mm で記録されています。正しい寸法はシートで直してください / Ukuran tercatat 0 mm' : s.warn || '';   // 2 回目からは寸法がシートに書かれないので、入れ直しではなく知らせるだけ
   if (s.mode === 'confirm') {
     $('dimTitle').textContent = '【3H確認】この寸法で記録しますか？ / Catat dengan ukuran ini?';
     $('dimPrev').innerHTML = (s.src === 'local' ? 'この端末で前に使った寸法 / Ukuran sebelumnya (HP ini)' : '以前入力された寸法 / Ukuran sebelumnya') + '<b>' + esc(s.prev) + ' mm</b>';
