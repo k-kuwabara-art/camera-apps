@@ -1624,14 +1624,15 @@ function zumenWin(kind, a) {      // no＝開けない　wait＝確かめてい�
     + (kind === 'no' ? '社内 Wi-Fi につながっていません。<br>社内 Wi-Fi につないでから、もう一度押してください。<br><small>Gambar hanya bisa dibuka dengan Wi-Fi kantor</small>' : '')
     + (kind !== 'yes' && lanAsk && !noNet() ? '<br><span style="display:block;margin-top:8px;padding:8px;border-radius:8px;background:#fff1cc;font-size:15px">「ローカル ネットワーク」を使ってよいか聞かれたら、<b>許可</b>を押してください。<br><small>Kalau ditanya izin jaringan lokal, tekan Izinkan</small></span>' : '')
     + (kind === 'yes' ? btn('go', '図面を開く / Buka') + btn('no', '閉じる / Tutup', true) : btn('no', '閉じる / Tutup')) + '</div>';
-  d.addEventListener('click', e => {
-    const b = e.target.closest('button'); e.stopPropagation();
-    if (!b && e.target !== d) return;
-    d.remove(); if (b && b.dataset.z === 'go') { if (noNet() || !lanOk) zumenWin('no', a); else if (Date.now() - lanAt > LAN_KEEP) zumenTry(a); else zumenGo(a); }
-  });
   document.body.appendChild(d); d.querySelector('button').focus({ preventScroll: true });
   if (kind === 'yes') { const iv = setInterval(() => { if (!d.isConnected) clearInterval(iv); else lanCheck().then(ok => { if (!ok && d.isConnected) zumenWin('no', a); }); }, 2000); }      // 出している間も確かめ続ける
 }
+window.addEventListener('click', e => {      // 窓のボタン。納期や工場を選ぶ欄が出ている間は document でクリックが止められるので、その手前で受ける
+  const d = e.target.closest && e.target.closest('#zmado'); if (!d) return;
+  const b = e.target.closest('button'), a = d.zu; e.stopPropagation();
+  if (!b && e.target !== d) return;
+  d.remove(); if (b && b.dataset.z === 'go') { if (noNet() || !lanOk) zumenWin('no', a); else if (Date.now() - lanAt > LAN_KEEP) zumenTry(a); else zumenGo(a); }
+}, true);
 function zumenGo(a) {      // 確かめたあとに開く（その間に描き直されていたら、同じボタンを探す）
   let t = a.isConnected ? a : document.querySelector('#h3 a.zumen, #dim a.zumen'), tmp = null;
   if (!t || t.getAttribute('href') !== a.getAttribute('href')) { t = tmp = a.cloneNode(true); tmp.style.display = 'none'; document.body.appendChild(tmp); }
