@@ -1549,7 +1549,7 @@ function dimKey(k) {
 }
 $('dimPad').onclick = ev => { const b = ev.target.closest('button[data-k]'); if (b) dimKey(b.dataset.k); };
 document.addEventListener('keydown', ev => {
-  if (!dimState) return;
+  if (!dimState || document.getElementById('zmado')) return;      // 図面の知らせが出ている間は、後ろの窓を動かさない
   if (/^[0-9.]$/.test(ev.key)) dimKey(ev.key);
   else if (ev.key === 'Backspace') dimKey('bs');
   else if (ev.key === 'Enter' && !$('dimYes').disabled) $('dimYes').click();
@@ -1570,54 +1570,103 @@ $('dimYes').onclick = () => {
 
 // ===== 社内 Wi-Fi につながっていないとき =====
 // 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（チェックや記録は携帯の電波でもできる）。2026-12-28 ユーザー指定
-// 社内 Wi-Fi の外では図面を開かない（2027-01-02 ユーザー指定）。Android は携帯の電波・圏外を自分で見分けられる。
-// iPhone・iPad は見分けられないので、図面の PC に短い合図を送り、すぐ返事（断りの返事でよい）があれば社内、無ければ社外とみなす
+// 社内 Wi-Fi の外では図面を開かない（2027-01-02 ユーザー指定：どの端末でも）。開く前に、図面の PC に届くかを毎回確かめる
+// 社内だけの返り方：5357 番はすぐ断られ、8090 番（図面）は https では返事が来ないまま。社外は両方とも返事なしか、両方すぐ断られる
+// Chrome 系は「ローカル ネットワーク」の許可があれば、図面のサーバーの返事そのもので確かめる。断られているときは、8090 番もすぐ断られ、使っていない 8091 番だけ返事が来ないことで見分ける
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-let lanOk = null, lanAt = 0, lanRun = null, zumenPass = false;      // 社内か（null はまだ不明）・確かめた時刻・確かめている最中・開いてよい
+const LAN_MS = 2500, LAN_KEEP = 4000;
+let lanOk = null, lanAt = 0, lanRun = null, lanNo = 0, lanAsk = false, zumenPass = false;      // 社内か（null は不明）・確かめた時刻・確かめている最中・回線が変わった回数・許可を聞かれるか・開いてよい
 const noNet = () => { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); };
-function offWifi() { return noNet() || (IOS && lanOk === false && Date.now() - lanAt < 60000); }
+function offWifi() { return noNet() || lanOk === false; }
 function lanSet(v) { const was = offWifi(); lanOk = v; lanAt = Date.now(); if (was !== offWifi()) { if (typeof h3Draw === 'function') h3Draw(); else if (typeof onNet === 'function') onNet(); } return v; }
+async function lanState() {      // granted・denied・prompt。この許可が無いブラウザ（iPhone など）は ''
+  for (const name of ['local-network', 'local-network-access']) { try { return (await navigator.permissions.query({ name })).state; } catch (e) { } }
+  return '';
+}
+let lanKeep = null;      // 許可の返事を待ったままの合図
+async function lanProbe(late) {      // late：「返事なし」と答えたあとで許可の返事が来たときに呼ぶ
+  const st = await lanState(), m = ZUMEN_URL.match(/^http:\/\/([\d.]+)(:\d+)?/) || [], host = m[1] || '', port = m[2] || ':80', web = 'http://' + host + port + '/favicon.ico';
+  const ac = new AbortController(), wait = ms => new Promise(r => setTimeout(() => r('none'), ms));
+  const hit = url => fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ac.signal }).then(() => 'ok', () => 'ng');      // ok＝返事が来た　ng＝すぐ断られた　none＝返事なし
+  lanAsk = st === 'prompt'; if (lanKeep) { lanKeep.abort(); lanKeep = null; }
+  if (st === 'prompt') {      // 社内なら許可を聞く窓が出て、答えるまで止まる。社外では窓は出ない
+    const again = async r => r === 'ok' || (r === 'ng' && (await lanState()) !== 'prompt' && lanProbe(() => { })), p = hit(web), r = await Promise.race([p, wait(LAN_MS)]);
+    if (r !== 'none') return again(r);
+    lanKeep = ac; p.then(async x => { if (lanKeep !== ac) return; lanKeep = null; if (await again(x)) late(); });
+    return false;
+  }
+  try {
+    const near = hit('https://' + host + ':5357/');
+    if (st === 'granted') {      // 図面のサーバーの返事そのもの。届いているのに遅いときは、もう少し待つ
+      const p = hit(web), r = await Promise.race([p, wait(LAN_MS)]);
+      return r !== 'none' ? r === 'ok' : (await Promise.race([near, wait(0)])) !== 'none' && (await Promise.race([p, wait(LAN_MS)])) === 'ok';
+    }
+    const zu = hit(st === 'denied' ? web : 'https://' + host + port + '/'), shut = st === 'denied' ? hit('https://' + host + ':8091/') : zu;      // shut＝社内なら返事が来ないはずの番号
+    if ((await Promise.race([near, wait(LAN_MS)])) === 'none' || (await Promise.race([shut, wait(400)])) !== 'none') return false;
+    return st !== 'denied' || (await Promise.race([zu, wait(0)])) !== 'none';
+  } finally { ac.abort(); }
+}
 function lanCheck() {
   if (lanRun) return lanRun;
-  const ac = new AbortController(), url = ZUMEN_URL.replace(/^http:\/\/([\d.]+).*$/, 'https://$1:5357/');
-  lanRun = Promise.race([fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ac.signal }).then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 2500))])
-    .then(v => { lanRun = null; ac.abort(); return lanSet(v && navigator.onLine !== false); });
-  return lanRun;
+  const no = lanNo;
+  const run = lanProbe(async () => { if (no === lanNo) lanSet(true); else if (!(await lanCheck())) return; const d = document.getElementById('zmado'); if (d) zumenWin('yes', d.zu); })
+    .catch(() => false).then(v => { if (lanRun === run) lanRun = null; return no === lanNo ? lanSet(v && !noNet()) : lanCheck(); });
+  return lanRun = run;
 }
-function zumenNo(a, maybe) {      // 開かずに知らせる窓
+function lanReset() { lanNo++; lanRun = null; lanAt = 0; }      // 回線が変わった：前の結果は使わない
+function zumenWin(kind, a) {      // no＝開けない　wait＝確かめている　yes＝確かめたので押せば開く
   const old = document.getElementById('zmado'); if (old) old.remove();
-  const d = document.createElement('div'); d.id = 'zmado';
+  const d = document.createElement('div'), btn = (z, s, sub) => '<button type="button" data-z="' + z + '" style="display:block;width:100%;min-height:54px;margin-top:' + (sub ? 10 : 14) + 'px;border-radius:10px;border:' + (sub ? '2px solid #1d4e89;background:#fff;color:#1d4e89' : '0;background:#1d4e89;color:#fff') + ';font:700 18px sans-serif">' + s + '</button>';
+  d.id = 'zmado'; d.zu = a; d.dataset.kind = kind;
   d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
-  d.innerHTML = '<div role="alertdialog" aria-modal="true" style="width:100%;max-width:420px;box-sizing:border-box;background:#fff;color:#1b2330;border-radius:14px;border-top:8px solid #d93025;padding:16px;text-align:center;font-size:16px;line-height:1.6">'
-    + '<b style="display:block;font-size:20px;line-height:1.4">図面は開けません</b>社内 Wi-Fi につながっていません。<br>社内 Wi-Fi につないでから、もう一度押してください。<br><small>Gambar hanya bisa dibuka dengan Wi-Fi kantor</small>'
-    + '<button type="button" data-z="no" style="display:block;width:100%;min-height:54px;margin-top:14px;border:0;border-radius:10px;background:#1d4e89;color:#fff;font:700 18px sans-serif">閉じる / Tutup</button>'
-    + (maybe ? '<button type="button" data-z="go" style="min-height:44px;margin-top:8px;border:0;background:none;color:#5a6475;font:400 14px sans-serif;text-decoration:underline">社内 Wi-Fi なのに出るときは、ここから開く</button>' : '') + '</div>';
+  d.innerHTML = '<div role="alertdialog" aria-modal="true" style="width:100%;max-width:420px;max-height:100%;overflow:auto;box-sizing:border-box;background:#fff;color:#1b2330;border-radius:14px;border-top:8px solid ' + (kind === 'no' ? '#d93025' : '#1d4e89') + ';padding:16px;text-align:center;font-size:16px;line-height:1.6">'
+    + '<b style="display:block;font-size:20px;line-height:1.4">' + (kind === 'no' ? '図面は開けません' : kind === 'wait' ? '社内 Wi-Fi か確かめています' : '社内 Wi-Fi を確かめました') + '</b>'
+    + (kind === 'no' ? '社内 Wi-Fi につながっていません。<br>社内 Wi-Fi につないでから、もう一度押してください。<br><small>Gambar hanya bisa dibuka dengan Wi-Fi kantor</small>' : '')
+    + (kind !== 'yes' && lanAsk && !noNet() ? '<br><span style="display:block;margin-top:8px;padding:8px;border-radius:8px;background:#fff1cc;font-size:15px">「ローカル ネットワーク」を使ってよいか聞かれたら、<b>許可</b>を押してください。<br><small>Kalau ditanya izin jaringan lokal, tekan Izinkan</small></span>' : '')
+    + (kind === 'yes' ? btn('go', '図面を開く / Buka') + btn('no', '閉じる / Tutup', true) : btn('no', '閉じる / Tutup')) + '</div>';
   d.addEventListener('click', e => {
     const b = e.target.closest('button'); e.stopPropagation();
     if (!b && e.target !== d) return;
-    d.remove(); if (b && b.dataset.z === 'go') { lanSet(true); zumenGo(a); }
+    d.remove(); if (b && b.dataset.z === 'go') { if (noNet() || !lanOk) zumenWin('no', a); else if (Date.now() - lanAt > LAN_KEEP) zumenTry(a); else zumenGo(a); }
   });
-  document.body.appendChild(d);
+  document.body.appendChild(d); d.querySelector('button').focus({ preventScroll: true });
+  if (kind === 'yes') { const iv = setInterval(() => { if (!d.isConnected) clearInterval(iv); else lanCheck().then(ok => { if (!ok && d.isConnected) zumenWin('no', a); }); }, 2000); }      // 出している間も確かめ続ける
 }
 function zumenGo(a) {      // 確かめたあとに開く（その間に描き直されていたら、同じボタンを探す）
   let t = a.isConnected ? a : document.querySelector('#h3 a.zumen, #dim a.zumen'), tmp = null;
   if (!t || t.getAttribute('href') !== a.getAttribute('href')) { t = tmp = a.cloneNode(true); tmp.style.display = 'none'; document.body.appendChild(tmp); }
   zumenPass = true; try { t.click(); } finally { zumenPass = false; if (tmp) tmp.remove(); }
 }
-document.addEventListener('click', e => {
+let zumenNoTry = 0;
+function zumenTry(a) {
+  const no = ++zumenNoTry, t0 = Date.now(), win = () => document.getElementById('zmado');
+  lanReset(); a.style.opacity = '.5';      // 前の結果は使わず、押すたびに確かめる（iPhone は Wi-Fi が切れても知らせが来ない）
+  const tm = setTimeout(() => { if (no === zumenNoTry) zumenWin('wait', a); }, 600);
+  lanCheck().then(ok => {
+    clearTimeout(tm); a.style.opacity = ''; if (no !== zumenNoTry) return;
+    const w = win(), shown = w && w.dataset.kind === 'wait', ua = navigator.userActivation;
+    if (Date.now() - t0 >= 600 && !shown) return;      // 待っている間に閉じた
+    if (!ok) { zumenWin('no', a); loadZumen(); return; }      // PC の番地が変わったせいかもしれないので聞き直す
+    if (!IOS && (ua ? ua.isActive : Date.now() - t0 < 900)) { if (w) w.remove(); zumenGo(a); } else zumenWin('yes', a);      // iPhone と、時間がたったときは、ブラウザが新しい画面を止めるので、もう一度押してもらう
+  });
+}
+function zumenStop(e) {
   const a = e.target.closest && e.target.closest('a.zumen');
   if (!a || zumenPass) return;
-  if (!noNet() && (!IOS || (lanOk && Date.now() - lanAt < 60000))) return;      // 社内と分かっている・見分ける必要がない
   e.preventDefault(); e.stopPropagation();
-  if (noNet()) { zumenNo(a, false); return; }
-  a.style.opacity = '.5';      // 確かめている間
-  lanCheck().then(ok => { a.style.opacity = ''; if (ok) zumenGo(a); else { zumenNo(a, !noNet()); loadZumen(); } });      // PC の番地が変わったせいかもしれないので聞き直す
-}, true);
-if (IOS) {      // 押したときにすぐ開けるよう、先に確かめておく
-  const pre = () => { if (!document.hidden && !noNet()) lanCheck(); };
-  setTimeout(pre, 1500); setInterval(pre, 50000);
-  document.addEventListener('visibilitychange', () => { lanAt = 0; pre(); });
-  window.addEventListener('online', pre); window.addEventListener('offline', () => { lanAt = 0; });
+  if (noNet()) { zumenNoTry++; zumenWin('no', a); } else zumenTry(a);
+}
+document.addEventListener('click', zumenStop, true);
+document.addEventListener('auxclick', e => { if (e.button === 1) zumenStop(e); }, true);      // PC の中ボタン
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('a.zumen')) e.preventDefault(); }, true);      // 長押し・右クリックの「新しいタブで開く」
+{ const s = document.createElement('style'); s.textContent = 'a.zumen{-webkit-touch-callout:none}'; document.head.appendChild(s); }
+{      // 3H の「見ずに」が正しく出るよう、ときどき確かめておく（許可を聞かれる端末では、押すまで送らない）
+  const pre = async () => { if (!document.hidden && !noNet() && (await lanState()) !== 'prompt') lanCheck(); };
+  setTimeout(pre, 1500); setInterval(pre, 25000);
+  const turn = () => { lanReset(); pre(); };
+  document.addEventListener('visibilitychange', turn); window.addEventListener('online', turn); window.addEventListener('offline', lanReset);
+  const c = navigator.connection; let ty = c && c.type;
+  if (c && c.addEventListener) c.addEventListener('change', () => { lanAt = 0; if (c.type !== ty) { ty = c.type; turn(); } });      // 速さの目安が変わっただけでも呼ばれるので、種類が変わったときだけ確かめ直す
 }
 
 // 3H の窓：図面を開くまで押せない。ただし社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのまま記録できる（2026-12-28 ユーザー指定「そのままチェック入れたい」）
