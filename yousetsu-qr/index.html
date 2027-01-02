@@ -1570,13 +1570,17 @@ $('dimYes').onclick = () => {
 // 携帯の電波・圏外と分かるのは Android だけ。iPhone は圏外のときだけ分かる
 function offWifi() { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); }
 let zumenWarnAt = 0;
+// iPhone・iPad は携帯の電波かどうかを見分けられないので、知らせを出して聞く。もう一度押すと開き、そのあと 30 分は聞かない（2027-01-02 ユーザー指定）
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let zumenOkAt = 0; window.addEventListener('offline', () => { zumenOkAt = 0; });
+const askWifi = () => IOS && Date.now() - zumenOkAt > 30 * 60000;
 document.addEventListener('click', e => {      // 一覧の「図面」：開けない画面へ行く前に知らせる。すぐもう一度押せば、そのまま開く
   const a = e.target.closest && e.target.closest('a.zumen');
-  if (!a || a.closest('#h3, #dim') || !offWifi()) return;
-  if (Date.now() - zumenWarnAt < 5000) { zumenWarnAt = 0; return; }
+  const off = offWifi(); if (!a || a.closest('#h3, #dim') || !(off || askWifi())) return;
+  if (Date.now() - zumenWarnAt < (off ? 5000 : 10000)) { zumenWarnAt = 0; if (!off) zumenOkAt = Date.now(); return; }
   zumenWarnAt = Date.now(); e.preventDefault();
   const c = a.closest('#msg') ? a.cloneNode(true) : null;
-  showMsg('warn', '⚠ 図面は社内 Wi-Fi でだけ見られます', 'Wi-Fi につないでください。それでも開くときは、もう一度押す / Sambungkan ke Wi-Fi kantor', 5000);
+  showMsg('warn', '⚠ 図面は社内 Wi-Fi でだけ見られます', off ? 'Wi-Fi につないでください。それでも開くときは、もう一度押す / Sambungkan ke Wi-Fi kantor' : '社内 Wi-Fi につないでいれば、もう一度押してください / Kalau sudah pakai Wi-Fi kantor, tekan lagi', off ? 5000 : 10000);
   if (c) $('msg').appendChild(c);   // カードのボタンだったときは、もう一度押せるように残す
 }, true);
 // 3H の窓：図面を開くまで押せない。ただし社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのまま記録できる（2026-12-28 ユーザー指定「そのままチェック入れたい」）
@@ -1591,7 +1595,7 @@ function zumenSee(z, s) {
     case 1: return '<span>✓ 図面を開きました</span>' + (z ? '<button type="button" class="zno">出ない / Tidak</button>' : '');
     case 3: return '⚠ 社内 Wi-Fi なし：図面は見られません<br>Tidak ada Wi-Fi kantor';
     case 4: return '⚠ もう一度開くか、見ずに記録できます<br>Buka lagi, atau catat tanpa gambar';
-    default: return '先に図面を見てください / Buka gambar dulu';
+    default: return '先に図面を見てください / Buka gambar dulu' + (IOS ? '<br>（社内 Wi-Fi で見られます / pakai Wi-Fi kantor）' : '');
   }
 }
 function zumenYes(b, st, ja, id) {   // 見ていないときは、ボタンの色と言葉を変える
