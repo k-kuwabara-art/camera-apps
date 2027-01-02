@@ -1303,22 +1303,56 @@ function resumeH3() {
 
 // ===== 社内 Wi-Fi につながっていないとき =====
 // 図面は社内の PC にあるので、社内 Wi-Fi の外では開けない（チェックや記録は携帯の電波でもできる）。2026-12-28 ユーザー指定
-// 携帯の電波・圏外と分かるのは Android だけ。iPhone は圏外のときだけ分かる
-function offWifi() { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); }
-let zumenWarnAt = 0;
-// iPhone・iPad は携帯の電波かどうかを見分けられないので、知らせを出して聞く。もう一度押すと開き、そのあと 30 分は聞かない（2027-01-02 ユーザー指定）
+// 社内 Wi-Fi の外では図面を開かない（2027-01-02 ユーザー指定）。Android は携帯の電波・圏外を自分で見分けられる。
+// iPhone・iPad は見分けられないので、図面の PC に短い合図を送り、すぐ返事（断りの返事でよい）があれば社内、無ければ社外とみなす
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-let zumenOkAt = 0; window.addEventListener('offline', () => { zumenOkAt = 0; });
-const askWifi = () => IOS && Date.now() - zumenOkAt > 30 * 60000;
-document.addEventListener('click', e => {      // 一覧の「図面」：開けない画面へ行く前に知らせる。すぐもう一度押せば、そのまま開く
+let lanOk = null, lanAt = 0, lanRun = null, zumenPass = false;      // 社内か（null はまだ不明）・確かめた時刻・確かめている最中・開いてよい
+const noNet = () => { const c = navigator.connection; return navigator.onLine === false || !!(c && /^(cellular|none)$/.test(c.type || '')); };
+function offWifi() { return noNet() || (IOS && lanOk === false && Date.now() - lanAt < 60000); }
+function lanSet(v) { const was = offWifi(); lanOk = v; lanAt = Date.now(); if (was !== offWifi()) { if (typeof h3Draw === 'function') h3Draw(); else if (typeof onNet === 'function') onNet(); } return v; }
+function lanCheck() {
+  if (lanRun) return lanRun;
+  const ac = new AbortController(), url = ZUMEN_URL.replace(/^http:\/\/([\d.]+).*$/, 'https://$1:5357/');
+  lanRun = Promise.race([fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ac.signal }).then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 2500))])
+    .then(v => { lanRun = null; ac.abort(); return lanSet(v && navigator.onLine !== false); });
+  return lanRun;
+}
+function zumenNo(a, maybe) {      // 開かずに知らせる窓
+  const old = document.getElementById('zmado'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'zmado';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+  d.innerHTML = '<div role="alertdialog" aria-modal="true" style="width:100%;max-width:420px;box-sizing:border-box;background:#fff;color:#1b2330;border-radius:14px;border-top:8px solid #d93025;padding:16px;text-align:center;font-size:16px;line-height:1.6">'
+    + '<b style="display:block;font-size:20px;line-height:1.4">図面は開けません</b>社内 Wi-Fi につながっていません。<br>社内 Wi-Fi につないでから、もう一度押してください。<br><small>Gambar hanya bisa dibuka dengan Wi-Fi kantor</small>'
+    + '<button type="button" data-z="no" style="display:block;width:100%;min-height:54px;margin-top:14px;border:0;border-radius:10px;background:#1d4e89;color:#fff;font:700 18px sans-serif">閉じる / Tutup</button>'
+    + (maybe ? '<button type="button" data-z="go" style="min-height:44px;margin-top:8px;border:0;background:none;color:#5a6475;font:400 14px sans-serif;text-decoration:underline">社内 Wi-Fi なのに出るときは、ここから開く</button>' : '') + '</div>';
+  d.addEventListener('click', e => {
+    const b = e.target.closest('button'); e.stopPropagation();
+    if (!b && e.target !== d) return;
+    d.remove(); if (b && b.dataset.z === 'go') { lanSet(true); zumenGo(a); }
+  });
+  document.body.appendChild(d);
+}
+function zumenGo(a) {      // 確かめたあとに開く（その間に描き直されていたら、同じボタンを探す）
+  let t = a.isConnected ? a : document.querySelector('#h3 a.zumen, #dim a.zumen'), tmp = null;
+  if (!t || t.getAttribute('href') !== a.getAttribute('href')) { t = tmp = a.cloneNode(true); tmp.style.display = 'none'; document.body.appendChild(tmp); }
+  zumenPass = true; try { t.click(); } finally { zumenPass = false; if (tmp) tmp.remove(); }
+}
+document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a.zumen');
-  const off = offWifi(); if (!a || a.closest('#h3, #dim') || !(off || askWifi())) return;
-  if (Date.now() - zumenWarnAt < (off ? 5000 : 10000)) { zumenWarnAt = 0; if (!off) zumenOkAt = Date.now(); return; }
-  zumenWarnAt = Date.now(); e.preventDefault();
-  const c = a.closest('#msg') ? a.cloneNode(true) : null;
-  showMsg('warn', '⚠ 図面は社内 Wi-Fi でだけ見られます', off ? 'Wi-Fi につないでください。それでも開くときは、もう一度押す / Sambungkan ke Wi-Fi kantor' : '社内 Wi-Fi につないでいれば、もう一度押してください / Kalau sudah pakai Wi-Fi kantor, tekan lagi', off ? 5000 : 10000);
-  if (c) $('msg').appendChild(c);   // カードのボタンだったときは、もう一度押せるように残す
+  if (!a || zumenPass) return;
+  if (!noNet() && (!IOS || (lanOk && Date.now() - lanAt < 60000))) return;      // 社内と分かっている・見分ける必要がない
+  e.preventDefault(); e.stopPropagation();
+  if (noNet()) { zumenNo(a, false); return; }
+  a.style.opacity = '.5';      // 確かめている間
+  lanCheck().then(ok => { a.style.opacity = ''; if (ok) zumenGo(a); else { zumenNo(a, !noNet()); loadZumen(); } });      // PC の番地が変わったせいかもしれないので聞き直す
 }, true);
+if (IOS) {      // 押したときにすぐ開けるよう、先に確かめておく
+  const pre = () => { if (!document.hidden && !noNet()) lanCheck(); };
+  setTimeout(pre, 1500); setInterval(pre, 50000);
+  document.addEventListener('visibilitychange', () => { lanAt = 0; pre(); });
+  window.addEventListener('online', pre); window.addEventListener('offline', () => { lanAt = 0; });
+}
+
 // 3H の窓：図面を開くまで押せない。ただし社内 Wi-Fi の外・図面が出ないときは、見ていない印を付けてそのまま記録できる（2026-12-28 ユーザー指定「そのままチェック入れたい」）
 // この画面からは図面が本当に出たか分からないので、出なかったら「出ない」を押してもらう
 function zumenOpened(s) { if (!offWifi()) { s.seen = true; s.miss = false; } }
